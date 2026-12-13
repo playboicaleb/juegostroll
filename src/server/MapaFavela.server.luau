@@ -505,6 +505,51 @@ wreck(Vector3.new(-STREET_WIDTH / 2 + 5, 0.4, -60), true)
 wreck(Vector3.new(STREET_WIDTH / 2 - 5, 0.4, 30), false)
 wreck(Vector3.new(-STREET_WIDTH / 2 + 5, 0.4, 110), false)
 
+-- ============================================================ WELCOME SIGN
+do
+	local z = -STREET_LENGTH / 2 + 30
+	local h = 18
+	for _, side in { -1, 1 } do
+		part({
+			Name = "PosteLetrero",
+			Size = Vector3.new(1, h, 1),
+			CFrame = CFrame.new(side * (STREET_WIDTH / 2 - 1), h / 2, z) * CFrame.Angles(0, 0, math.rad(side * 2)),
+			Color = Color3.fromRGB(110, 75, 45),
+			Material = Enum.Material.Wood,
+		})
+	end
+	local board = part({
+		Name = "CartelBienvenida",
+		Size = Vector3.new(STREET_WIDTH - 2, 6, 0.4),
+		CFrame = CFrame.new(0, h - 3, z) * CFrame.Angles(0, 0, math.rad(-3)),
+		Color = Color3.fromRGB(200, 190, 160),
+		Material = Enum.Material.WoodPlanks,
+	})
+	for _, face in { Enum.NormalId.Front, Enum.NormalId.Back } do
+		local gui = Instance.new("SurfaceGui")
+		gui.Face = face
+		gui.SizingMode = Enum.SurfaceGuiSizingMode.PixelsPerStud
+		gui.PixelsPerStud = 30
+		local label = Instance.new("TextLabel")
+		label.Size = UDim2.fromScale(1, 1)
+		label.BackgroundTransparency = 1
+		label.Text = "BIENVENIDO A LA SIESTA"
+		label.Font = Enum.Font.PermanentMarker
+		label.TextScaled = true
+		label.TextColor3 = Color3.fromRGB(170, 25, 25)
+		label.Parent = gui
+		gui.Parent = board
+	end
+	-- a rusty nail-hung piece of board that fell off
+	part({
+		Name = "TablaCaida",
+		Size = Vector3.new(4, 0.3, 1.5),
+		CFrame = CFrame.new(5, 0.6, z + 2) * CFrame.Angles(0, math.rad(30), 0),
+		Color = Color3.fromRGB(180, 170, 140),
+		Material = Enum.Material.WoodPlanks,
+	})
+end
+
 -- ============================================================ SPAWN
 local spawn = Instance.new("SpawnLocation")
 spawn.Name = "Spawn"

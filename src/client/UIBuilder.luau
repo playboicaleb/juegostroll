@@ -113,20 +113,23 @@ function UIBuilder.build(player: Player)
 	ui.crystalLabel.TextXAlignment = Enum.TextXAlignment.Right
 
 	-- ---------------------------------------------------- the vat (main tap)
-	-- Positioned low-centre: this is the natural thumb resting zone on a phone.
+	-- Bottom-right corner, above the phone's jump button, so it never blocks
+	-- the middle of the screen. On console it is pressed with R2 instead, so it
+	-- is not selectable (the controller never gets stuck on it).
 	ui.vatButton = Instance.new("ImageButton")
-	ui.vatButton.Size = UDim2.new(0, 220, 0, 220)
-	ui.vatButton.Position = UDim2.new(0.5, 0, 0.62, 0)
+	ui.vatButton.Size = UDim2.new(0, 140, 0, 140)
+	ui.vatButton.Position = UDim2.new(1, -95, 1, -230)
 	ui.vatButton.AnchorPoint = Vector2.new(0.5, 0.5)
+	ui.vatButton.Selectable = false
 	ui.vatButton.BackgroundColor3 = PALETTE.accent
 	ui.vatButton.Image = "" -- put your slime vat image asset id here
 	ui.vatButton.Parent = gui
-	corner(ui.vatButton, 110)
+	corner(ui.vatButton, 70)
 	stroke(ui.vatButton, Color3.fromRGB(255, 255, 255), 4)
-	label(ui.vatButton, "FARMEAR BOMBO", UDim2.new(0.6, 0, 0.25, 0), UDim2.new(0.2, 0, 0.375, 0)).TextColor3 = Color3.fromRGB(20, 40, 20)
+	label(ui.vatButton, "FARMEAR BOMBO (R2)", UDim2.new(0.8, 0, 0.4, 0), UDim2.new(0.1, 0, 0.3, 0)).TextColor3 = Color3.fromRGB(20, 40, 20)
 
-	ui.vatSizeUp = UDim2.new(0, 220, 0, 220)
-	ui.vatSizeDown = UDim2.new(0, 200, 0, 200)
+	ui.vatSizeUp = UDim2.new(0, 140, 0, 140)
+	ui.vatSizeDown = UDim2.new(0, 126, 0, 126)
 
 	-- ---------------------------------------------------- side nav (left edge)
 	local nav = Instance.new("Frame")
@@ -349,7 +352,7 @@ function UIBuilder.popText(ui, text: string)
 	local l = Instance.new("TextLabel")
 	l.BackgroundTransparency = 1
 	l.Size = UDim2.new(0, 120, 0, 30)
-	l.Position = UDim2.new(0.5, math.random(-60, 60), 0.55, math.random(-20, 20))
+	l.Position = UDim2.new(1, -95 + math.random(-40, 40), 1, -320 + math.random(-20, 20))
 	l.AnchorPoint = Vector2.new(0.5, 0.5)
 	l.Font = Enum.Font.GothamBold
 	l.Text = text
