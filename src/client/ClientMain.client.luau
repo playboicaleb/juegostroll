@@ -152,70 +152,108 @@ end)
 state.rank = player:GetAttribute("ShopRank") or 0
 refreshRanks()
 
+-- Equipped pets follow their owner. Our own come from `state`; other
+-- players' come from their "EquippedPets" attribute (JSON, set by PetService),
+-- so everyone sees everyone's pets.
+local HttpService = game:GetService("HttpService")
 local petTemplates = ReplicatedStorage:FindFirstChild("PetModels")
-local followers: { Model } = {}
-local function refreshFollowers()
-	for _, model in followers do model:Destroy() end
-	table.clear(followers)
-	if not petTemplates then return end
-	for _, uid in state.equipped do
-		for _, owned in state.pets do
-			if owned.uid == uid then
-				local template = petTemplates:FindFirstChild(owned.id)
-				if template and template:IsA("Model") then
-					local follower = template:Clone()
-					if owned.stage then
-						follower:ScaleTo(follower:GetScale() * (1 + .12 * owned.stage))
-						local glow = Instance.new("Highlight")
-						glow.FillTransparency = .84
-						glow.DepthMode = Enum.HighlightDepthMode.Occluded
-						glow.OutlineColor = if owned.stage == 1 then Color3.fromRGB(74,223,255) else Color3.fromRGB(255,192,56)
-						glow.FillColor = glow.OutlineColor
-						glow.Parent = follower
-					end
-					if owned.trait == "taco" then
-						local _, size = follower:GetBoundingBox()
-						local tag = Instance.new("BillboardGui")
-						tag.Name = "TraitTaco"
-						tag.Size = UDim2.fromScale(1.6, 1.6)
-						tag.StudsOffsetWorldSpace = Vector3.new(0, size.Y / 2 + 1, 0)
-						tag.LightInfluence = 0
-						tag.Parent = follower
-						local emoji = Instance.new("TextLabel")
-						emoji.Size = UDim2.fromScale(1, 1)
-						emoji.BackgroundTransparency = 1
-						emoji.Text = "🌮"
-						emoji.TextScaled = true
-						emoji.Parent = tag
-					end
-					table.insert(followers, follower)
-				end
-				break
-			end
-		end
+local followersOf: { [Player]: { Model } } = {}
+
+local function makeFollower(owned): Model?
+	local template = petTemplates and petTemplates:FindFirstChild(owned.id)
+	if not template or not template:IsA("Model") then return nil end
+	local follower = template:Clone()
+	local stage = tonumber(owned.stage)
+	if stage and stage > 0 then
+		follower:ScaleTo(follower:GetScale() * (1 + .12 * stage))
+		local glow = Instance.new("Highlight")
+		glow.FillTransparency = .84
+		glow.DepthMode = Enum.HighlightDepthMode.Occluded
+		glow.OutlineColor = if stage == 1 then Color3.fromRGB(74,223,255) else Color3.fromRGB(255,192,56)
+		glow.FillColor = glow.OutlineColor
+		glow.Parent = follower
 	end
+	if owned.trait == "taco" then
+		local _, size = follower:GetBoundingBox()
+		local tag = Instance.new("BillboardGui")
+		tag.Name = "TraitTaco"
+		tag.Size = UDim2.fromScale(1.6, 1.6)
+		tag.StudsOffsetWorldSpace = Vector3.new(0, size.Y / 2 + 1, 0)
+		tag.LightInfluence = 0
+		tag.Parent = follower
+		local emoji = Instance.new("TextLabel")
+		emoji.Size = UDim2.fromScale(1, 1)
+		emoji.BackgroundTransparency = 1
+		emoji.Text = "🌮"
+		emoji.TextScaled = true
+		emoji.Parent = tag
+	end
+	return follower
 end
 
-if petTemplates then petTemplates.ChildAdded:Connect(refreshFollowers) end
+local function setFollowers(owner: Player, list)
+	for _, model in followersOf[owner] or {} do model:Destroy() end
+	local models = {}
+	for _, owned in list do
+		local follower = makeFollower(owned)
+		if follower then table.insert(models, follower) end
+	end
+	followersOf[owner] = models
+end
+
+local function refreshFollowers()
+	local list = {}
+	for _, uid in state.equipped do
+		for _, owned in state.pets do
+			if owned.uid == uid then table.insert(list, owned) break end
+		end
+	end
+	setFollowers(player, list)
+end
+
+local function refreshOther(other: Player)
+	if other == player then return end
+	local ok, list = pcall(HttpService.JSONDecode, HttpService, other:GetAttribute("EquippedPets") or "[]")
+	setFollowers(other, if ok and typeof(list) == "table" then list else {})
+end
+local function watchPlayer(other: Player)
+	if other == player then return end
+	other:GetAttributeChangedSignal("EquippedPets"):Connect(function() refreshOther(other) end)
+	refreshOther(other)
+end
+for _, other in Players:GetPlayers() do watchPlayer(other) end
+Players.PlayerAdded:Connect(watchPlayer)
+Players.PlayerRemoving:Connect(function(other)
+	for _, model in followersOf[other] or {} do model:Destroy() end
+	followersOf[other] = nil
+end)
+
+local function refreshAllFollowers()
+	refreshFollowers()
+	for _, other in Players:GetPlayers() do refreshOther(other) end
+end
+if petTemplates then petTemplates.ChildAdded:Connect(refreshAllFollowers) end
 ReplicatedStorage.ChildAdded:Connect(function(child)
 	if child.Name == "PetModels" and not petTemplates then
 		petTemplates = child
-		child.ChildAdded:Connect(refreshFollowers)
-		refreshFollowers()
+		child.ChildAdded:Connect(refreshAllFollowers)
+		refreshAllFollowers()
 	end
 end)
 RunService.RenderStepped:Connect(function(dt)
-	local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
-	if not root or not root:IsA("BasePart") then return end
 	local time = os.clock()
-	for index, pet in followers do
-		local side = (index - (#followers + 1) / 2) * 2.8
-		local target = root.CFrame * CFrame.new(side, 0.25 + math.sin(time * 4 + index) * 0.34, 4.4)
-		if not pet.Parent or (pet:GetPivot().Position - target.Position).Magnitude > 32 then
-			pet:PivotTo(target)
-			pet.Parent = workspace
-		else
-			pet:PivotTo(pet:GetPivot():Lerp(target, 1 - math.exp(-9 * dt)))
+	for owner, followers in followersOf do
+		local root = owner.Character and owner.Character:FindFirstChild("HumanoidRootPart")
+		if not root or not root:IsA("BasePart") then continue end
+		for index, pet in followers do
+			local side = (index - (#followers + 1) / 2) * 2.8
+			local target = root.CFrame * CFrame.new(side, 0.25 + math.sin(time * 4 + index) * 0.34, 4.4)
+			if not pet.Parent or (pet:GetPivot().Position - target.Position).Magnitude > 32 then
+				pet:PivotTo(target)
+				pet.Parent = workspace
+			else
+				pet:PivotTo(pet:GetPivot():Lerp(target, 1 - math.exp(-9 * dt)))
+			end
 		end
 	end
 end)

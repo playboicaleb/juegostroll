@@ -5,9 +5,10 @@ function Rules.delay(roll)
 	return ({450, 480, 510, 540, 540, 540, 540, 540, 900, 960})[roll]
 end
 
--- Even all four kills pay less than a two-player Gym victory at the same rates.
+-- Per Chacal de Tauro. Raids now bring groups of 5 again and again for 1:45
+-- (~30-40 kills solo), so one kill pays like the toughest Aldo district.
 function Rules.raidReward(multiplier, farmRate)
-	return math.floor(19500 * multiplier + 54 * farmRate)
+	return math.floor(3600 * multiplier + 12 * farmRate)
 end
 
 -- Traits are optional fields on a saved pet. Old pets have none (= x1).

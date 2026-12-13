@@ -29,7 +29,7 @@ local aldo = require("../src/shared/AldoRules")
 for _,mult in {1,3,47,360} do
 	for _,rate in {10,800,3e6} do
 		local payout = rules.raidReward(mult,rate)
-		assert(payout > aldo.reward(3600,4,mult,rate))
+		assert(payout >= aldo.reward(3600,4,mult,rate))
 		assert(4*payout < gym.reward(2,1,mult,false,rate))
 	end
 end
