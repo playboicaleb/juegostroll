@@ -598,6 +598,10 @@ end
 local startTauroWave: (() -> boolean)? = nil
 local TAURO_SECONDS = 105 -- 1:45 per raid
 local TAURO_GROUP = 5 -- Chacales per group; a new group comes when all die
+local TAURO_HEALTH = 900
+local TAURO_DAMAGE = 6 -- base, before AldoRules.incoming (rebirth resistance)
+local TAURO_HIT_EVERY = 2 -- seconds between hits of one Chacal
+local TAURO_SPEED = 14 -- players walk at 16, so you can run away
 -- Admin panel: call the Chacales de Tauro now (this server).
 function BossService.callTauro(): (boolean, string?)
 	if not startTauroWave then return false, "Los Chacales todavía están cargando. Prueba en unos segundos." end
@@ -898,7 +902,7 @@ local function buildRivals()
 		animateWalk(hum)
 		local rival = { root = root, hum = hum, expires = rank.expires }
 		if rank.expires then
-			hum.WalkSpeed = 17
+			hum.WalkSpeed = TAURO_SPEED
 			local outline = Instance.new("Highlight")
 			outline.DepthMode = Enum.HighlightDepthMode.Occluded
 			outline.FillTransparency = 1
@@ -967,7 +971,7 @@ local function buildRivals()
 				if target then
 					hum:MoveTo(target.root.Position)
 					if closest < 4.5 and os.clock() >= nextHit then
-						nextHit = os.clock() + 1.5
+						nextHit = os.clock() + (if rank.expires then TAURO_HIT_EVERY else 1.5)
 						animateStrike(model, "Right", math.rad(88), 0.13)
 						local player = target.player
 						local profile = Data.get(player)
@@ -992,7 +996,9 @@ local function buildRivals()
 	task.spawn(function()
 		local rng = Random.new()
 		local district = {position=Vector3.new(0,.6,51)}
-		local rank = {name="Chacal de Tauro", number=4, health=5100, damage=42,
+		-- Tuned so 3 rebirths + Machete del Callejón (~250 per hit) kills one in
+		-- 4 hits and survives a whole group of 5 (6 base damage, one hit per 2 s each).
+		local rank = {name="Chacal de Tauro", number=4, health=TAURO_HEALTH, damage=TAURO_DAMAGE,
 			skin=Color3.fromRGB(116, 76, 50), shirt=Color3.fromRGB(228,74,33), pants=Color3.fromRGB(33,30,48)}
 		local nextStart = os.clock() + Siesta.delay(rng:NextInteger(1,10))
 		local template

@@ -73,12 +73,30 @@ function PetService:start()
 	Net.onServer("EquipPet", function(player, uid) PetService.equip(player, uid) end)
 end
 
+-- Other clients draw your equipped pets from this attribute (JSON list of
+-- { id, stage, trait }). Call it whenever `equipped` changes.
+function PetService.publishEquipped(player: Player)
+	local data = DataManager.get(player)
+	if not data then return end
+	local list = {}
+	for _, uid in data.equipped do
+		for _, owned in data.pets do
+			if owned.uid == uid then
+				table.insert(list, { id = owned.id, stage = owned.stage, trait = owned.trait })
+				break
+			end
+		end
+	end
+	player:SetAttribute("EquippedPets", HttpService:JSONEncode(list))
+end
+
 function PetService:onPlayerAdded(player: Player)
 	local data = DataManager.get(player)
 	if not data then return end
 	for i = #data.equipped, GameConfig.BasePetSlots + 1, -1 do
 		table.remove(data.equipped, i)
 	end
+	PetService.publishEquipped(player)
 end
 
 function PetService:onPlayerRemoving(player: Player)
@@ -216,6 +234,7 @@ function PetService.equip(player: Player, uid: any)
 		if e == uid then
 			table.remove(data.equipped, i)
 			Net.fireClient("EquipUpdate", player, data.equipped)
+			PetService.publishEquipped(player)
 			return
 		end
 	end
@@ -227,6 +246,7 @@ function PetService.equip(player: Player, uid: any)
 
 	table.insert(data.equipped, uid)
 	Net.fireClient("EquipUpdate", player, data.equipped)
+	PetService.publishEquipped(player)
 end
 
 return PetService

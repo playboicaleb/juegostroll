@@ -426,7 +426,14 @@ end)
 Net.onClient("MusicNow", function(now)
 	musicNow = now
 	if now then
-		AudioEngine.playMusic(now.id, now.at)
+		AudioEngine.playMusic(now.id, now.at, function()
+			if currentRole ~= "owner" and currentRole ~= "admin" then return end
+			local text = ("No suena \"%s\" (%d): Roblox no cargó ese audio. Suele pasar si es privado; usa uno público (Toolbox → Audio)."):format(tostring(now.name), now.id)
+			if feedback then feedback.Text = text end
+			pcall(function()
+				game:GetService("StarterGui"):SetCore("SendNotification", { Title = "🎵 Música", Text = text, Duration = 8 })
+			end)
+		end)
 	else
 		AudioEngine.stopMusic()
 	end

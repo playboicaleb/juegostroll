@@ -69,7 +69,9 @@ end
 -- The admin playlist (MusicService) tells every client what to play. `startedAt`
 -- is os.time() on the server, so everyone hears roughly the same part.
 
-function AudioEngine.playMusic(assetId: number, startedAt: number?)
+-- `onFail` runs if Roblox does not load the audio in 10 s (usually because it
+-- is private or the game is not allowed to use it).
+function AudioEngine.playMusic(assetId: number, startedAt: number?, onFail: (() -> ())?)
 	if not musicGroup then
 		local g = Instance.new("SoundGroup")
 		g.Name = "MusicaDelBarrio"
@@ -89,10 +91,16 @@ function AudioEngine.playMusic(assetId: number, startedAt: number?)
 	s.Parent = SoundService
 	music = s
 	task.spawn(function()
-		if not s.IsLoaded then
-			s.Loaded:Wait()
+		local deadline = os.clock() + 10
+		while not s.IsLoaded and os.clock() < deadline and music == s do
+			task.wait(0.25)
 		end
 		if music ~= s then return end
+		if not s.IsLoaded or s.TimeLength <= 0 then
+			warn("[AudioEngine] audio " .. tostring(assetId) .. " did not load (private or not allowed?)")
+			if onFail then onFail() end
+			return
+		end
 		if startedAt and s.TimeLength > 0 then
 			s.TimePosition = math.max(0, os.time() - startedAt) % s.TimeLength
 		end
