@@ -61,7 +61,8 @@ GameConfig.Rebirth = {
 -- ============================================================ PETS
 -- Odds are PUBLISHED in the UI. This is both a Roblox policy expectation for
 -- paid randomisation and, practically, a trust signal that increases spend.
-GameConfig.EggCost = 250 -- crystals
+GameConfig.EggCost = 75000 -- earned Bombo
+GameConfig.BoxRebirths = 3
 GameConfig.EggCooldown = 3 -- seconds
 GameConfig.BasePetSlots = 3
 GameConfig.GamepassPetSlots = 5 -- extra
@@ -73,7 +74,23 @@ GameConfig.Rarities = {
 	Legendary = { weight = 100,  colour = Color3.fromRGB(255, 190, 60) },
 }
 
+GameConfig.BoxPets = {
+	{ id = "paolo_fish", weight = 8800, asset = 958850607 },
+	{ id = "ronnie", weight = 1100, asset = 2374012960 },
+	{ id = "apple_pig", weight = 100, asset = 130566709868016 },
+}
+
+GameConfig.StreetRanks = {
+	{ name = "Chacal", mult = 2, cost = 250000, rebirths = 2 },
+	{ name = "Pesao del Bloque", mult = 3, cost = 12000000, rebirths = 6 },
+	{ name = "Leyenda del Barrio", mult = 5, cost = 450000000, rebirths = 10 },
+}
+
 GameConfig.Pets = {
+	{ id = "paolo_fish", name = "Peces muertos de Paolo", rarity = "Common", mult = 0.06, icon = "" },
+	{ id = "ronnie", name = "Ronnie", rarity = "Rare", mult = 0.45, icon = "" },
+	{ id = "apple_pig", name = "🐷🍎", rarity = "Legendary", mult = 2.0, icon = "" },
+
 	{ id = "green_blob",  name = "Calcetín perdido",   rarity = "Common",    mult = 0.10, icon = "rbxassetid://0" },
 	{ id = "blue_blob",   name = "Control sin pilas",    rarity = "Common",    mult = 0.12, icon = "rbxassetid://0" },
 	{ id = "mud_blob",    name = "Chancleta fugitiva",     rarity = "Common",    mult = 0.15, icon = "rbxassetid://0" },

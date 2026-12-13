@@ -10,6 +10,9 @@
 ]]
 
 local Players = game:GetService("Players")
+local ServerStorage = game:GetService("ServerStorage")
+local ImportedModels = require(script.Parent.Parent.ImportedModels)
+local WeaponModels = ServerStorage:WaitForChild("WeaponModels")
 local Workspace = game:GetService("Workspace")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
@@ -17,12 +20,14 @@ local Modules = ReplicatedStorage:WaitForChild("Modules")
 local Net = require(Modules.Net)
 local Registry = require(Modules.ServiceRegistry)
 local Format = require(Modules.Format)
+local GameConfig = require(Modules.GameConfig)
+local TweenService = game:GetService("TweenService")
 
 local BossService = {}
 
 -- ============================================================ TUNING
 local BOSS_NAME = "EL BOMBO"
-local BOSS_HEALTH = 13500
+local BOSS_HEALTH = 29500
 local BOSS_REQUIRED_REBIRTHS = 10
 local BOSS_SCALE = 4
 local BOSS_HOME = Vector3.new(0, 4, 120)
@@ -33,10 +38,10 @@ local BOSS_ATTACK_COOLDOWN = 1.7
 local BOSS_RESPAWN = 60
 
 local WEAPONS = {
-	{ name = "Espada de la Siesta", cost = 0, damage = 75, color = Color3.fromRGB(184, 222, 245) },
-	{ name = "Sable Chancletazo", cost = 900, damage = 145, color = Color3.fromRGB(83, 255, 159) },
-	{ name = "Mandoble Ya Voy", cost = 6500, damage = 260, color = Color3.fromRGB(205, 106, 255) },
-	{ name = "Rompebombos", cost = 50000, damage = 425, color = Color3.fromRGB(255, 167, 60) },
+	{ name = "Espada de la Siesta", model = "Sword", length = 3.5, cost = 0, damage = 75, focus = 1, capacity = 30 },
+	{ name = "Sable Chancletazo", model = "Estoc", length = 4.4, cost = 6000, damage = 145, focus = 3, capacity = 90 },
+	{ name = "Mandoble Ya Voy", model = "Mace", length = 4.5, cost = 85000, damage = 260, focus = 7, capacity = 210 },
+	{ name = "Rompebombos", model = "Greatsword", length = 5.5, cost = 2500000, damage = 425, focus = 15, capacity = 450 },
 }
 local SWORD_COOLDOWN = 0.45
 local SWORD_RANGE = 12 -- extra on top of the boss's size
@@ -76,6 +81,8 @@ local foodCooldown: { [Player]: number } = {}
 local swordCooldown: { [Player]: number } = {}
 local gateNotice: { [Player]: number } = {}
 local rivals = {}
+local focusByPlayer: { [Player]: number } = {}
+local bossModelTemplate: Model?
 
 -- ============================================================ HELPERS
 local function makeAvatar(name: string, colors: { skin: Color3, shirt: Color3, pants: Color3 }, muscular: boolean?): Model?
@@ -87,8 +94,14 @@ local function makeAvatar(name: string, colors: { skin: Color3, shirt: Color3, p
 	desc.LeftLegColor = colors.pants
 	desc.RightLegColor = colors.pants
 	if muscular then
-		desc.WidthScale = 1.25
-		desc.DepthScale = 1.2
+		-- Official Roblox Superhero body for a rig-compatible fallback.
+		desc.Torso = 32336059
+		desc.RightArm = 32336117
+		desc.LeftArm = 32336182
+		desc.LeftLeg = 32336243
+		desc.RightLeg = 32336306
+		desc.WidthScale = 1.2
+		desc.DepthScale = 1.15
 	end
 	local ok, model = pcall(function()
 		return Players:CreateHumanoidModelFromDescription(desc, Enum.HumanoidRigType.R15)
@@ -204,52 +217,26 @@ local function block(props)
 end
 
 
-local function attach(parent: Instance, anchor: BasePart, name: string, size: Vector3, offset: CFrame, color: Color3, material: Enum.Material, shape: Enum.PartType?)
-	local piece = Instance.new("Part")
-	piece.Name = name
-	piece.Size = size
-	piece.Color = color
-	piece.Material = material
-	piece.Shape = shape or Enum.PartType.Block
-	piece.CanCollide = false
-	piece.CanTouch = false
-	piece.CanQuery = false
-	piece.Massless = true
-	piece.CFrame = anchor.CFrame * offset
-	piece.Parent = parent
-	local weld = Instance.new("WeldConstraint")
-	weld.Part0 = anchor
-	weld.Part1 = piece
-	weld.Parent = piece
-	return piece
-end
-
-local function addMuscles(model: Model)
-	for _, piece in model:GetChildren() do
-		if piece.Name == "Remiendo" then piece:Destroy() end
+local function loadBossModel(): Model?
+	local source = ImportedModels.load(14871648675) -- Super Strong man
+	if not source then return nil end
+	local hum = source:FindFirstChildWhichIsA("Humanoid", true)
+	local rig = hum and hum.Parent
+	local root = rig and rig:FindFirstChild("HumanoidRootPart")
+	local head = rig and rig:FindFirstChild("Head")
+	if not rig or not rig:IsA("Model") or not root or not root:IsA("BasePart")
+		or not head or not head:IsA("BasePart") or not rig:FindFirstChildWhichIsA("Motor6D", true) then
+		warn("[BossService] Super Strong man does not have a complete movable rig")
+		source:Destroy()
+		return nil
 	end
-	for _, side in { "Left", "Right" } do
-		local arm = model:FindFirstChild(side .. "UpperArm")
-		if arm and arm:IsA("BasePart") then
-			attach(model, arm, "Bíceps", arm.Size * Vector3.new(2.35, 1.12, 2.1),
-				CFrame.new(side == "Left" and -arm.Size.X * 0.28 or arm.Size.X * 0.28, arm.Size.Y * 0.12, -arm.Size.Z * 0.25), arm.Color, Enum.Material.SmoothPlastic, Enum.PartType.Ball)
-		end
+	local copy = rig:Clone()
+	source:Destroy()
+	copy.PrimaryPart = copy.HumanoidRootPart
+	for _, node in copy:GetDescendants() do
+		if node:IsA("BasePart") then node.Anchored = false end
 	end
-	local torso = model:FindFirstChild("UpperTorso")
-	if torso and torso:IsA("BasePart") then
-		for _, side in { -1, 1 } do
-			attach(model, torso, "Pectoral", torso.Size * Vector3.new(0.75, 0.62, 1.0),
-				CFrame.new(side * torso.Size.X * 0.30, torso.Size.Y * 0.19, -torso.Size.Z * 0.45),
-				torso.Color, Enum.Material.SmoothPlastic, Enum.PartType.Ball)
-		end
-		for row = 1, 3 do
-			for _, side in { -1, 1 } do
-				attach(model, torso, "Abdominal", torso.Size * Vector3.new(0.36, 0.22, 0.40),
-					CFrame.new(side * torso.Size.X * 0.19, torso.Size.Y * (0.08 - row * 0.17), -torso.Size.Z * 0.48),
-					torso.Color:Lerp(Color3.fromRGB(115, 64, 43), 0.10), Enum.Material.SmoothPlastic, Enum.PartType.Ball)
-			end
-		end
-	end
+	return copy
 end
 
 local function placeNpc(model: Model, position: Vector3, lookAt: Vector3)
@@ -398,7 +385,7 @@ local function onBossDied()
 end
 
 function spawnBoss()
-	local model = makeAvatar(BOSS_NAME, {
+	local model = if bossModelTemplate then bossModelTemplate:Clone() else makeAvatar(BOSS_NAME, {
 		skin = Color3.fromRGB(181, 117, 78),
 		shirt = Color3.fromRGB(181, 117, 78), -- chest
 		pants = Color3.fromRGB(43, 38, 54), -- arena shorts
@@ -407,9 +394,11 @@ function spawnBoss()
 		task.delay(10, spawnBoss)
 		return
 	end
-	addMuscles(model)
-	model:ScaleTo(BOSS_SCALE)
+	model.Name = BOSS_NAME
+	local _, bounds = model:GetBoundingBox()
+	model:ScaleTo(model:GetScale() * math.clamp(19 / math.max(1, bounds.Y), 0.5, 6))
 	local hum = model:FindFirstChildOfClass("Humanoid") :: Humanoid
+	hum.DisplayName = BOSS_NAME
 	hum.MaxHealth = BOSS_HEALTH
 	hum.Health = BOSS_HEALTH
 	hum.WalkSpeed = 11
@@ -441,7 +430,7 @@ function spawnBoss()
 	local root = model:FindFirstChild("HumanoidRootPart") :: BasePart
 	model:PivotTo(CFrame.new(BOSS_HOME + Vector3.new(0, hum.HipHeight + root.Size.Y / 2, 0)) * CFrame.Angles(0, math.rad(180), 0))
 	model.Parent = Workspace
-	root:SetNetworkOwner(nil)
+	if root:CanSetNetworkOwnership() then root:SetNetworkOwner(nil) end
 
 	boss = model
 	bossHum = hum
@@ -529,44 +518,28 @@ end
 local function makeSword(weapon): Tool
 	local tool = Instance.new("Tool")
 	tool.Name = weapon.name
-	tool.ToolTip = ("%d de daño contra EL BOMBO"):format(weapon.damage)
+	tool.ToolTip = ("%d daño base · +%d concentración por tajo"):format(weapon.damage, weapon.focus)
 	tool.CanBeDropped = false
-	local handle = Instance.new("Part")
+	local handle = WeaponModels:FindFirstChild(weapon.model):Clone()
 	handle.Name = "Handle"
-	handle.Size = Vector3.new(0.32, 1.25, 0.32)
-	handle.Color = Color3.fromRGB(34, 26, 43)
-	handle.Material = Enum.Material.Fabric
+	handle.Size *= weapon.length / handle.Size.Y
+	handle.Anchored = false
 	handle.CanCollide = false
+	handle.CanTouch = false
+	handle.CanQuery = false
 	handle.Massless = true
 	handle.Parent = tool
-	if weapon == WEAPONS[1] then
-		local mesh = Instance.new("SpecialMesh")
-		mesh.MeshType = Enum.MeshType.FileMesh
-		mesh.MeshId = "rbxasset://fonts/sword.mesh"
-		mesh.TextureId = "rbxasset://textures/SwordTexture.png"
-		mesh.Parent = handle
-		return tool
-	end
-	local metal = Color3.fromRGB(212, 161, 75)
-	local bladeHeight = 2.6 + weapon.damage / 260
-	if weapon == WEAPONS[#WEAPONS] then
-		for _, side in { -1, 1 } do
-			attach(tool, handle, "Guarda de dragón", Vector3.new(0.36, 1.1, 0.51),
-				CFrame.new(side * 0.71, 0.9, 0) * CFrame.Angles(0, 0, math.rad(-side * 38)),
-				Color3.fromRGB(69, 39, 49), Enum.Material.Metal)
-			attach(tool, handle, "Filo dorado", Vector3.new(0.22, bladeHeight - 0.5, 0.32),
-				CFrame.new(side * 0.37, 1.1 + bladeHeight / 2, 0), weapon.color, Enum.Material.Neon)
-		end
-		attach(tool, handle, "Joya", Vector3.new(0.52, 0.52, 0.49),
-			CFrame.new(0, 0.7, 0) * CFrame.Angles(0, 0, math.rad(45)), weapon.color, Enum.Material.Neon)
-	end
-	attach(tool, handle, "Pomo", Vector3.new(0.5, 0.28, 0.5), CFrame.new(0, -0.7, 0), metal, Enum.Material.Metal)
-	attach(tool, handle, "Guarda", Vector3.new(1.65, 0.29, 0.47), CFrame.new(0, 0.7, 0), metal, Enum.Material.Metal)
-	attach(tool, handle, "Hoja", Vector3.new(0.68, bladeHeight, 0.24), CFrame.new(0, 0.85 + bladeHeight / 2, 0), weapon.color, Enum.Material.Metal)
-	attach(tool, handle, "Filo brillante", Vector3.new(0.17, bladeHeight, 0.27), CFrame.new(0, 0.85 + bladeHeight / 2, 0), weapon.color, Enum.Material.Neon)
-	attach(tool, handle, "Punta", Vector3.new(0.48, 0.55, 0.21),
-		CFrame.new(0, bladeHeight + 0.92, 0) * CFrame.Angles(0, 0, math.rad(45)), weapon.color, Enum.Material.Metal)
+	tool.GripPos = Vector3.new(0, -handle.Size.Y * 0.33, 0)
 	return tool
+end
+
+local function gainFocus(player: Player, weapon)
+	local before = focusByPlayer[player] or 0
+	if before >= weapon.capacity then return end
+	local amount = math.min(weapon.capacity, before + weapon.focus)
+	focusByPlayer[player] = amount
+	player:SetAttribute("NinjaFocus", amount)
+	player:SetAttribute("NinjaCapacity", weapon.capacity)
 end
 
 local function onSwing(player: Player, tool: Tool, weapon)
@@ -577,11 +550,16 @@ local function onSwing(player: Player, tool: Tool, weapon)
 	if now - (swordCooldown[player] or 0) < SWORD_COOLDOWN then return end
 	swordCooldown[player] = now
 
-	-- little slash: tilt the grip forward for a moment
-	tool.GripForward = Vector3.new(0, -1, 0)
-	task.delay(0.15, function()
-		tool.GripForward = Vector3.new(0, 0, -1)
+	local grip = tool.Grip
+	local swing = TweenService:Create(tool, TweenInfo.new(0.09, Enum.EasingStyle.Quad, Enum.EasingDirection.Out),
+		{ Grip = grip * CFrame.Angles(math.rad(-65), 0, math.rad(35)) })
+	swing.Completed:Once(function()
+		if tool.Parent then TweenService:Create(tool, TweenInfo.new(0.16), { Grip = grip }):Play() end
 	end)
+	swing:Play()
+	local profile = Data.get(player)
+	if not profile or weapon ~= (WEAPONS[profile.stats.bomboWeapon or 1] or WEAPONS[1]) then return end
+	local hitDamage = math.floor(weapon.damage * (1 + 0.12 * profile.rebirths))
 
 	local hrp = char:FindFirstChild("HumanoidRootPart")
 	if not hrp then return end
@@ -596,7 +574,7 @@ local function onSwing(player: Player, tool: Tool, weapon)
 	end
 	if rival then
 		rival.lastHitter = player
-		rival.hum:TakeDamage(weapon.damage)
+		rival.hum:TakeDamage(hitDamage)
 		if rival.hum.Health > 0 and bestDistance < 8 and now >= rival.nextHit then
 			rival.nextHit = now + 1.5
 			fighter:TakeDamage(rival.damage)
@@ -605,21 +583,26 @@ local function onSwing(player: Player, tool: Tool, weapon)
 	end
 
 	local model, hum = boss, bossHum
-	if not model or not hum or hum.Health <= 0 then return end
+	if not model or not hum or hum.Health <= 0 then
+		gainFocus(player, weapon)
+		return
+	end
 	local broot = model:FindFirstChild("HumanoidRootPart")
 	if not broot then return end
 	local flat = (broot.Position - hrp.Position) * Vector3.new(1, 0, 1)
-	if flat.Magnitude > SWORD_RANGE + BOSS_SCALE * 1.5 or math.abs(broot.Position.Y - hrp.Position.Y) > 16 then return end
-	local profile = Data.get(player)
-	if weapon ~= WEAPONS[#WEAPONS] or not profile or profile.rebirths < BOSS_REQUIRED_REBIRTHS then
+	if flat.Magnitude > SWORD_RANGE + BOSS_SCALE * 1.5 or math.abs(broot.Position.Y - hrp.Position.Y) > 16 then
+		gainFocus(player, weapon)
+		return
+	end
+	if weapon ~= WEAPONS[#WEAPONS] or profile.rebirths < BOSS_REQUIRED_REBIRTHS then
 		if now >= (gateNotice[player] or 0) then
 			gateNotice[player] = now + 4
 			Net.fireClient("Notify", player, "EL BOMBO bloqueó el golpe. Necesitas 10 renacimientos y Rompebombos.")
 		end
 		return
 	end
-	damageBy[player] = (damageBy[player] or 0) + math.min(hum.Health, weapon.damage)
-	hum:TakeDamage(weapon.damage)
+	damageBy[player] = (damageBy[player] or 0) + math.min(hum.Health, hitDamage)
+	hum:TakeDamage(hitDamage)
 end
 
 local function giveSword(player: Player)
@@ -632,12 +615,19 @@ local function giveSword(player: Player)
 			if old:IsA("Tool") and old:GetAttribute("BomboWeapon") then old:Destroy() end
 		end
 	end
+	player:SetAttribute("NinjaCapacity", weapon.capacity)
 	local tool = makeSword(weapon)
 	tool:SetAttribute("BomboWeapon", true)
 	tool.Activated:Connect(function()
 		onSwing(player, tool, weapon)
 	end)
 	tool.Parent = backpack
+end
+
+function BossService.resetCombat(player: Player)
+	focusByPlayer[player] = 0
+	player:SetAttribute("NinjaFocus", 0)
+	giveSword(player)
 end
 
 local function sign(parent: Instance, text: string, offset: Vector3)
@@ -716,6 +706,111 @@ local function buildArmory()
 	end
 end
 
+local function buildExchange()
+	local counter = block({ Name = "Canje ninja", Position = Vector3.new(-8, 1.3, -79),
+		Size = Vector3.new(5, 2.2, 3), Color = Color3.fromRGB(37, 75, 87), Material = Enum.Material.WoodPlanks })
+	sign(counter, "CANJE NINJA · 1 CONCENTRACIÓN = 5 BOMBO", Vector3.new(0, 3, 0))
+	local exchange = prompt(counter, "Canjear concentración", "Canje ninja", Enum.KeyCode.E)
+	exchange.Triggered:Connect(function(player)
+		local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
+		if not root or not Data.get(player) or (root.Position - counter.Position).Magnitude > 14 then return end
+		local focus = focusByPlayer[player] or 0
+		if focus == 0 then
+			Net.fireClient("Notify", player, "Da tajos al aire con tu arma para ganar concentración.")
+			return
+		end
+		focusByPlayer[player] = 0
+		player:SetAttribute("NinjaFocus", 0)
+		Economy.addGoo(player, focus * 5)
+		Net.fireClient("Notify", player, ("Canje ninja · +%s Bombo"):format(Format.number(focus * 5)))
+	end)
+end
+
+local function buildRooftop()
+	local route = Instance.new("Model")
+	route.Name = "Ruta de la azotea"
+	route.Parent = npcFolder
+	for index, height in { 3.8, 10, 16.5 } do
+		local position = Vector3.new(-10.8, height, -67 + index * 7)
+		local platform = block({ Parent = route, Name = "Cornisa", Position = position,
+			Size = Vector3.new(4, 0.65, 4), Material = Enum.Material.DiamondPlate, Color = Color3.fromRGB(46, 61, 70) })
+		local edge = block({ Parent = route, Name = "Borde de salto", Position = position + Vector3.new(0, 0.35, 1.9),
+			Size = Vector3.new(4, 0.08, 0.16), Material = Enum.Material.Neon,
+			Color = Color3.fromRGB(59, 228, 208), CanCollide = false })
+		if index == 1 then sign(edge, "AZOTEA · DOBLE SALTO", Vector3.new(0, 2.3, 0)) end
+		if index == 3 then
+			local chest = prompt(platform, "Recoger", "Recompensa de la azotea", Enum.KeyCode.E)
+			chest.MaxActivationDistance = 5
+			chest.Triggered:Connect(function(player)
+				local data = Data.get(player)
+				local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
+				if not data or not root or (root.Position - position).Magnitude > 6 then return end
+				if data.stats.ninjaRooftop == 1 then
+					Net.fireClient("Notify", player, "Ya recogiste la recompensa de la azotea.")
+					return
+				end
+				data.stats.ninjaRooftop = 1
+				Economy.addGoo(player, 600)
+				Net.fireClient("Notify", player, "¡Llegaste a la azotea! +600 Bombo")
+			end)
+		end
+	end
+end
+
+local function buildPetCrate()
+	local crate = block({ Name = "Cajas de mascotas", Position = Vector3.new(8, 1.7, -105),
+		Size = Vector3.new(4, 2.5, 3.3), Material = Enum.Material.WoodPlanks, Color = Color3.fromRGB(109, 68, 45) })
+	local lid = block({ Name = "Tapa de la caja", Position = crate.Position + Vector3.new(0, 1.31, 0),
+		Size = Vector3.new(4.3, 0.28, 3.6), Material = Enum.Material.Metal, Color = Color3.fromRGB(213, 156, 58) })
+	local closed = lid.CFrame
+	sign(crate, "CAJAS · 75K BOMBO · 3 RENACIMIENTOS", Vector3.new(0, 2.6, 0))
+	prompt(crate, "Abrir caja", "Mascotas de La Siesta", Enum.KeyCode.E).Triggered:Connect(function(player)
+		local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
+		if not root or (root.Position - crate.Position).Magnitude > 14 then return end
+		if Registry.get("PetService").hatch(player, 1) then
+			TweenService:Create(lid, TweenInfo.new(0.18), { CFrame = closed * CFrame.new(0, 0.7, 0.4)
+				* CFrame.Angles(math.rad(45), 0, 0) }):Play()
+			task.delay(0.85, function()
+				TweenService:Create(lid, TweenInfo.new(0.24), { CFrame = closed }):Play()
+			end)
+		end
+	end)
+end
+
+local function buildRanks()
+	local stand = block({ Name = "Rangos del barrio", Position = Vector3.new(9, 1.5, -55),
+		Size = Vector3.new(5, 2.2, 3), Color = Color3.fromRGB(62, 44, 98), Material = Enum.Material.Slate })
+	sign(stand, "RANGOS DEL BARRIO · CHACAL 2×", Vector3.new(0, 3, 0))
+	prompt(stand, "Comprar siguiente rango", "Rangos del barrio", Enum.KeyCode.E).Triggered:Connect(function(player)
+		local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
+		local data = Data.get(player)
+		if not data or not root or (root.Position - stand.Position).Magnitude > 14 then return end
+		local nextRank = (data.stats.streetRank or 0) + 1
+		local rank = GameConfig.StreetRanks[nextRank]
+		if not rank then
+			Net.fireClient("Notify", player, "Ya eres Leyenda del Barrio.")
+		elseif data.rebirths < rank.rebirths or data.goo < rank.cost then
+			Net.fireClient("Notify", player, ("%s · %dx · %s Bombo y %d renacimientos"):format(
+				rank.name, rank.mult, Format.number(rank.cost), rank.rebirths))
+		else
+			data.goo -= rank.cost
+			data.stats.streetRank = nextRank
+			Net.fireClient("Notify", player, ("%s desbloqueado · %dx ingresos hasta renacer"):format(rank.name, rank.mult))
+		end
+	end)
+	local gate = block({ Name = "Salida de La Siesta", Position = Vector3.new(0, 4, 153),
+		Size = Vector3.new(19, 8, 1.1), Color = Color3.fromRGB(29, 45, 57), Material = Enum.Material.DiamondPlate })
+	sign(gate, "SALIDA DE LA SIESTA", Vector3.new(0, 5.6, 0))
+	prompt(gate, "Ver requisitos", "Salida de La Siesta", Enum.KeyCode.E).Triggered:Connect(function(player)
+		local data = Data.get(player)
+		if not data then return end
+		local wins = data.stats.bomboWins or 0
+		local ready = data.rebirths >= 12 and wins >= 3 and (data.stats.streetRank or 0) >= 3
+		Net.fireClient("Notify", player, if ready then "Requisitos completos. El siguiente mapa abrirá en otra actualización."
+			else ("%d/12 renacimientos · %d/3 victorias contra El Bombo · Rango Leyenda del Barrio"):format(data.rebirths, wins))
+	end)
+end
+
 local function buildRivals()
 	local classic = Color3.fromRGB(245, 205, 48)
 	local ranks = {
@@ -772,7 +867,14 @@ function BossService:start()
 	task.spawn(buildDagamara)
 	buildArmory()
 	buildRivals()
-	task.spawn(spawnBoss)
+	buildExchange()
+	buildRooftop()
+	buildRanks()
+	buildPetCrate()
+	task.spawn(function()
+		bossModelTemplate = loadBossModel()
+		spawnBoss()
+	end)
 end
 
 function BossService:onPlayerAdded(player: Player)
@@ -788,6 +890,7 @@ function BossService:onPlayerRemoving(player: Player)
 	foodCooldown[player] = nil
 	swordCooldown[player] = nil
 	gateNotice[player] = nil
+	focusByPlayer[player] = nil
 	damageBy[player] = nil
 end
 

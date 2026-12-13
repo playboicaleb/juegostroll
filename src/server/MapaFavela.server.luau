@@ -10,6 +10,8 @@
 ]]
 
 local Workspace = game:GetService("Workspace")
+local Lighting = game:GetService("Lighting")
+local ImportedModels = require(script.Parent.ImportedModels)
 
 local SEED = 1337
 local rng = Random.new(SEED)
@@ -550,6 +552,51 @@ do
 	})
 end
 
+-- Visuals acquired from the Creator Store by the owner of this experience.
+local function placeImported(assetId, name, width, positions)
+	task.spawn(function()
+		local source = ImportedModels.load(assetId)
+		if not source then return end
+		local _, size = source:GetBoundingBox()
+		if math.max(size.X, size.Z) < 0.01 then
+			source:Destroy()
+			return
+		end
+		source:ScaleTo(source:GetScale() * width / math.max(size.X, size.Z))
+		for _, object in source:GetDescendants() do
+			if object:IsA("BasePart") then
+				object.Anchored = true
+				object.CanCollide = false
+				object.CanTouch = false
+				object.CanQuery = false
+			end
+		end
+		for _, placement in positions do
+			local copy = source:Clone()
+			copy.Name = name
+			local target = placement[1]
+			copy:PivotTo(CFrame.new(target) * CFrame.Angles(0, placement[2], 0))
+			local bounds, scaled = copy:GetBoundingBox()
+			local groundCenter = bounds.Position - Vector3.new(0, scaled.Y / 2, 0)
+			copy:PivotTo(copy:GetPivot() + target - groundCenter)
+			copy.Parent = map
+		end
+		source:Destroy()
+	end)
+end
+
+placeImported(1264048193, "Banco de La Siesta", 4.5, {
+	{ Vector3.new(-15, 0.6, -112), math.pi / 2 },
+	{ Vector3.new(15, 0.6, -50), -math.pi / 2 },
+})
+placeImported(18701312028, "Casa de la avenida", 17, {
+	{ Vector3.new(-20, 0, 171), math.pi },
+})
+placeImported(14002813051, "Casa del fondo", 21, {
+	{ Vector3.new(20, 0, 172), math.pi },
+	{ Vector3.new(24, 0, -176), 0 },
+})
+
 -- ============================================================ STREET MODELS
 do
 	local market = Instance.new("Model")
@@ -655,4 +702,50 @@ for _, side in { -1, 1 } do
 		Position = Vector3.new(0, 100, side * (STREET_LENGTH / 2 + 58)),
 		Transparency = 1,
 	})
+end
+
+-- ============================================================ SKY AND ROCKY RIDGE
+local sky = Instance.new("Sky")
+sky.Name = "Cielo de La Siesta"
+sky.Parent = Lighting
+Lighting.ClockTime = 16.8
+Lighting.Brightness = 2.4
+Lighting.OutdoorAmbient = Color3.fromRGB(139, 138, 158)
+local air = Instance.new("Atmosphere")
+air.Color = Color3.fromRGB(214, 224, 248)
+air.Decay = Color3.fromRGB(245, 166, 126)
+air.Density = 0.26
+air.Haze = 1.1
+air.Glare = 0.1
+air.Parent = Lighting
+local clouds = Instance.new("Clouds")
+clouds.Cover = 0.36
+clouds.Density = 0.58
+clouds.Color = Color3.fromRGB(255, 229, 203)
+clouds.Parent = Workspace.Terrain
+
+local ridge = Random.new(801)
+local terrain = Workspace.Terrain
+terrain:SetMaterialColor(Enum.Material.Rock, Color3.fromRGB(99, 94, 107))
+terrain:SetMaterialColor(Enum.Material.Slate, Color3.fromRGB(126, 110, 123))
+terrain:SetMaterialColor(Enum.Material.Grass, Color3.fromRGB(89, 123, 80))
+for _, side in { -1, 1 } do
+	for z = -202, 202, 21 do
+		local x = side * ridge:NextNumber(135, 147)
+		local height = ridge:NextNumber(3, 14)
+		local radius = ridge:NextNumber(12, 21)
+		terrain:FillBall(Vector3.new(x, height, z), radius, Enum.Material.Rock)
+		if ridge:NextNumber() > 0.27 then
+			terrain:FillBall(Vector3.new(x, height + radius * 0.66, z), radius * 0.52, Enum.Material.Grass)
+		end
+	end
+	for x = -125, 125, 20 do
+		local z = side * ridge:NextNumber(200, 212)
+		local radius = ridge:NextNumber(11, 19)
+		local height = ridge:NextNumber(2, 9)
+		terrain:FillBall(Vector3.new(x, height, z), radius, Enum.Material.Slate)
+		if ridge:NextNumber() > 0.55 then
+			terrain:FillBall(Vector3.new(x, height + radius * 0.6, z), radius * 0.44, Enum.Material.Grass)
+		end
+	end
 end

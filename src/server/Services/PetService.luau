@@ -11,18 +11,75 @@ local HttpService = game:GetService("HttpService")
 local GameConfig = require(Modules.GameConfig)
 local Net = require(Modules.Net)
 local Registry = require(Modules.ServiceRegistry)
+local ImportedModels = require(script.Parent.Parent.ImportedModels)
 local DataManager = require(script.Parent.DataManager)
 
 local PetService = {}
 local cooldowns: { [Player]: number } = {}
 local rng = Random.new()
 
-local Monetization
 
 function PetService:start()
-	Monetization = Registry.get("MonetizationService")
+	local models = Instance.new("Folder")
+	models.Name = "PetModels"
+	models.Parent = ReplicatedStorage
+	for _, entry in GameConfig.BoxPets do
+		task.spawn(function()
+			local model = ImportedModels.load(entry.asset)
+			if not model then return end
+			local _, size = model:GetBoundingBox()
+			local longest = math.max(size.X, size.Y, size.Z)
+			if longest < 0.01 then model:Destroy(); return end
+			model:ScaleTo(model:GetScale() * (if entry.id == "apple_pig" then 2.8 else 2.1) / longest)
+			for _, item in model:GetDescendants() do
+				if item:IsA("BasePart") then
+					item.Anchored = true
+					item.CanCollide = false
+					item.CanTouch = false
+					item.CanQuery = false
+				elseif item:IsA("Humanoid") then
+					item:Destroy()
+				end
+			end
+			local center, scaled = model:GetBoundingBox()
+			model:PivotTo(model:GetPivot() - center.Position)
+			if entry.id == "apple_pig" then
+				local apple = ImportedModels.load(2759295720)
+				if apple then
+					local _, appleSize = apple:GetBoundingBox()
+					local length = math.max(appleSize.X, appleSize.Y, appleSize.Z)
+					if length > 0.01 then
+						apple:ScaleTo(apple:GetScale() * 0.46 / length)
+						local appleBounds = apple:GetBoundingBox()
+						apple:PivotTo(apple:GetPivot() - appleBounds.Position + Vector3.new(0, 0.02, -scaled.Z / 2))
+						for _, part in apple:GetDescendants() do
+							if part:IsA("BasePart") then
+								part.Anchored = true
+								part.CanCollide = false
+								part.CanTouch = false
+								part.CanQuery = false
+							end
+						end
+						apple.Parent = model
+					else
+						apple:Destroy()
+					end
+				end
+			end
+			model.Name = entry.id
+			model.Parent = models
+		end)
+	end
 	Net.onServer("Hatch", function(player, count) PetService.hatch(player, count) end)
 	Net.onServer("EquipPet", function(player, uid) PetService.equip(player, uid) end)
+end
+
+function PetService:onPlayerAdded(player: Player)
+	local data = DataManager.get(player)
+	if not data then return end
+	for i = #data.equipped, GameConfig.BasePetSlots + 1, -1 do
+		table.remove(data.equipped, i)
+	end
 end
 
 function PetService:onPlayerRemoving(player: Player)
@@ -37,26 +94,13 @@ function PetService.cleanupPlayer(player: Player)
 	cooldowns[player] = nil
 end
 
--- Luck shifts weight from Common toward the rarer tiers. We divide the common
--- weight rather than multiplying rare weights, which keeps the published odds
--- easy to state honestly in the UI.
-local function rollPet(luck: number)
-	local pool = {}
-	local total = 0
-	for _, pet in GameConfig.Pets do
-		local r = GameConfig.Rarities[pet.rarity]
-		local w = r.weight
-		if pet.rarity == "Common" then w /= luck end
-		total += w
-		table.insert(pool, { pet = pet, w = w })
+local function rollPetId(): string
+	local roll = rng:NextInteger(1, 10000)
+	for _, entry in GameConfig.BoxPets do
+		roll -= entry.weight
+		if roll <= 0 then return entry.id end
 	end
-	local roll = rng:NextNumber() * total
-	local acc = 0
-	for _, entry in pool do
-		acc += entry.w
-		if roll <= acc then return entry.pet end
-	end
-	return pool[1].pet
+	return GameConfig.BoxPets[1].id
 end
 
 function PetService.hatch(player: Player, count: any)
@@ -66,18 +110,18 @@ function PetService.hatch(player: Player, count: any)
 	local now = os.clock()
 	if (cooldowns[player] or 0) > now then return end
 
-	local amount = if typeof(count) == "number" then math.clamp(math.floor(count), 1, 10) else 1
-
-	local luck = 1
-	if Monetization.hasPass(player, "VIP") then luck *= GameConfig.Gamepasses.VIP.luck end
-	if Monetization.hasPass(player, "LuckyEgg") then luck *= GameConfig.Gamepasses.LuckyEgg.luck end
+	local amount = if count == 10 then 10 else 1
+	if data.rebirths < GameConfig.BoxRebirths or data.goo < GameConfig.EggCost then
+		Net.fireClient("Notify", player, "Cada caja requiere 3 renacimientos y cuesta 75.000 Bombo.")
+		cooldowns[player] = now + 1
+		return
+	end
 
 	local results = {}
 	for _ = 1, amount do
-		if data.crystals < GameConfig.EggCost then break end
-		data.crystals -= GameConfig.EggCost
-		local pet = rollPet(luck)
-		local owned = { id = pet.id, uid = HttpService:GenerateGUID(false) }
+		if data.goo < GameConfig.EggCost then break end
+		data.goo -= GameConfig.EggCost
+		local owned = { id = rollPetId(), uid = HttpService:GenerateGUID(false) }
 		table.insert(data.pets, owned)
 		table.insert(results, owned)
 	end
@@ -101,9 +145,10 @@ function PetService.hatch(player: Player, count: any)
 	for _, owned in results do
 		local def = GameConfig.getPet(owned.id)
 		if def and def.rarity == "Legendary" then
-			Net.fireAll("Announce", ("%s hatched a %s!"):format(player.DisplayName, def.name))
+			Net.fireAll("Announce", ("¡%s consiguió %s!"):format(player.DisplayName, def.name))
 		end
 	end
+	return true
 end
 
 function PetService.grantPet(player: Player, petId: string)
@@ -123,10 +168,8 @@ function PetService.grantRandomOfRarity(player: Player, rarity: string)
 	PetService.grantPet(player, candidates[rng:NextInteger(1, #candidates)].id)
 end
 
-function PetService.maxSlots(player: Player): number
-	local n = GameConfig.BasePetSlots
-	if Monetization.hasPass(player, "PetSlots") then n += GameConfig.GamepassPetSlots end
-	return n
+function PetService.maxSlots(_player: Player): number
+	return GameConfig.BasePetSlots
 end
 
 function PetService.equip(player: Player, uid: any)
@@ -149,7 +192,7 @@ function PetService.equip(player: Player, uid: any)
 	end
 
 	if #data.equipped >= PetService.maxSlots(player) then
-		Net.fireClient("Notify", player, "Pet slots full! Get +5 slots in the shop.")
+		Net.fireClient("Notify", player, "Puedes equipar hasta 3 mascotas. Desequipa una primero.")
 		return
 	end
 

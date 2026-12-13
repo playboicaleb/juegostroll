@@ -43,6 +43,61 @@ local pendingClicks = 0
 
 local ui = UIBuilder.build(player)
 
+local focusLabel = Instance.new("TextLabel")
+focusLabel.Name = "ConcentracionNinja"
+focusLabel.Size = UDim2.fromOffset(204, 25)
+focusLabel.Position = UDim2.fromOffset(12, 73)
+focusLabel.BackgroundColor3 = Color3.fromRGB(32, 43, 51)
+focusLabel.BackgroundTransparency = 0.15
+focusLabel.TextColor3 = Color3.fromRGB(112, 255, 220)
+focusLabel.TextSize = 15
+focusLabel.Font = Enum.Font.GothamBold
+focusLabel.Parent = ui.gui
+
+local function refreshFocus()
+	local focus = player:GetAttribute("NinjaFocus") or 0
+	local capacity = player:GetAttribute("NinjaCapacity") or 30
+	focusLabel.Text = ("CONCENTRACIÓN  %d / %d"):format(focus, math.max(focus, capacity))
+end
+
+player:GetAttributeChangedSignal("NinjaFocus"):Connect(refreshFocus)
+player:GetAttributeChangedSignal("NinjaCapacity"):Connect(refreshFocus)
+refreshFocus()
+
+local extraJump = false
+local airborneAt = 0
+local jumpConnection: RBXScriptConnection?
+local function watchJump(character: Model)
+	if jumpConnection then jumpConnection:Disconnect() end
+	local humanoid = character:WaitForChild("Humanoid") :: Humanoid
+	extraJump = false
+	airborneAt = 0
+	jumpConnection = humanoid.StateChanged:Connect(function(_, state)
+		if state == Enum.HumanoidStateType.Jumping and not extraJump then
+			airborneAt = os.clock()
+		elseif state == Enum.HumanoidStateType.Landed then
+			extraJump = false
+			airborneAt = 0
+		end
+	end)
+end
+
+player.CharacterAdded:Connect(watchJump)
+if player.Character then task.spawn(watchJump, player.Character) end
+UserInputService.JumpRequest:Connect(function()
+	local character = player.Character
+	local humanoid = character and character:FindFirstChildOfClass("Humanoid")
+	local root = character and character:FindFirstChild("HumanoidRootPart") :: BasePart?
+	if not humanoid or not root or extraJump or airborneAt == 0 or os.clock() - airborneAt < 0.18 then return end
+	if humanoid.FloorMaterial ~= Enum.Material.Air or humanoid.Health <= 0 then return end
+	local state = humanoid:GetState()
+	if state ~= Enum.HumanoidStateType.Freefall and state ~= Enum.HumanoidStateType.Jumping then return end
+	extraJump = true
+	humanoid:ChangeState(Enum.HumanoidStateType.Jumping)
+	local velocity = root.AssemblyLinearVelocity
+	root.AssemblyLinearVelocity = Vector3.new(velocity.X, 49, velocity.Z)
+end)
+
 -- ============================================================ helpers
 local function refreshTopBar()
 	ui.gooLabel.Text = Format.number(displayedGoo) .. " " .. GameConfig.CurrencyName
@@ -71,10 +126,54 @@ local function refreshUpgrades()
 		and Color3.fromRGB(255, 150, 40) or Color3.fromRGB(90, 90, 100)
 end
 
+local petTemplates = ReplicatedStorage:FindFirstChild("PetModels")
+local followers: { Model } = {}
+local function refreshFollowers()
+	for _, model in followers do model:Destroy() end
+	table.clear(followers)
+	if not petTemplates then return end
+	for _, uid in state.equipped do
+		for _, owned in state.pets do
+			if owned.uid == uid then
+				local template = petTemplates:FindFirstChild(owned.id)
+				if template and template:IsA("Model") then
+					table.insert(followers, template:Clone())
+				end
+				break
+			end
+		end
+	end
+end
+
+if petTemplates then petTemplates.ChildAdded:Connect(refreshFollowers) end
+ReplicatedStorage.ChildAdded:Connect(function(child)
+	if child.Name == "PetModels" and not petTemplates then
+		petTemplates = child
+		child.ChildAdded:Connect(refreshFollowers)
+		refreshFollowers()
+	end
+end)
+RunService.RenderStepped:Connect(function(dt)
+	local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
+	if not root or not root:IsA("BasePart") then return end
+	local time = os.clock()
+	for index, pet in followers do
+		local side = (index - (#followers + 1) / 2) * 2.8
+		local target = root.CFrame * CFrame.new(side, 0.25 + math.sin(time * 4 + index) * 0.34, 4.4)
+		if not pet.Parent or (pet:GetPivot().Position - target.Position).Magnitude > 32 then
+			pet:PivotTo(target)
+			pet.Parent = workspace
+		else
+			pet:PivotTo(pet:GetPivot():Lerp(target, 1 - math.exp(-9 * dt)))
+		end
+	end
+end)
+
 local function refreshPets()
 	UIBuilder.renderPets(ui, state.pets, state.equipped, function(uid)
 		Net.fireServer("EquipPet", uid)
 	end)
+	refreshFollowers()
 end
 
 -- ============================================================ tap handling
@@ -96,15 +195,13 @@ end
 
 ui.vatButton.MouseButton1Down:Connect(onTap)
 
--- Spacebar for PC players, R2 / A for console controllers (PS5, Xbox)
-local TAP_KEYS = {
-	[Enum.KeyCode.Space] = true,
-	[Enum.KeyCode.ButtonR2] = true,
-	[Enum.KeyCode.ButtonA] = true,
-}
+-- Jump input stays with Roblox so the same double jump works on each device.
 UserInputService.InputBegan:Connect(function(input, processed)
 	if processed then return end
-	if TAP_KEYS[input.KeyCode] then onTap() end
+	local character = player.Character
+	local armed = character and character:FindFirstChildOfClass("Tool")
+	if input.KeyCode == Enum.KeyCode.Q and not armed then onTap() end
+	if input.KeyCode == Enum.KeyCode.ButtonR2 and not armed then onTap() end
 end)
 
 task.spawn(function()

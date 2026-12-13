@@ -54,7 +54,8 @@ function EconomyService.getMultiplier(player: Player): number
 	local rt = runtime[player]
 	if not data or not rt then return 1 end
 
-	local mult = 1
+	local rank = GameConfig.StreetRanks[data.stats.streetRank or 0]
+	local mult = if rank then rank.mult else 1
 
 	-- rebirth
 	mult *= 1 + (data.rebirths * GameConfig.Rebirth.multPerRebirth)
@@ -216,7 +217,12 @@ function EconomyService.rebirth(player: Player)
 	local gained = GameConfig.rebirthCrystals(data.rebirths)
 	data.goo = 0
 	data.upgrades = {}
+	data.stats.streetRank = nil
+	data.stats.bomboWeaponOwned = nil
+	data.stats.bomboWeapon = nil
 	data.rebirths += 1
+	local bossService = Registry.tryGet("BossService")
+	if bossService then task.defer(bossService.resetCombat, player) end
 	data.crystals += gained
 	-- NOTE: lifetimeGoo, pets and zone are deliberately preserved.
 	Net.fireClient("Rebirthed", player, data.rebirths, gained)

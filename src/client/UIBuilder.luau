@@ -170,13 +170,13 @@ function UIBuilder.build(player: Player)
 	end
 
 	local upgradesPanel = makePanel("Upgrades")
-	local petsPanel = makePanel("Pets")
+	local petsPanel = makePanel("Mascotas")
 	local shopPanel = makePanel("Shop")
 	local boardPanel = makePanel("Top Players")
 	local codesPanel = makePanel("Codes")
 
 	navButton("⬆️", "Upgrades")
-	navButton("🥚", "Pets")
+	navButton("📦", "Mascotas")
 	navButton("🛒", "Shop")
 	navButton("🏆", "Top Players")
 	navButton("🎟️", "Codes")
@@ -238,18 +238,9 @@ function UIBuilder.build(player: Player)
 	grid.Parent = petScroll
 	ui.petScroll = petScroll
 
-	ui.hatchButton = button(petsPanel, ("Hatch (%d 💎)"):format(GameConfig.EggCost), UDim2.new(0.48, 0, 0, 44), UDim2.new(0, 10, 1, -100), Color3.fromRGB(60, 200, 110))
-	ui.hatch10Button = button(petsPanel, "Hatch x10", UDim2.new(0.45, 0, 0, 44), UDim2.new(0.52, 0, 1, -100), Color3.fromRGB(70, 90, 160))
-
-	-- Published odds. Required practice for paid randomisation, and honestly it
-	-- increases spend because players trust the numbers.
-	local oddsText = {}
-	local totalW = 0
-	for _, r in GameConfig.Rarities do totalW += r.weight end
-	for name, r in GameConfig.Rarities do
-		table.insert(oddsText, ("%s %.2f%%"):format(name, r.weight / totalW * 100))
-	end
-	local odds = label(petsPanel, table.concat(oddsText, "  |  "), UDim2.new(1, -20, 0, 36), UDim2.new(0, 10, 1, -48))
+	ui.hatchButton = button(petsPanel, "Caja · 75K Bombo", UDim2.new(0.48, 0, 0, 44), UDim2.new(0, 10, 1, -100), Color3.fromRGB(60, 200, 110))
+	ui.hatch10Button = button(petsPanel, "Cajas ×10", UDim2.new(0.45, 0, 0, 44), UDim2.new(0.52, 0, 1, -100), Color3.fromRGB(70, 90, 160))
+	local odds = label(petsPanel, "3 renacimientos · Peces 88% · Ronnie 11% · 🐷🍎 1%", UDim2.new(1, -20, 0, 36), UDim2.new(0, 10, 1, -48))
 	odds.TextColor3 = PALETTE.dim
 
 	-- ---------------------------------------------------- shop panel
@@ -284,11 +275,9 @@ function UIBuilder.build(player: Player)
 	shopRow("pass", "DoubleGoo", GameConfig.Gamepasses.DoubleGoo.label, GameConfig.Gamepasses.DoubleGoo.price, "Permanently double all income")
 	shopRow("pass", "AutoClicker", "Auto Clicker", GameConfig.Gamepasses.AutoClicker.price, "Taps for you — no more thumb ache")
 	shopRow("pass", "VIP", "VIP", GameConfig.Gamepasses.VIP.price, "2x luck, chat tag, VIP zone")
-	shopRow("pass", "PetSlots", "+5 Pet Slots", GameConfig.Gamepasses.PetSlots.price, "Equip 8 pets at once")
-	shopRow("pass", "LuckyEgg", "Lucky Egg", GameConfig.Gamepasses.LuckyEgg.price, "Permanently better hatch odds")
 	shopRow("product", "ServerBoost", "Server 2x Boost", GameConfig.Products.ServerBoost.price, "15 min for EVERYONE — be the hero")
 	shopRow("product", "Boost3x", "3x Boost 30min", GameConfig.Products.Boost3x.price, "Triple income right now")
-	shopRow("product", "Crystals1k", "1,000 Crystals", GameConfig.Products.Crystals1k.price, "Hatch 4 eggs")
+	shopRow("product", "Crystals1k", "1,000 Crystals", GameConfig.Products.Crystals1k.price, "Compra cosméticos con cristales")
 	shopRow("product", "Crystals6k", "6,000 Crystals", GameConfig.Products.Crystals6k.price, "BEST VALUE")
 	shopRow("product", "Crystals15k", "15,000 Crystals", GameConfig.Products.Crystals15k.price, "Whale pack")
 
@@ -422,18 +411,15 @@ function UIBuilder.renderPets(ui, pets, equipped, onClick)
 	local equippedSet = {}
 	for _, uid in equipped do equippedSet[uid] = true end
 
-	-- Cap rendered cards. A player with 500 pets should not create 500 frames.
-	local shown = 0
-	for _, owned in pets do
-		if shown >= 60 then break end
+	for i = #pets, 1, -1 do
+		local owned = pets[i]
 		local def = GameConfig.getPet(owned.id)
 		if def then
-			shown += 1
 			local rarity = GameConfig.Rarities[def.rarity]
 			local card = Instance.new("TextButton")
 			card.Size = UDim2.new(0, 96, 0, 96)
 			card.BackgroundColor3 = Color3.fromRGB(30, 24, 48)
-			card.Text = ("%s\n+%.0f%%"):format(def.name, def.mult * 100)
+			card.Text = ("%s\n+%.0f%%\n%s"):format(def.name, def.mult * 100, if equippedSet[owned.uid] then "EQUIPADA" else "")
 			card.Font = Enum.Font.GothamBold
 			card.TextColor3 = Color3.fromRGB(255, 255, 255)
 			card.TextSize = 13

@@ -16,6 +16,9 @@
       "Services": {
         "$path": "src/server/Services"
       },
+      "ImportedModels": {
+        "$path": "src/server/ImportedModels.luau"
+      },
       "MapaFavela": {
         "$path": "src/server/MapaFavela.server.luau"
       }
@@ -27,6 +30,13 @@
         "$path": "src/client"
       }
     },
+    "ServerStorage": {
+      "$className": "ServerStorage",
+      "WeaponModels": {
+        "$path": "src/models"
+      }
+    },
+
     "Workspace": {
       "$className": "Workspace",
       "$properties": {
