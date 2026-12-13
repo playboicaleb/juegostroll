@@ -82,6 +82,7 @@ local rivals = {}
 local focusByPlayer: { [Player]: number } = {}
 local bossModelTemplate: Model?
 local activeShops = {}
+local shopsByTitle = {}
 local DAGAMARA_COLORS = {
 	skin = Color3.fromRGB(175, 125, 95),
 	shirt = Color3.fromRGB(175, 160, 120),
@@ -287,7 +288,7 @@ local function buildZaira()
 	local t = Instance.new("TextLabel")
 	t.Size = UDim2.fromScale(1, 1)
 	t.BackgroundTransparency = 1
-	t.Text = "COMIDA DE ZAIRA"
+	t.Text = "Comida de Zaira"
 	t.Font = Enum.Font.Cartoon
 	t.TextScaled = true
 	t.TextColor3 = Color3.new(1, 1, 1)
@@ -589,10 +590,6 @@ local function onSwing(player: Player, tool: Tool, weapon)
 	if rival then
 		rival.lastHitter = player
 		rival.hum:TakeDamage(hitDamage)
-		if rival.hum.Health > 0 and bestDistance < 8 and now >= rival.nextHit then
-			rival.nextHit = now + 1.5
-			fighter:TakeDamage(rival.damage)
-		end
 		return
 	end
 
@@ -682,20 +679,34 @@ local function nearShop(player, anchor)
 	return root and hum and hum.Health > 0 and (root.Position - anchor.Position).Magnitude <= 15
 end
 
+local function openShop(player, shop)
+	if not shop or not nearShop(player, shop.anchor) then return end
+	if not Data.get(player) then
+		Net.fireClient("Notify", player, "Dagamara está preparando tu cuenta. Intenta de nuevo en un momento.")
+		return
+	end
+	activeShops[player] = shop
+	sendCatalog(player, shop, true)
+end
+
 local function addShopClerk(anchor, position, title, tagline, catalog, buy)
-	sign(anchor, title:upper() .. "\nDAGAMARA", Vector3.new(0, if title == "Armería" then 2.6 else 5, 0), true)
+	local storefront = if title == "Canje ninja" then "Tienda de canje Dagmara" else title .. " · Dagamara"
+	sign(anchor, storefront, Vector3.new(0, if title == "Armería" then 2.6 else 5, 0), true)
 	local shop = { anchor = anchor, title = title, tagline = tagline, catalog = catalog, buy = buy }
+	shopsByTitle[title] = shop
+	-- Anchor the prompt to the counter so it remains available while the NPC asset loads.
+	local post = block({ Name = "Mostrador de Dagamara", Size = Vector3.new(0.5, 0.5, 0.5),
+		Position = position + Vector3.new(0, 2.5, 0), Transparency = 1, CanCollide = false, CanQuery = false })
+	shop.anchor = post
+	local open = prompt(post, "Ver catálogo", "Dagamara · " .. title, Enum.KeyCode.E)
+	open:SetAttribute("DagamaraShop", title)
+	open.Exclusivity = Enum.ProximityPromptExclusivity.OnePerButton
+	open.Triggered:Connect(function(player)
+		openShop(player, shop)
+	end)
 	task.spawn(function()
 		local clerk = makeAvatar("Dagamara", DAGAMARA_COLORS)
-		if clerk then
-			placeNpc(clerk, position, Vector3.new(0, position.Y, position.Z))
-			shop.anchor = clerk.HumanoidRootPart
-		end
-		prompt(shop.anchor, "Ver catálogo", "Dagamara · " .. title, Enum.KeyCode.E).Triggered:Connect(function(player)
-			if not nearShop(player, shop.anchor) then return end
-			activeShops[player] = shop
-			sendCatalog(player, shop, true)
-		end)
+		if clerk then placeNpc(clerk, position, Vector3.new(0, position.Y, position.Z)) end
 	end)
 end
 
@@ -703,19 +714,19 @@ local function buildArmory()
 	local shop = Instance.new("Model")
 	shop.Name = "Armería La Siesta"
 	shop.Parent = npcFolder
-	local shopZ = -72
+	local shopZ = -68
 	local guide = block({ Parent = shop, Name = "Dirección a la armería", Position = Vector3.new(8, 3.3, -149),
 		Size = Vector3.new(0.4, 5.6, 0.4), Color = Color3.fromRGB(47, 37, 60), Material = Enum.Material.Metal })
-	sign(guide, "ARMERÍA · SIGUE LA CALLE", Vector3.new(0, 3.2, 0))
-	local roof = block({ Parent = shop, Name = "Toldo", Position = Vector3.new(8, 7, shopZ),
+	sign(guide, "Armería · Sigue la calle", Vector3.new(0, 3.2, 0))
+	local roof = block({ Parent = shop, Name = "Toldo", Position = Vector3.new(15.2, 7, shopZ),
 		Size = Vector3.new(7, 0.4, 14), Color = Color3.fromRGB(122, 62, 196), Material = Enum.Material.Metal })
 	for _, z in { shopZ - 6, shopZ + 6 } do
-		block({ Parent = shop, Name = "Soporte", Position = Vector3.new(11, 3.5, z),
+		block({ Parent = shop, Name = "Soporte", Position = Vector3.new(18, 3.5, z),
 			Size = Vector3.new(0.4, 7, 0.4), Color = Color3.fromRGB(47, 37, 60), Material = Enum.Material.Metal })
 	end
 	for tier = 2, #WEAPONS do
 		local weapon = WEAPONS[tier]
-		local pedestal = block({ Parent = shop, Name = weapon.name, Position = Vector3.new(9, 1.15, shopZ + (tier - 3) * 4.5),
+		local pedestal = block({ Parent = shop, Name = weapon.name, Position = Vector3.new(16.1, 1.15, shopZ + (tier - 3) * 4.5),
 			Size = Vector3.new(3.3, 2, 3.2), Color = Color3.fromRGB(47, 37, 60), Material = Enum.Material.Slate })
 		local preview = makeSword(weapon)
 		local display = Instance.new("Model")
@@ -731,7 +742,7 @@ local function buildArmory()
 		display.Parent = shop
 		sign(pedestal, ("%s\n%d daño · %s Bombo"):format(weapon.name, weapon.damage, Format.number(weapon.cost)), Vector3.new(0, 4.5, 0))
 	end
-	addShopClerk(roof, Vector3.new(7.3, 0.4, shopZ + 8), "Armería",
+	addShopClerk(roof, Vector3.new(14.7, 0.6, shopZ + 8), "Armería",
 		"¿Con qué vas a pelear hoy?", function(_, profile)
 			local rows = {}
 			local equipped = profile.stats.bomboWeapon or 1
@@ -765,9 +776,9 @@ local function buildArmory()
 end
 
 local function buildExchange()
-	local counter = block({ Name = "Canje ninja", Position = Vector3.new(-8, 1.3, -79),
+	local counter = block({ Name = "Canje ninja", Position = Vector3.new(-15.6, 1.5, -89),
 		Size = Vector3.new(5, 2.2, 3), Color = Color3.fromRGB(37, 75, 87), Material = Enum.Material.WoodPlanks })
-	addShopClerk(counter, Vector3.new(-10.5, 0.4, -76), "Canje ninja",
+	addShopClerk(counter, Vector3.new(-15.7, 0.6, -85), "Canje ninja",
 		"Cada punto de concentración vale 5 Bombo.", function(player)
 			local focus = focusByPlayer[player] or 0
 			return { { id = 1, title = "Concentración", detail = Format.number(focus) .. " disponible",
@@ -782,12 +793,12 @@ local function buildExchange()
 end
 
 local function buildPetCrate()
-	local crate = block({ Name = "Cajas de mascotas", Position = Vector3.new(8, 1.7, -105),
+	local crate = block({ Name = "Cajas de mascotas", Position = Vector3.new(15.7, 1.9, -105),
 		Size = Vector3.new(4, 2.5, 3.3), Material = Enum.Material.WoodPlanks, Color = Color3.fromRGB(109, 68, 45) })
 	local lid = block({ Name = "Tapa de la caja", Position = crate.Position + Vector3.new(0, 1.31, 0),
 		Size = Vector3.new(4.3, 0.28, 3.6), Material = Enum.Material.Metal, Color = Color3.fromRGB(213, 156, 58) })
 	local closed = lid.CFrame
-	addShopClerk(crate, Vector3.new(10.7, 0.4, -108), "Cajas de mascotas",
+	addShopClerk(crate, Vector3.new(15.2, 0.6, -109), "Cajas de mascotas",
 		"Peces 88% · Ronnie 11% · 🐷🍎 1%", function(_, profile)
 			local rows = {}
 			for _, count in { 1, 10 } do
@@ -811,9 +822,9 @@ local function buildPetCrate()
 end
 
 local function buildRanks()
-	local stand = block({ Name = "Rangos del barrio", Position = Vector3.new(9, 1.5, -55),
+	local stand = block({ Name = "Rangos del barrio", Position = Vector3.new(15.5, 1.7, -50),
 		Size = Vector3.new(5, 2.2, 3), Color = Color3.fromRGB(62, 44, 98), Material = Enum.Material.Slate })
-	addShopClerk(stand, Vector3.new(6.9, 0.4, -52), "Tienda de rangos",
+	addShopClerk(stand, Vector3.new(15.2, 0.6, -46), "Tienda de rangos",
 		"Los rangos aumentan tus ingresos hasta el próximo renacimiento.", function(_, profile)
 			local current = profile.stats.streetRank or 0
 			local rows = {}
@@ -833,7 +844,7 @@ local function buildRanks()
 		end)
 	local gate = block({ Name = "Salida de La Siesta", Position = Vector3.new(0, 4, 153),
 		Size = Vector3.new(19, 8, 1.1), Color = Color3.fromRGB(29, 45, 57), Material = Enum.Material.DiamondPlate })
-	sign(gate, "SALIDA DE LA SIESTA", Vector3.new(0, 5.6, 0))
+	sign(gate, "Salida de La Siesta", Vector3.new(0, 5.6, 0))
 	prompt(gate, "Ver requisitos", "Salida de La Siesta", Enum.KeyCode.E).Triggered:Connect(function(player)
 		local data = Data.get(player)
 		if not data then return end
@@ -848,22 +859,24 @@ local function buildRivals()
 	local names = { "Aldo", "Aldo del Tanque", "Aldo del Mercado", "Aldo Pesao" }
 	local skins = { Color3.fromRGB(245, 205, 48), Color3.fromRGB(178, 123, 91),
 		Color3.fromRGB(230, 176, 128), Color3.fromRGB(151, 101, 71) }
-	local function spawnRival(rank, position)
-		local model = makeAvatar(rank.name, rank)
-		if not model then
-			task.delay(8, spawnRival, rank, position)
-			return
-		end
-		model:ScaleTo(0.95)
+	local function insideDistrict(position, center)
+		return math.abs(position.X - center.X) < 11 and math.abs(position.Z - center.Z) < 17
+			and math.abs(position.Y - center.Y) < 7
+	end
+	local function spawnRival(rank, district, template, position)
+		local model = template:Clone()
 		local root = model:FindFirstChild("HumanoidRootPart")
 		local hum = model:FindFirstChildOfClass("Humanoid")
 		hum.MaxHealth = rank.health
 		hum.Health = rank.health
+		hum.WalkSpeed = 9 + rank.number
 		hum.HealthDisplayType = Enum.HumanoidHealthDisplayType.AlwaysOn
 		hum.HealthDisplayDistance = 35
 		hum.NameDisplayDistance = 35
-		placeNpc(model, position, Vector3.new(0, position.Y, position.Z))
-		local rival = { root = root, hum = hum, nextHit = 0, damage = rank.damage }
+		placeNpc(model, position, district.position)
+		root.Anchored = false
+		if root:CanSetNetworkOwnership() then root:SetNetworkOwner(nil) end
+		local rival = { root = root, hum = hum }
 		rivals[model] = rival
 		hum.Died:Once(function()
 			rivals[model] = nil
@@ -873,17 +886,58 @@ local function buildRivals()
 				Net.fireClient("Notify", winner, ("Venciste a %s · +%d Bombo"):format(rank.name, rank.reward))
 			end
 			task.delay(2, function() model:Destroy() end)
-			task.delay(8, spawnRival, rank, position)
+			task.delay(8, spawnRival, rank, district, template, position)
+		end)
+		task.spawn(function()
+			local nextHit = 0
+			while hum.Health > 0 and model.Parent do
+				local target = nil
+				local closest = 22
+				if insideDistrict(root.Position, district.position) then
+					for _, player in Players:GetPlayers() do
+						local char = player.Character
+						local targetRoot = char and char:FindFirstChild("HumanoidRootPart")
+						local targetHum = char and char:FindFirstChildOfClass("Humanoid")
+						if targetRoot and targetHum and targetHum.Health > 0 and insideDistrict(targetRoot.Position, district.position) then
+							local distance = (targetRoot.Position - root.Position).Magnitude
+							if distance < closest then
+								closest = distance
+								target = { root = targetRoot, hum = targetHum }
+							end
+						end
+					end
+				end
+				if target then
+					hum:MoveTo(target.root.Position)
+					if closest < 4.5 and os.clock() >= nextHit then
+						nextHit = os.clock() + 1.5
+						target.hum:TakeDamage(rank.damage)
+					end
+				else
+					hum:MoveTo(position)
+				end
+				task.wait(0.32)
+			end
 		end)
 	end
 	for number, district in GameConfig.AldoDistricts do
 		local rank = {
-			name = names[number], health = district.health, reward = district.reward, damage = district.damage,
+			name = names[number], number = number, health = district.health, reward = district.reward, damage = district.damage,
 			skin = skins[number], shirt = district.color, pants = Color3.fromRGB(49, 61, 91),
 		}
-		for _, offset in { Vector3.new(-3, 0, -7), Vector3.new(2, 0, 0), Vector3.new(-3, 0, 7) } do
-			task.spawn(spawnRival, rank, district.position + offset)
-		end
+		task.spawn(function()
+			local template
+			repeat
+				template = makeAvatar(rank.name, rank)
+				if not template then task.wait(10) end
+			until template
+			template:ScaleTo(0.95)
+			for _, x in { -4, 4 } do
+				for _, z in { -10, 0, 10 } do
+					spawnRival(rank, district, template, district.position + Vector3.new(x, 0, z))
+				end
+			end
+		end)
 	end
 end
 
@@ -894,6 +948,9 @@ function BossService:start()
 	npcFolder = Instance.new("Folder")
 	npcFolder.Name = "NPCs"
 	npcFolder.Parent = Workspace
+	Net.onServer("DagamaraOpen", function(player, title)
+		openShop(player, shopsByTitle[title])
+	end)
 	Net.onServer("DagamaraBuy", function(player, id)
 		local shop = activeShops[player]
 		local data = Data.get(player)

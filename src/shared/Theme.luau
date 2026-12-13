@@ -53,10 +53,10 @@ Theme.Rarity = {
 -- ============================================================ TYPE
 -- GothamBold for anything the player must read at a glance; Gotham for body.
 Theme.Font = {
-	display = Enum.Font.Cartoon,
-	heading = Enum.Font.Cartoon,
-	body = Enum.Font.Cartoon,
-	mono = Enum.Font.Cartoon,
+	display = Enum.Font.GothamBlack,
+	heading = Enum.Font.GothamBold,
+	body = Enum.Font.Gotham,
+	mono = Enum.Font.Code,
 }
 
 Theme.TextSize = {

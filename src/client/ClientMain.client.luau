@@ -15,6 +15,7 @@
 local Players = game:GetService("Players")
 local ContextActionService = game:GetService("ContextActionService")
 local GuiService = game:GetService("GuiService")
+local ProximityPromptService = game:GetService("ProximityPromptService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 local TweenService = game:GetService("TweenService")
@@ -46,46 +47,40 @@ local pendingClicks = 0
 local ui = UIBuilder.build(player)
 local dagamaraShop = require(script.Parent:WaitForChild("DagamaraShop")).new(ui.gui, Net, Format)
 
-local targetMarker: Part?
-local targetIndex: number?
-for index, entry in ui.districtButtons do
-	entry.Activated:Connect(function()
-		if targetMarker then targetMarker:Destroy(); targetMarker = nil end
-		if targetIndex == index then
-			targetIndex = nil
-			ui.guidePanel.Visible = false
-			return
-		end
-		targetIndex = index
-		local district = GameConfig.AldoDistricts[index]
-		local marker = Instance.new("Part")
-		marker.Name = "Ruta marcada"
-		marker.Anchored = true
-		marker.CanCollide = false
-		marker.CanTouch = false
-		marker.CanQuery = false
-		marker.Transparency = 1
-		marker.Position = district.position + Vector3.new(0, 11, 0)
-		local billboard = Instance.new("BillboardGui")
-		billboard.Size = UDim2.fromOffset(210, 48)
-		billboard.AlwaysOnTop = true
-		billboard.MaxDistance = 400
-		billboard.Parent = marker
-		local text = Instance.new("TextLabel")
-		text.BackgroundColor3 = district.color:Lerp(Color3.fromRGB(30, 25, 45), 0.6)
-		text.BackgroundTransparency = 0.15
-		text.Font = Enum.Font.Cartoon
-		text.Text = "▼ " .. district.name
-		text.TextScaled = true
-		text.TextColor3 = Color3.new(1, 1, 1)
-		text.TextStrokeTransparency = 0
-		text.Size = UDim2.fromScale(1, 1)
-		text.Parent = billboard
-		marker.Parent = workspace
-		targetMarker = marker
-		ui.guidePanel.Visible = false
-	end)
+local nearbyShop: ProximityPrompt?
+local openShop = Instance.new("TextButton")
+openShop.Name = "Abrir catálogo"
+openShop.Text = "🛒 Ver catálogo"
+openShop.Font = Enum.Font.GothamBold
+openShop.TextColor3 = Color3.new(1, 1, 1)
+openShop.TextSize = 17
+openShop.Size = UDim2.fromOffset(168, 45)
+openShop.Position = UDim2.new(0.5, 0, 1, -82)
+openShop.AnchorPoint = Vector2.new(0.5, 0.5)
+openShop.BackgroundColor3 = Color3.fromRGB(75, 56, 111)
+openShop.Visible = false
+openShop.Parent = ui.gui
+UI.corner(openShop)
+local function refreshShopButton()
+	openShop.Visible = nearbyShop ~= nil and not dagamaraShop.Visible
 end
+ProximityPromptService.PromptShown:Connect(function(shopPrompt)
+	if typeof(shopPrompt:GetAttribute("DagamaraShop")) == "string" then
+		nearbyShop = shopPrompt
+		refreshShopButton()
+	end
+end)
+ProximityPromptService.PromptHidden:Connect(function(shopPrompt)
+	if nearbyShop == shopPrompt then
+		nearbyShop = nil
+		refreshShopButton()
+	end
+end)
+openShop.Activated:Connect(function()
+	local title = nearbyShop and nearbyShop:GetAttribute("DagamaraShop")
+	if typeof(title) == "string" then Net.fireServer("DagamaraOpen", title) end
+end)
+dagamaraShop:GetPropertyChangedSignal("Visible"):Connect(refreshShopButton)
 
 local focusLabel = Instance.new("TextLabel")
 focusLabel.Name = "ConcentracionNinja"
@@ -95,8 +90,7 @@ focusLabel.BackgroundColor3 = Color3.fromRGB(32, 43, 51)
 focusLabel.BackgroundTransparency = 0.15
 focusLabel.TextColor3 = Color3.new(1, 1, 1)
 focusLabel.TextSize = 15
-focusLabel.Font = Enum.Font.Cartoon
-focusLabel.TextStrokeTransparency = 0
+focusLabel.Font = Enum.Font.GothamBold
 focusLabel.Parent = ui.gui
 
 local function refreshFocus()

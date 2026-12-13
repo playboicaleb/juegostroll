@@ -488,7 +488,7 @@ local function wreck(pos: Vector3, burned: boolean)
 	end
 end
 
-for _ = 1, 70 do
+for _ = 1, 35 do
 	local side = rng:NextNumber() < 0.5 and -1 or 1
 	local x = side * (STREET_WIDTH / 2 + rng:NextNumber(0.5, SIDEWALK - 0.5))
 	local z = rng:NextNumber(-STREET_LENGTH / 2, STREET_LENGTH / 2)
@@ -500,7 +500,7 @@ for _ = 1, 70 do
 end
 
 -- a couple of trash piles
-for _ = 1, 5 do
+for _ = 1, 3 do
 	local side = rng:NextNumber() < 0.5 and -1 or 1
 	local center = Vector3.new(side * (STREET_WIDTH / 2 + 3), 0.8, rng:NextNumber(-STREET_LENGTH / 2, STREET_LENGTH / 2))
 	for _ = 1, 9 do
@@ -540,7 +540,7 @@ do
 		local label = Instance.new("TextLabel")
 		label.Size = UDim2.fromScale(1, 1)
 		label.BackgroundTransparency = 1
-		label.Text = "BIENVENIDO A LA SIESTA"
+		label.Text = "Bienvenido a La Siesta"
 		label.Font = Enum.Font.Cartoon
 		label.TextScaled = true
 		label.TextColor3 = Color3.new(1, 1, 1)
@@ -605,7 +605,7 @@ for index, district in GameConfig.AldoDistricts do
 	part({ Parent = plaza, Name = "Paso de la calle", Position = Vector3.new(side * 15.2, 0.4, center.Z),
 		Size = Vector3.new(7, 0.14, 10), Material = Enum.Material.Cobblestone, Color = paving })
 	for _, direction in { -1, 1 } do
-		local cornerPos = center + Vector3.new(-side * 10.7, 0, direction * 7)
+		local cornerPos = center + Vector3.new(-side * 12.3, 0, direction * 7)
 		part({ Parent = plaza, Name = "Pilar", Position = cornerPos + Vector3.new(0, 2.55, 0),
 			Size = Vector3.new(0.8, 5, 0.8), Material = Enum.Material.Brick, Color = district.color })
 		local lamp = part({ Parent = plaza, Name = "Farol", Position = cornerPos + Vector3.new(0, 5.3, 0),
@@ -622,7 +622,7 @@ for index, district in GameConfig.AldoDistricts do
 			Size = Vector3.new(3, 2.6, 3.2), Shape = Enum.PartType.Ball, Material = Enum.Material.Grass,
 			Color = Color3.fromRGB(79, 143, 100), CanCollide = false })
 	end
-	local board = part({ Parent = plaza, Name = "Cartel de zona", Position = center + Vector3.new(-side * 10.7, 6.3, 0),
+	local board = part({ Parent = plaza, Name = "Cartel de zona", Position = center + Vector3.new(-side * 12.3, 6.3, 0),
 		Size = Vector3.new(13.8, 3.1, 0.55), Orientation = Vector3.new(0, 90, 0),
 		Material = Enum.Material.WoodPlanks, Color = district.color, CanCollide = false })
 	for _, face in { Enum.NormalId.Front, Enum.NormalId.Back } do
@@ -636,11 +636,11 @@ for index, district in GameConfig.AldoDistricts do
 		label.TextColor3 = Color3.new(1, 1, 1)
 		label.TextStrokeTransparency = 0
 		label.TextScaled = true
-		label.Text = ("%d · %s"):format(index, district.name:upper())
+		label.Text = ("%d · %s"):format(index, district.name)
 		label.Parent = gui
 	end
-	table.insert(benches, { center + Vector3.new(side * 11, 0, 7), side * math.pi / 2 })
-	table.insert(houses, { center + Vector3.new(side * 9, 0, -15), -side * math.pi / 2 })
+	table.insert(benches, { center + Vector3.new(side * 5.1, 0, 14), side * math.pi / 2 })
+	table.insert(houses, { center + Vector3.new(side * 3, 0, -15), -side * math.pi / 2 })
 end
 placeImported(1264048193, "Banco de La Siesta", 5.5, benches)
 placeImported(18701312028, "Casa de la avenida", 10.5, { houses[1], houses[3] })
@@ -719,7 +719,7 @@ do
 	local label = Instance.new("TextLabel")
 	label.Size = UDim2.fromScale(1, 1)
 	label.BackgroundTransparency = 1
-	label.Text = "EL BOMBO · 10 RENACIMIENTOS + ROMPEBOMBOS"
+	label.Text = "El Bombo · 10 renacimientos + Rompebombos"
 	label.TextColor3 = Color3.new(1, 1, 1)
 	label.TextStrokeTransparency = 0
 	label.Font = Enum.Font.Cartoon
@@ -746,6 +746,46 @@ for _, side in { -1, 1 } do
 	end
 end
 
+-- Warm shopfront lights and painted curb stones mark the route from spawn.
+for _, side in { -1, 1 } do
+	for z = -152, 83, 7 do
+		part({ Name = "Borde del paseo", Position = Vector3.new(side * 13.25, 0.51, z),
+			Size = Vector3.new(0.48, 0.24, 6.9), Material = Enum.Material.Concrete,
+			Color = if z % 2 == 0 then Color3.fromRGB(187, 162, 141) else Color3.fromRGB(154, 130, 124), CanCollide = false })
+	end
+	for _, z in { -139, -87, -43, 12, 79 } do
+		local post = part({ Name = "Farol del paseo", Position = Vector3.new(side * 15.8, 3.02, z),
+			Size = Vector3.new(0.28, 5.65, 0.28), Material = Enum.Material.Metal, Color = Color3.fromRGB(76, 64, 73) })
+		local lantern = part({ Name = "Vidrio del farol", Position = post.Position + Vector3.new(0, 3.03, 0),
+			Size = Vector3.new(0.78, 0.86, 0.78), Material = Enum.Material.Neon, Color = Color3.fromRGB(255, 201, 132) })
+		local light = Instance.new("PointLight")
+		light.Color = lantern.Color
+		light.Brightness = 0.95
+		light.Range = 16
+		light.Parent = lantern
+	end
+end
+
+local festivalColors = {
+	Color3.fromRGB(203, 105, 78), Color3.fromRGB(234, 191, 103),
+	Color3.fromRGB(101, 158, 140), Color3.fromRGB(119, 128, 177),
+}
+for _, z in { -137, -82, -32, 21, 73 } do
+	for index = -6, 6 do
+		local position = Vector3.new(index * 2.1, 10.4 + math.abs(index) * 0.16, z)
+		local pennant = Instance.new("WedgePart")
+		pennant.Name = "Banderín del barrio"
+		pennant.Anchored = true
+		pennant.CanCollide = false
+		pennant.CanTouch = false
+		pennant.Size = Vector3.new(1.54, 1.0, 0.07)
+		pennant.CFrame = CFrame.new(position) * CFrame.Angles(0, 0, math.rad(index * 1.5 - 12))
+		pennant.Material = Enum.Material.Fabric
+		pennant.Color = festivalColors[(index + 6) % #festivalColors + 1]
+		pennant.Parent = map
+	end
+end
+
 -- ============================================================ SPAWN
 local spawn = Instance.new("SpawnLocation")
 spawn.Name = "Spawn"
@@ -762,7 +802,7 @@ for _, side in { -1, 1 } do
 	part({
 		Name = "Limite",
 		Size = Vector3.new(2, 200, STREET_LENGTH + 120),
-		Position = Vector3.new(side * 49, 100, 0),
+		Position = Vector3.new(side * 60, 100, 0),
 		Transparency = 1,
 	})
 	part({
@@ -824,9 +864,9 @@ local function stoneWall(x, z, height)
 end
 for _, side in { -1, 1 } do
 	for z = -164, 164, 9 do
-		stoneWall(side * ridge:NextNumber(43.5, 46), z, ridge:NextNumber(4, 8.5))
+		stoneWall(side * ridge:NextNumber(50.5, 54), z, ridge:NextNumber(4, 8.5))
 	end
-	for x = -44, 44, 8 do
+	for x = -56, 56, 8 do
 		stoneWall(x, side * ridge:NextNumber(172, 176), ridge:NextNumber(5, 9.5))
 	end
 end

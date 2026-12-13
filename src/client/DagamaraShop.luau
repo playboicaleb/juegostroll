@@ -10,16 +10,15 @@ local function rounded(parent, radius)
 	corner.Parent = parent
 end
 
-local function text(parent, value, size, position, font)
+local function text(parent, value, size, position, font, color)
 	local label = Instance.new("TextLabel")
 	label.Size = size
 	label.Position = position
 	label.Text = value
 	label.BackgroundTransparency = 1
 	label.Font = font
-	label.TextSize = 17
-	label.TextColor3 = Color3.new(1, 1, 1)
-	label.TextStrokeTransparency = 0
+	label.TextSize = 15
+	label.TextColor3 = color
 	label.TextXAlignment = Enum.TextXAlignment.Left
 	label.TextWrapped = true
 	label.Parent = parent
@@ -27,27 +26,25 @@ local function text(parent, value, size, position, font)
 end
 
 function DagamaraShop.new(gui, net, format)
+	local cream = Color3.fromRGB(255, 234, 204)
+	local gray = Color3.fromRGB(199, 192, 204)
 	local frame = Instance.new("Frame")
 	frame.Name = "Tienda de Dagamara"
 	frame.AnchorPoint = Vector2.new(1, 0.5)
 	frame.Position = UDim2.new(1, -18, 0.47, 0)
 	frame.Size = UDim2.new(0.93, 0, 0.70, 0)
-	frame.BackgroundColor3 = Color3.fromRGB(42, 33, 60)
+	frame.BackgroundColor3 = Color3.fromRGB(32, 27, 40)
 	frame.Visible = false
 	frame.ZIndex = 4
 	frame.Parent = gui
 	rounded(frame, 16)
-	local edge = Instance.new("UIStroke")
-	edge.Color = Color3.fromRGB(111, 93, 140)
-	edge.Thickness = 2
-	edge.Parent = frame
 	local clamp = Instance.new("UISizeConstraint")
 	clamp.MaxSize = Vector2.new(440, 420)
 	clamp.Parent = frame
-	local title = text(frame, "", UDim2.new(1, -68, 0, 32), UDim2.fromOffset(16, 9), Enum.Font.Cartoon)
-	title.TextSize = 26
-	local caption = text(frame, "", UDim2.new(1, -32, 0, 34), UDim2.fromOffset(16, 46), Enum.Font.Cartoon)
-	local balance = text(frame, "", UDim2.new(1, -32, 0, 23), UDim2.fromOffset(16, 79), Enum.Font.Cartoon)
+	local title = text(frame, "", UDim2.new(1, -68, 0, 32), UDim2.fromOffset(16, 9), Enum.Font.GothamBold, cream)
+	title.TextSize = 22
+	local caption = text(frame, "", UDim2.new(1, -32, 0, 34), UDim2.fromOffset(16, 46), Enum.Font.Gotham, gray)
+	local balance = text(frame, "", UDim2.new(1, -32, 0, 23), UDim2.fromOffset(16, 79), Enum.Font.GothamBold, cream)
 	title.ZIndex = 5
 	caption.ZIndex = 5
 	balance.ZIndex = 5
@@ -57,9 +54,8 @@ function DagamaraShop.new(gui, net, format)
 	close.Position = UDim2.new(1, -10, 0, 9)
 	close.Size = UDim2.fromOffset(45, 38)
 	close.BackgroundColor3 = Color3.fromRGB(78, 54, 73)
-	close.Font = Enum.Font.Cartoon
-	close.TextColor3 = Color3.new(1, 1, 1)
-	close.TextStrokeTransparency = 0
+	close.Font = Enum.Font.GothamBold
+	close.TextColor3 = cream
 	close.TextSize = 19
 	close.Text = "×"
 	close.ZIndex = 6
@@ -108,12 +104,12 @@ function DagamaraShop.new(gui, net, format)
 			row.Parent = list
 			rounded(row, 9)
 			local nameLabel = text(row, offer.title, UDim2.new(0.58, -10, 0, 26),
-				UDim2.fromOffset(10, 5), Enum.Font.Cartoon)
+				UDim2.fromOffset(10, 5), Enum.Font.GothamBold, cream)
 			local description = text(row, offer.detail, UDim2.new(0.58, -10, 0, 25),
-				UDim2.fromOffset(10, 30), Enum.Font.Cartoon)
+				UDim2.fromOffset(10, 30), Enum.Font.Gotham, gray)
 			nameLabel.ZIndex = 7
 			description.ZIndex = 7
-			description.TextSize = 15
+			description.TextSize = 12
 
 			local action = Instance.new("TextButton")
 			action.AnchorPoint = Vector2.new(1, 0.5)
@@ -121,11 +117,10 @@ function DagamaraShop.new(gui, net, format)
 			action.Size = UDim2.new(0.4, 0, 0, 44)
 			action.Text = offer.action
 			action.TextWrapped = true
-			action.TextSize = 16
-			action.Font = Enum.Font.Cartoon
+			action.TextSize = 13
+			action.Font = Enum.Font.GothamBold
 			action.ZIndex = 7
-			action.TextColor3 = Color3.new(1, 1, 1)
-			action.TextStrokeTransparency = 0
+			action.TextColor3 = if offer.enabled then Color3.fromRGB(36, 26, 28) else gray
 			action.BackgroundColor3 = if offer.enabled then Color3.fromRGB(251, 189, 105) else Color3.fromRGB(66, 60, 72)
 			action.Active = offer.enabled
 			action.AutoButtonColor = offer.enabled
