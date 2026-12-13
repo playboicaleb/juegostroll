@@ -44,3 +44,7 @@ assert(not rules.discard(taco,"c")) -- equipped
 assert(not rules.discard(taco,"missing"))
 assert(rules.discard(taco,"a").uid == "a" and #taco.pets == 2)
 print("Taco trait and discard passed")
+-- Evolving keeps a trait from any of the three pets
+local evo = { pets = { {uid="p",id="ronnie"}, {uid="q",id="ronnie",trait="taco"}, {uid="r",id="ronnie"} }, equipped = {} }
+assert(rules.evolve(evo,"p") and #evo.pets == 1 and evo.pets[1].trait == "taco" and evo.pets[1].stage == 1)
+print("Trait carries over on evolve passed")

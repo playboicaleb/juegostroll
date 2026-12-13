@@ -40,6 +40,10 @@ function Rules.evolve(data, uid)
 			and not table.find(data.equipped, other.uid) then
 			table.insert(remove, i)
 			if #remove == 2 then
+				-- A trait (🌮 Taco) on any of the three carries over to the result.
+				for _, j in remove do
+					pet.trait = pet.trait or data.pets[j].trait
+				end
 				table.remove(data.pets, remove[2])
 				table.remove(data.pets, remove[1])
 				pet.stage = (pet.stage or 0) + 1
