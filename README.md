@@ -16,4 +16,4 @@ Basado en [Slime Factory Tycoon](https://github.com/DLinacre/slime-factory-tycoo
 
 ## Publicar en Roblox automáticamente
 
-Cada cambio que llega a `main` se publica solo en Roblox con [publicar-roblox.yml](.github/workflows/publicar-roblox.yml). Necesita en GitHub (Settings > Secrets and variables > Actions) el secreto `ROBLOX_API_KEY` y las variables `ROBLOX_UNIVERSE_ID` y `ROBLOX_PLACE_ID`. Cada publicación reemplaza el place entero con lo que hay en el repo; los datos guardados de los jugadores no se tocan.
+Cada cambio que llega a `main` se publica solo en Roblox con [publicar-roblox.yml](.github/workflows/publicar-roblox.yml). Necesita en GitHub (Settings > Secrets and variables > Actions) el secreto `ROBLOX_API_KEY`; publica en Paolo Simulator (place 85317540745984), y el Universe ID se busca solo. Cada publicación reemplaza el place entero con lo que hay en el repo; los datos guardados de los jugadores no se tocan.

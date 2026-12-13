@@ -2,8 +2,9 @@
 #
 # Necesita (en GitHub > Settings > Secrets and variables > Actions):
 #   Secret   ROBLOX_API_KEY      -> la API key de Open Cloud (permiso universe-places: write)
-#   Variable ROBLOX_UNIVERSE_ID  -> el ID de la experiencia (universe)
+# Opcional (si no están, se usan los de abajo):
 #   Variable ROBLOX_PLACE_ID     -> el ID del place que se va a reemplazar
+#   Variable ROBLOX_UNIVERSE_ID  -> el ID de la experiencia (si falta, se busca solo)
 #
 # OJO: cada publicación REEMPLAZA el place entero con lo que hay en este repo.
 # Lo que se construya a mano en Studio y no esté en el repo se pierde.
@@ -30,20 +31,30 @@ jobs:
     env:
       ROJO_VERSION: "7.4.4"
       ROBLOX_API_KEY: ${{ secrets.ROBLOX_API_KEY }}
+      # Paolo Simulator: https://www.roblox.com/games/85317540745984
+      PLACE_ID: ${{ vars.ROBLOX_PLACE_ID || '85317540745984' }}
       UNIVERSE_ID: ${{ vars.ROBLOX_UNIVERSE_ID }}
-      PLACE_ID: ${{ vars.ROBLOX_PLACE_ID }}
     steps:
       - uses: actions/checkout@v4
 
       - name: Revisar configuración
         id: config
         run: |
-          if [ -z "$ROBLOX_API_KEY" ] || [ -z "$UNIVERSE_ID" ] || [ -z "$PLACE_ID" ]; then
-            echo "::warning::Falta ROBLOX_API_KEY, ROBLOX_UNIVERSE_ID o ROBLOX_PLACE_ID. Solo se construye el juego, no se publica."
+          if [ -z "$ROBLOX_API_KEY" ]; then
+            echo "::warning::Falta el secreto ROBLOX_API_KEY. Solo se construye el juego, no se publica."
             echo "listo=false" >> "$GITHUB_OUTPUT"
-          else
-            echo "listo=true" >> "$GITHUB_OUTPUT"
+            exit 0
           fi
+          if [ -z "$UNIVERSE_ID" ]; then
+            UNIVERSE_ID=$(curl -sSf "https://apis.roblox.com/universes/v1/places/${PLACE_ID}/universe" | jq -r '.universeId')
+            if [ -z "$UNIVERSE_ID" ] || [ "$UNIVERSE_ID" = "null" ]; then
+              echo "::error::No se pudo encontrar el Universe ID del place ${PLACE_ID}."
+              exit 1
+            fi
+            echo "UNIVERSE_ID=$UNIVERSE_ID" >> "$GITHUB_ENV"
+          fi
+          echo "Place ${PLACE_ID}, universe ${UNIVERSE_ID}"
+          echo "listo=true" >> "$GITHUB_OUTPUT"
 
       - name: Instalar Rojo
         run: |
