@@ -123,7 +123,7 @@ function UIBuilder.build(player: Player)
 	ui.vatButton.Parent = gui
 	corner(ui.vatButton, 110)
 	stroke(ui.vatButton, Color3.fromRGB(255, 255, 255), 4)
-	label(ui.vatButton, "DAR EXCUSA", UDim2.new(0.6, 0, 0.25, 0), UDim2.new(0.2, 0, 0.375, 0)).TextColor3 = Color3.fromRGB(20, 40, 20)
+	label(ui.vatButton, "FARMEAR BOMBO", UDim2.new(0.6, 0, 0.25, 0), UDim2.new(0.2, 0, 0.375, 0)).TextColor3 = Color3.fromRGB(20, 40, 20)
 
 	ui.vatSizeUp = UDim2.new(0, 220, 0, 220)
 	ui.vatSizeDown = UDim2.new(0, 200, 0, 200)

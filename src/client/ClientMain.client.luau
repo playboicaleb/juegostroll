@@ -96,10 +96,15 @@ end
 
 ui.vatButton.MouseButton1Down:Connect(onTap)
 
--- Spacebar for PC players (mobile is the priority but PC costs one line)
+-- Spacebar for PC players, R2 / A for console controllers (PS5, Xbox)
+local TAP_KEYS = {
+	[Enum.KeyCode.Space] = true,
+	[Enum.KeyCode.ButtonR2] = true,
+	[Enum.KeyCode.ButtonA] = true,
+}
 UserInputService.InputBegan:Connect(function(input, processed)
 	if processed then return end
-	if input.KeyCode == Enum.KeyCode.Space then onTap() end
+	if TAP_KEYS[input.KeyCode] then onTap() end
 end)
 
 task.spawn(function()

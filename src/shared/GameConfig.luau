@@ -11,7 +11,7 @@ local GameConfig = {}
 
 -- ============================================================ CORE ECONOMY
 GameConfig.Title = "Juegos Troll Simulator"
-GameConfig.CurrencyName = "Puntos de Excusa"
+GameConfig.CurrencyName = "Bombo"
 GameConfig.BaseClickPower = 2
 GameConfig.AutoTickRate = 1 -- seconds between passive income ticks
 GameConfig.MaxOfflineHours = 8 -- cap so nobody returns to an absurd number
@@ -30,7 +30,7 @@ GameConfig.Upgrades = {
 	{ id = "auto",    name = "Cargador prestado",       baseCost = 100,  growth = 1.18, addClick = 0,  addAuto = 1,   maxLevel = 500 },
 	{ id = "vat",     name = "Silla gamer de plástico",     baseCost = 1500, growth = 1.22, addClick = 5,  addAuto = 3,   maxLevel = 300 },
 	{ id = "reactor", name = "Router con una rayita",    baseCost = 5e4,  growth = 1.25, addClick = 0,  addAuto = 25,  maxLevel = 300 },
-	{ id = "quantum", name = "Excusa cuántica", baseCost = 2e6,  growth = 1.28, addClick = 50, addAuto = 120, maxLevel = 250 },
+	{ id = "quantum", name = "Bombo cuántico", baseCost = 2e6,  growth = 1.28, addClick = 50, addAuto = 120, maxLevel = 250 },
 }
 
 -- ============================================================ ZONES
@@ -42,7 +42,7 @@ GameConfig.Zones = {
 	{ id = 3, name = "El reino del «ya voy»",  requiredLifetime = 2.5e5,incomeMult = 2.5 },
 	{ id = 4, name = "El Wi-Fi del vecino",      requiredLifetime = 1e7,  incomeMult = 4.0 },
 	{ id = 5, name = "La siesta intergaláctica",  requiredLifetime = 5e8,  incomeMult = 7.0 },
-	{ id = 6, name = "La oficina de excusas",   requiredLifetime = 2e10, incomeMult = 12.0 },
+	{ id = 6, name = "La fábrica de bombo",   requiredLifetime = 2e10, incomeMult = 12.0 },
 }
 
 -- ============================================================ REBIRTH
@@ -100,7 +100,7 @@ GameConfig.DailyRewards = {
 -- ============================================================ MONETIZATION
 -- REPLACE every 0 with your real asset IDs from the Creator Dashboard.
 GameConfig.Gamepasses = {
-	DoubleGoo    = { id = 0, mult = 2,    label = "2x Puntos de Excusa",        price = 199 },
+	DoubleGoo    = { id = 0, mult = 2,    label = "2x Bombo",        price = 199 },
 	AutoClicker  = { id = 0, cps = 10,    label = "Auto Clicker",  price = 149 },
 	VIP          = { id = 0, luck = 2,    label = "VIP",           price = 399 },
 	PetSlots     = { id = 0,              label = "+5 Pet Slots",  price = 299 },

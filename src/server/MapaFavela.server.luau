@@ -1,0 +1,533 @@
+--[[
+	MapaFavela: builds the map when the server starts.
+
+	A poor, run-down street on a hill, favela style: cracked asphalt with
+	potholes, shacks of brick and concrete stacked up the hillside, tin roofs,
+	water tanks, exposed rebar, tangled power lines, trash and graffiti.
+
+	Everything is generated here from code, so it is saved in the repo and
+	published automatically. Change SEED to get a different layout.
+]]
+
+local Workspace = game:GetService("Workspace")
+
+local SEED = 1337
+local rng = Random.new(SEED)
+
+local STREET_LENGTH = 320
+local STREET_WIDTH = 26
+local SIDEWALK = 6
+local TERRACES = 5 -- rows of houses going up the hill on each side
+local TERRACE_DEPTH = 22
+local TERRACE_RISE = 12
+
+local old = Workspace:FindFirstChild("MapaFavela")
+if old then
+	old:Destroy()
+end
+
+local map = Instance.new("Folder")
+map.Name = "MapaFavela"
+map.Parent = Workspace
+
+local function part(props)
+	local p = Instance.new("Part")
+	p.Anchored = true
+	p.TopSurface = Enum.SurfaceType.Smooth
+	p.BottomSurface = Enum.SurfaceType.Smooth
+	for k, v in props do
+		if k ~= "Parent" then
+			(p :: any)[k] = v
+		end
+	end
+	p.Parent = props.Parent or map
+	return p
+end
+
+local function pick(list)
+	return list[rng:NextInteger(1, #list)]
+end
+
+-- Faded, dirty house colors
+local WALL_COLORS = {
+	Color3.fromRGB(176, 92, 64), -- raw brick
+	Color3.fromRGB(160, 82, 58),
+	Color3.fromRGB(150, 145, 135), -- bare concrete
+	Color3.fromRGB(130, 128, 120),
+	Color3.fromRGB(196, 170, 90), -- faded yellow
+	Color3.fromRGB(120, 160, 150), -- faded green
+	Color3.fromRGB(110, 140, 175), -- faded blue
+	Color3.fromRGB(190, 120, 140), -- faded pink
+	Color3.fromRGB(210, 200, 180), -- dirty white
+}
+local WALL_MATERIALS = { Enum.Material.Brick, Enum.Material.Brick, Enum.Material.Concrete, Enum.Material.Plaster }
+local ROOF_COLORS = {
+	Color3.fromRGB(120, 120, 125),
+	Color3.fromRGB(140, 85, 55), -- rust
+	Color3.fromRGB(100, 100, 100),
+	Color3.fromRGB(70, 110, 140),
+}
+local GRAFFITI = {
+	"PAOLO REY",
+	"NO HAY AGUA",
+	"SE VENDE",
+	"FIADO NO",
+	"AQUI MANDA PAOLO",
+	"CUIDADO PERRO",
+	"LUZ ROBADA",
+	"SE ALQUILA",
+	"VOTA X NADIE",
+	"EL TROLL VIVE AQUI",
+}
+
+-- ============================================================ GROUND
+part({
+	Name = "Tierra",
+	Size = Vector3.new(STREET_WIDTH + 2 * (SIDEWALK + TERRACES * TERRACE_DEPTH) + 80, 4, STREET_LENGTH + 120),
+	Position = Vector3.new(0, -2, 0),
+	Color = Color3.fromRGB(115, 85, 60),
+	Material = Enum.Material.Ground,
+})
+
+-- Cracked asphalt street
+part({
+	Name = "Calle",
+	Size = Vector3.new(STREET_WIDTH, 0.4, STREET_LENGTH),
+	Position = Vector3.new(0, 0.2, 0),
+	Color = Color3.fromRGB(55, 55, 58),
+	Material = Enum.Material.Asphalt,
+})
+
+-- Faded center line, with gaps where it wore off
+for z = -STREET_LENGTH / 2 + 6, STREET_LENGTH / 2 - 6, 14 do
+	if rng:NextNumber() > 0.35 then
+		part({
+			Name = "Linea",
+			Size = Vector3.new(0.6, 0.05, 6),
+			Position = Vector3.new(0, 0.42, z),
+			Color = Color3.fromRGB(190, 175, 110),
+			Material = Enum.Material.SmoothPlastic,
+			CanCollide = false,
+		})
+	end
+end
+
+-- Potholes and puddles
+for _ = 1, 28 do
+	local r = rng:NextNumber(2, 5)
+	local x = rng:NextNumber(-STREET_WIDTH / 2 + 3, STREET_WIDTH / 2 - 3)
+	local z = rng:NextNumber(-STREET_LENGTH / 2 + 5, STREET_LENGTH / 2 - 5)
+	local isPuddle = rng:NextNumber() < 0.4
+	part({
+		Name = isPuddle and "Charco" or "Hueco",
+		Shape = Enum.PartType.Cylinder,
+		Size = Vector3.new(0.1, r * 2, r * 2),
+		CFrame = CFrame.new(x, 0.43, z) * CFrame.Angles(0, 0, math.rad(90)),
+		Color = isPuddle and Color3.fromRGB(70, 80, 70) or Color3.fromRGB(35, 30, 28),
+		Material = isPuddle and Enum.Material.Glass or Enum.Material.Ground,
+		Transparency = isPuddle and 0.3 or 0,
+		Reflectance = isPuddle and 0.2 or 0,
+		CanCollide = false,
+	})
+end
+
+-- Broken sidewalks
+for _, side in { -1, 1 } do
+	local x = side * (STREET_WIDTH / 2 + SIDEWALK / 2)
+	for z = -STREET_LENGTH / 2, STREET_LENGTH / 2 - 8, 8 do
+		if rng:NextNumber() > 0.15 then
+			part({
+				Name = "Acera",
+				Size = Vector3.new(SIDEWALK, 0.8, 7.6),
+				CFrame = CFrame.new(x, 0.4, z + 4) * CFrame.Angles(0, 0, math.rad(rng:NextNumber(-2, 2))),
+				Color = Color3.fromRGB(140, 135, 125),
+				Material = Enum.Material.Concrete,
+			})
+		end
+	end
+end
+
+-- ============================================================ HOUSES
+local function rebar(top: Vector3, size: Vector3)
+	for _ = 1, rng:NextInteger(2, 5) do
+		local h = rng:NextNumber(2, 4)
+		part({
+			Name = "Varilla",
+			Size = Vector3.new(0.25, h, 0.25),
+			Position = top
+				+ Vector3.new(rng:NextNumber(-size.X / 2 + 0.5, size.X / 2 - 0.5), h / 2, rng:NextNumber(-size.Z / 2 + 0.5, size.Z / 2 - 0.5)),
+			Color = Color3.fromRGB(110, 60, 40),
+			Material = Enum.Material.CorrodedMetal,
+			CanCollide = false,
+		})
+	end
+end
+
+local function waterTank(top: Vector3)
+	part({
+		Name = "Tanque",
+		Shape = Enum.PartType.Cylinder,
+		Size = Vector3.new(4, 4, 4),
+		CFrame = CFrame.new(top + Vector3.new(rng:NextNumber(-2, 2), 2, rng:NextNumber(-2, 2))) * CFrame.Angles(0, 0, math.rad(90)),
+		Color = Color3.fromRGB(40, 70, 150),
+		Material = Enum.Material.Plastic,
+	})
+end
+
+local function graffiti(wall: BasePart, face: Enum.NormalId)
+	local gui = Instance.new("SurfaceGui")
+	gui.Face = face
+	gui.SizingMode = Enum.SurfaceGuiSizingMode.PixelsPerStud
+	gui.PixelsPerStud = 20
+	gui.LightInfluence = 1
+	local label = Instance.new("TextLabel")
+	label.BackgroundTransparency = 1
+	label.Size = UDim2.fromScale(1, 0.45)
+	label.Position = UDim2.fromScale(0, rng:NextNumber(0.1, 0.45))
+	label.Rotation = rng:NextNumber(-8, 8)
+	label.Text = pick(GRAFFITI)
+	label.Font = Enum.Font.PermanentMarker
+	label.TextScaled = true
+	label.TextColor3 = pick({
+		Color3.fromRGB(20, 20, 20),
+		Color3.fromRGB(200, 30, 30),
+		Color3.fromRGB(30, 150, 60),
+		Color3.fromRGB(250, 250, 250),
+		Color3.fromRGB(240, 200, 0),
+	})
+	label.Parent = gui
+	gui.Parent = wall
+end
+
+-- side: -1 or 1. facing: the house front looks toward the street (x = 0)
+local function house(base: Vector3, side: number, width: number, depth: number)
+	local floors = rng:NextInteger(1, 3)
+	local color = pick(WALL_COLORS)
+	local material = pick(WALL_MATERIALS)
+	local floorH = 9
+	local y = base.Y
+	local frontFace = side == 1 and Enum.NormalId.Left or Enum.NormalId.Right
+	local frontX = base.X - side * depth / 2
+
+	for f = 1, floors do
+		-- each floor slightly shifted, like it was added later by hand
+		local shift = f == 1 and 0 or rng:NextNumber(-1.5, 1.5)
+		if f > 1 and rng:NextNumber() < 0.4 then
+			color = pick(WALL_COLORS)
+			material = pick(WALL_MATERIALS)
+		end
+		local center = Vector3.new(base.X, y + floorH / 2, base.Z + shift)
+		local wall = part({
+			Name = "Casa",
+			Size = Vector3.new(depth, floorH, width),
+			Position = center,
+			Color = color,
+			Material = material,
+		})
+		-- windows: dark holes, some with bars
+		for _ = 1, rng:NextInteger(1, 2) do
+			local wz = center.Z + rng:NextNumber(-width / 2 + 2, width / 2 - 2)
+			part({
+				Name = "Ventana",
+				Size = Vector3.new(0.3, 3, 3),
+				Position = Vector3.new(frontX - side * 0.1, center.Y + 1, wz),
+				Color = Color3.fromRGB(20, 22, 25),
+				Material = Enum.Material.SmoothPlastic,
+				CanCollide = false,
+			})
+		end
+		if f == 1 then
+			part({
+				Name = "Puerta",
+				Size = Vector3.new(0.3, 6.5, 3.5),
+				Position = Vector3.new(frontX - side * 0.1, y + 3.25, center.Z + rng:NextNumber(-width / 4, width / 4)),
+				Color = pick({ Color3.fromRGB(90, 60, 40), Color3.fromRGB(60, 90, 140), Color3.fromRGB(150, 40, 40) }),
+				Material = pick({ Enum.Material.Wood, Enum.Material.CorrodedMetal }),
+				CanCollide = false,
+			})
+		end
+		if rng:NextNumber() < 0.35 then
+			graffiti(wall, frontFace)
+		end
+		y += floorH
+	end
+
+	local top = Vector3.new(base.X, y, base.Z)
+	local roll = rng:NextNumber()
+	if roll < 0.45 then
+		-- tin roof, a little tilted
+		part({
+			Name = "Techo",
+			Size = Vector3.new(depth + 1.5, 0.4, width + 1.5),
+			CFrame = CFrame.new(top + Vector3.new(0, 0.6, 0)) * CFrame.Angles(math.rad(rng:NextNumber(-4, 4)), 0, math.rad(rng:NextNumber(-6, 6))),
+			Color = pick(ROOF_COLORS),
+			Material = Enum.Material.CorrugatedSteel,
+		})
+	else
+		-- flat slab, unfinished, waiting for the next floor
+		part({
+			Name = "Losa",
+			Size = Vector3.new(depth + 0.5, 0.6, width + 0.5),
+			Position = top + Vector3.new(0, 0.3, 0),
+			Color = Color3.fromRGB(125, 122, 115),
+			Material = Enum.Material.Concrete,
+		})
+		rebar(top + Vector3.new(0, 0.6, 0), Vector3.new(depth, 0, width))
+	end
+	if rng:NextNumber() < 0.5 then
+		waterTank(top + Vector3.new(0, 0.6, 0))
+	end
+	return top
+end
+
+local roofTops = {}
+
+for _, side in { -1, 1 } do
+	for row = 0, TERRACES - 1 do
+		local groundY = row * TERRACE_RISE
+		local xIn = STREET_WIDTH / 2 + SIDEWALK + row * TERRACE_DEPTH
+		local xCenter = side * (xIn + TERRACE_DEPTH / 2)
+
+		-- terrace (hillside step)
+		if row > 0 then
+			part({
+				Name = "Ladera",
+				Size = Vector3.new(TERRACE_DEPTH, groundY, STREET_LENGTH + 40),
+				Position = Vector3.new(xCenter, groundY / 2, 0),
+				Color = Color3.fromRGB(105, 78, 55),
+				Material = Enum.Material.Ground,
+			})
+		end
+
+		-- houses packed along the terrace, with narrow gaps (alleys / stairs)
+		local z = -STREET_LENGTH / 2 + rng:NextNumber(0, 6)
+		while z < STREET_LENGTH / 2 - 8 do
+			local width = rng:NextNumber(10, 16)
+			local depth = rng:NextNumber(12, TERRACE_DEPTH - 3)
+			if rng:NextNumber() < 0.1 then
+				-- an alley with stairs going up the hill
+				if row < TERRACES - 1 then
+					for s = 0, 11 do
+						part({
+							Name = "Escalera",
+							Size = Vector3.new(2, 1, 5),
+							Position = Vector3.new(side * (xIn + TERRACE_DEPTH - 1 + s * 2 - 22), groundY + (s + 1) - 0.5, z + 2.5),
+							Color = Color3.fromRGB(135, 130, 120),
+							Material = Enum.Material.Concrete,
+						})
+					end
+				end
+				z += 6
+			else
+				local top = house(
+					Vector3.new(side * (xIn + depth / 2 + rng:NextNumber(0, TERRACE_DEPTH - depth)), groundY, z + width / 2),
+					side,
+					width,
+					depth
+				)
+				table.insert(roofTops, top)
+				z += width + rng:NextNumber(0, 1.5)
+			end
+		end
+	end
+end
+
+-- ============================================================ POWER POLES AND "GATO" WIRES
+local function wire(a: Vector3, b: Vector3)
+	-- sagging wire made of a few segments
+	local segments = 5
+	local sag = (a - b).Magnitude * 0.06
+	local prev = a
+	for i = 1, segments do
+		local t = i / segments
+		local p = a:Lerp(b, t) - Vector3.new(0, math.sin(t * math.pi) * sag, 0)
+		local len = (p - prev).Magnitude
+		part({
+			Name = "Cable",
+			Size = Vector3.new(0.12, 0.12, len),
+			CFrame = CFrame.lookAt((prev + p) / 2, p),
+			Color = Color3.fromRGB(15, 15, 15),
+			Material = Enum.Material.SmoothPlastic,
+			CanCollide = false,
+			CastShadow = false,
+		})
+		prev = p
+	end
+end
+
+local poleTops = {}
+for _, side in { -1, 1 } do
+	for z = -STREET_LENGTH / 2 + 10, STREET_LENGTH / 2 - 10, 32 do
+		local x = side * (STREET_WIDTH / 2 + 1.5)
+		local h = 26
+		part({
+			Name = "Poste",
+			Size = Vector3.new(1.2, h, 1.2),
+			CFrame = CFrame.new(x, h / 2, z) * CFrame.Angles(0, 0, math.rad(rng:NextNumber(-4, 4))),
+			Color = Color3.fromRGB(120, 115, 105),
+			Material = Enum.Material.Concrete,
+		})
+		part({
+			Name = "Cruceta",
+			Size = Vector3.new(6, 0.6, 0.6),
+			Position = Vector3.new(x, h - 1.5, z),
+			Color = Color3.fromRGB(90, 70, 50),
+			Material = Enum.Material.Wood,
+		})
+		-- street light (only some work)
+		local lamp = part({
+			Name = "Foco",
+			Size = Vector3.new(1.5, 0.8, 1.5),
+			Position = Vector3.new(x - side * 3, h - 3, z),
+			Color = Color3.fromRGB(255, 220, 150),
+			Material = Enum.Material.Neon,
+			CanCollide = false,
+		})
+		if rng:NextNumber() < 0.6 then
+			local light = Instance.new("PointLight")
+			light.Color = Color3.fromRGB(255, 190, 110)
+			light.Range = 30
+			light.Brightness = 1.5
+			light.Parent = lamp
+		else
+			lamp.Material = Enum.Material.SmoothPlastic
+			lamp.Color = Color3.fromRGB(80, 80, 80)
+		end
+		local top = Vector3.new(x, h - 1.2, z)
+		table.insert(poleTops, { pos = top, side = side })
+	end
+end
+
+-- wires pole to pole, across the street, and stolen "gato" lines to the houses
+for i, p in poleTops do
+	local nextP = poleTops[i + 1]
+	if nextP and nextP.side == p.side then
+		for k = -1, 1 do
+			wire(p.pos + Vector3.new(k * 2, 0, 0), nextP.pos + Vector3.new(k * 2, 0, 0))
+		end
+	end
+	if rng:NextNumber() < 0.5 then
+		for _, q in poleTops do
+			if q.side ~= p.side and math.abs(q.pos.Z - p.pos.Z) < 1 then
+				wire(p.pos, q.pos)
+			end
+		end
+	end
+	for _ = 1, rng:NextInteger(3, 7) do
+		local roof = pick(roofTops)
+		if (roof - p.pos).Magnitude < 70 then
+			wire(p.pos + Vector3.new(rng:NextNumber(-2, 2), rng:NextNumber(-1, 0.5), 0), roof + Vector3.new(0, 0.8, 0))
+		end
+	end
+end
+
+-- ============================================================ JUNK
+local function trashBag(pos: Vector3)
+	local s = rng:NextNumber(1.5, 2.6)
+	part({
+		Name = "Basura",
+		Shape = Enum.PartType.Ball,
+		Size = Vector3.new(s, s, s),
+		Position = pos + Vector3.new(0, s / 2.4, 0),
+		Color = pick({ Color3.fromRGB(20, 20, 20), Color3.fromRGB(30, 60, 30), Color3.fromRGB(40, 40, 60) }),
+		Material = Enum.Material.Plastic,
+	})
+end
+
+local function tire(pos: Vector3)
+	part({
+		Name = "Llanta",
+		Shape = Enum.PartType.Cylinder,
+		Size = Vector3.new(1, 3, 3),
+		CFrame = CFrame.new(pos + Vector3.new(0, 0.5, 0)) * CFrame.Angles(0, rng:NextNumber(0, 6), math.rad(90)),
+		Color = Color3.fromRGB(25, 25, 25),
+		Material = Enum.Material.Rubber,
+	})
+end
+
+local function wreck(pos: Vector3, burned: boolean)
+	local yaw = CFrame.Angles(0, math.rad(rng:NextNumber(-15, 15)), math.rad(rng:NextNumber(-4, 4)))
+	local color = burned and Color3.fromRGB(45, 40, 38) or pick({ Color3.fromRGB(150, 40, 35), Color3.fromRGB(200, 200, 190), Color3.fromRGB(60, 90, 130) })
+	local material = burned and Enum.Material.CorrodedMetal or Enum.Material.Metal
+	local base = CFrame.new(pos) * yaw
+	part({ Name = "Carro", Size = Vector3.new(7, 2.5, 14), CFrame = base * CFrame.new(0, 1.6, 0), Color = color, Material = material })
+	part({ Name = "Carro", Size = Vector3.new(6.5, 2.2, 7), CFrame = base * CFrame.new(0, 4, 1), Color = color, Material = material })
+	part({
+		Name = "Vidrio",
+		Size = Vector3.new(6.6, 1.8, 0.2),
+		CFrame = base * CFrame.new(0, 4, -2.6),
+		Color = Color3.fromRGB(30, 35, 40),
+		Material = Enum.Material.Glass,
+		Transparency = burned and 1 or 0.3,
+	})
+	if not burned then
+		for _, o in { Vector3.new(-3.2, 0.9, -4.5), Vector3.new(3.2, 0.9, -4.5), Vector3.new(-3.2, 0.9, 4.5) } do
+			part({
+				Name = "Rueda",
+				Shape = Enum.PartType.Cylinder,
+				Size = Vector3.new(1, 2.6, 2.6),
+				CFrame = base * CFrame.new(o),
+				Color = Color3.fromRGB(20, 20, 20),
+				Material = Enum.Material.Rubber,
+			})
+		end
+	else
+		local fire = part({ Name = "Humo", Size = Vector3.new(1, 1, 1), CFrame = base * CFrame.new(0, 5.5, 1), Transparency = 1, CanCollide = false })
+		local smoke = Instance.new("Smoke")
+		smoke.Color = Color3.fromRGB(60, 60, 60)
+		smoke.Opacity = 0.15
+		smoke.RiseVelocity = 4
+		smoke.Parent = fire
+	end
+end
+
+for _ = 1, 70 do
+	local side = rng:NextNumber() < 0.5 and -1 or 1
+	local x = side * (STREET_WIDTH / 2 + rng:NextNumber(0.5, SIDEWALK - 0.5))
+	local z = rng:NextNumber(-STREET_LENGTH / 2, STREET_LENGTH / 2)
+	if rng:NextNumber() < 0.75 then
+		trashBag(Vector3.new(x, 0.8, z))
+	else
+		tire(Vector3.new(x, 0.8, z))
+	end
+end
+
+-- a couple of trash piles
+for _ = 1, 5 do
+	local side = rng:NextNumber() < 0.5 and -1 or 1
+	local center = Vector3.new(side * (STREET_WIDTH / 2 + 3), 0.8, rng:NextNumber(-STREET_LENGTH / 2, STREET_LENGTH / 2))
+	for _ = 1, 9 do
+		trashBag(center + Vector3.new(rng:NextNumber(-2.5, 2.5), rng:NextNumber(0, 1.5), rng:NextNumber(-3, 3)))
+	end
+end
+
+wreck(Vector3.new(-STREET_WIDTH / 2 + 5, 0.4, -60), true)
+wreck(Vector3.new(STREET_WIDTH / 2 - 5, 0.4, 30), false)
+wreck(Vector3.new(-STREET_WIDTH / 2 + 5, 0.4, 110), false)
+
+-- ============================================================ SPAWN
+local spawn = Instance.new("SpawnLocation")
+spawn.Name = "Spawn"
+spawn.Anchored = true
+spawn.Size = Vector3.new(10, 0.4, 10)
+spawn.Position = Vector3.new(0, 0.6, -STREET_LENGTH / 2 + 12)
+spawn.Color = Color3.fromRGB(70, 70, 72)
+spawn.Material = Enum.Material.Asphalt
+spawn.Duration = 0
+spawn.Parent = map
+
+-- Keep players from walking off the edge of the world
+for _, side in { -1, 1 } do
+	part({
+		Name = "Limite",
+		Size = Vector3.new(2, 200, STREET_LENGTH + 120),
+		Position = Vector3.new(side * (STREET_WIDTH / 2 + SIDEWALK + TERRACES * TERRACE_DEPTH + 38), 100, 0),
+		Transparency = 1,
+	})
+	part({
+		Name = "Limite",
+		Size = Vector3.new(STREET_WIDTH + 2 * (SIDEWALK + TERRACES * TERRACE_DEPTH) + 80, 200, 2),
+		Position = Vector3.new(0, 100, side * (STREET_LENGTH / 2 + 58)),
+		Transparency = 1,
+	})
+end
