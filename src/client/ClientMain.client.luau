@@ -45,7 +45,7 @@ local displayedGoo = 0 -- smoothed for the counter animation
 local pendingClicks = 0
 
 local ui = UIBuilder.build(player)
-local dagamaraShop, openDagamaraShop = require(script.Parent:WaitForChild("DagamaraShop")).new(ui.gui, Net, Format)
+local dagamaraShop, openDagamaraShop, refreshDagamaraShop = require(script.Parent:WaitForChild("DagamaraShop")).new(ui.gui, Net, Format, player, state)
 
 local nearbyShop: ProximityPrompt?
 local openShop = Instance.new("TextButton")
@@ -314,6 +314,7 @@ Net.onClient("StateSync", function(s)
 	state.goo = s.goo
 	state.crystals = s.crystals
 	state.rebirths = s.rebirths
+	refreshDagamaraShop()
 	state.zone = s.zone
 	state.clickPower = s.clickPower
 	state.autoIncome = s.autoIncome

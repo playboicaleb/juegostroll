@@ -489,7 +489,7 @@ local function wreck(pos: Vector3, burned: boolean)
 	end
 end
 
-for _ = 1, 35 do
+for _ = 1, 20 do
 	local side = rng:NextNumber() < 0.5 and -1 or 1
 	local x = side * (STREET_WIDTH / 2 + rng:NextNumber(0.5, SIDEWALK - 0.5))
 	local z = rng:NextNumber(-STREET_LENGTH / 2, STREET_LENGTH / 2)
@@ -621,7 +621,7 @@ for index, district in GameConfig.AldoDistricts do
 			Size = Vector3.new(1.15, 0.8, 1.15), Material = Enum.Material.Neon, Color = district.color })
 		local glow = Instance.new("PointLight")
 		glow.Color = district.color
-		glow.Brightness = 1.35
+		glow.Brightness = 0.85
 		glow.Range = 14
 		glow.Parent = lamp
 		local planter = center + Vector3.new(side * 10, 0, direction * 13)
@@ -728,7 +728,7 @@ do
 	local label = Instance.new("TextLabel")
 	label.Size = UDim2.fromScale(1, 1)
 	label.BackgroundTransparency = 1
-	label.Text = "El Bombo · 10 renacimientos + Rompebombos"
+	label.Text = "Arena de El Bombo"
 	label.TextColor3 = Color3.new(1, 1, 1)
 	label.TextStrokeTransparency = 0
 	label.Font = Enum.Font.Cartoon
@@ -769,7 +769,7 @@ for _, side in { -1, 1 } do
 			Size = Vector3.new(0.78, 0.86, 0.78), Material = Enum.Material.Neon, Color = Color3.fromRGB(255, 201, 132) })
 		local light = Instance.new("PointLight")
 		light.Color = lantern.Color
-		light.Brightness = 0.95
+		light.Brightness = 0.65
 		light.Range = 16
 		light.Parent = lantern
 	end
@@ -779,8 +779,8 @@ local festivalColors = {
 	Color3.fromRGB(203, 105, 78), Color3.fromRGB(234, 191, 103),
 	Color3.fromRGB(101, 158, 140), Color3.fromRGB(119, 128, 177),
 }
-for _, z in { -137, -82, -32, 21, 73 } do
-	for index = -6, 6 do
+for _, z in { -137, 73 } do
+	for index = -5, 5 do
 		local position = Vector3.new(index * 2.1, 10.4 + math.abs(index) * 0.16, z)
 		local pennant = Instance.new("WedgePart")
 		pennant.Name = "Banderín del barrio"

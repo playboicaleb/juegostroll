@@ -1,6 +1,7 @@
 local ContextActionService = game:GetService("ContextActionService")
 local GuiService = game:GetService("GuiService")
 local UserInputService = game:GetService("UserInputService")
+local Catalog = require(game:GetService("ReplicatedStorage"):WaitForChild("Modules").StreetCatalog)
 
 local DagamaraShop = {}
 
@@ -25,7 +26,7 @@ local function text(parent, value, size, position, font, color)
 	return label
 end
 
-function DagamaraShop.new(gui, net, format)
+function DagamaraShop.new(gui, net, format, player, state)
 	local cream = Color3.fromRGB(255, 234, 204)
 	local gray = Color3.fromRGB(199, 192, 204)
 	local frame = Instance.new("Frame")
@@ -84,13 +85,19 @@ function DagamaraShop.new(gui, net, format)
 	end
 	close.Activated:Connect(dismiss)
 
-	local waitingFor: string?
+	local lastRows: string?
 	local function show(name, tagline, offers, amount, isOpening)
 		if not isOpening and (not frame.Visible or title.Text ~= name) then return end
 		title.Text = name
 		caption.Text = "Dagamara · " .. tagline
-		balance.Text = if amount ~= nil then format.number(amount) .. " Bombo" else ""
-		if amount ~= nil then waitingFor = nil end
+		balance.Text = format.number(amount) .. " Bombo"
+		local signature = { name }
+		for _, offer in offers do
+			table.insert(signature, offer.action .. offer.detail .. tostring(offer.enabled))
+		end
+		local rendered = table.concat(signature, "|")
+		if not isOpening and rendered == lastRows then return end
+		lastRows = rendered
 		local selected = GuiService.SelectedObject
 		local wanted = selected and selected:GetAttribute("OfferId")
 		for _, child in list:GetChildren() do
@@ -133,7 +140,7 @@ function DagamaraShop.new(gui, net, format)
 			if offer.enabled then
 				first = first or action
 				if wanted == offer.id then preferred = action end
-				action.Activated:Connect(function() net.fireServer("DagamaraBuy", offer.id) end)
+				action.Activated:Connect(function() net.fireServer("DagamaraBuy", name, offer.id) end)
 			end
 		end
 
@@ -150,20 +157,21 @@ function DagamaraShop.new(gui, net, format)
 		end
 	end
 
-	net.onClient("DagamaraCatalog", show)
-	local function open(name)
-		if waitingFor == name and frame.Visible then return end
-		waitingFor = name
-		show(name, "Cargando catálogo…", {}, nil, true)
-		net.fireServer("DagamaraOpen", name)
-		task.delay(4, function()
-			if waitingFor == name and frame.Visible then
-				waitingFor = nil
-				caption.Text = "Dagamara no respondió. Cierra y vuelve a abrir cerca del mostrador."
-			end
-		end)
+	local function render(name, isOpening)
+		local tagline, offers = Catalog.get(name, player, state.goo, state.rebirths)
+		if offers then show(name, tagline, offers, state.goo, isOpening) end
 	end
-	return frame, open
+	local function open(name)
+		render(name, not frame.Visible or title.Text ~= name)
+	end
+	local function refresh()
+		if frame.Visible then render(title.Text, false) end
+	end
+	for _, key in { "ShopWeapons", "ShopEquipped", "ShopRank", "NinjaFocus" } do
+		player:GetAttributeChangedSignal(key):Connect(refresh)
+	end
+	net.onClient("DagamaraCatalog", open)
+	return frame, open, refresh
 end
 
 return DagamaraShop
