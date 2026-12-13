@@ -108,27 +108,6 @@ ProximityPromptService.PromptTriggered:Connect(function(shopPrompt, who)
 end)
 dagamaraShop:GetPropertyChangedSignal("Visible"):Connect(refreshShopButton)
 
-local focusLabel = Instance.new("TextLabel")
-focusLabel.Name = "ConcentracionNinja"
-focusLabel.Size = UDim2.fromOffset(204, 25)
-focusLabel.Position = UDim2.fromOffset(2, 63)
-focusLabel.BackgroundColor3 = Color3.fromRGB(32, 43, 51)
-focusLabel.BackgroundTransparency = 0.15
-focusLabel.TextColor3 = Color3.new(1, 1, 1)
-focusLabel.TextSize = 15
-focusLabel.Font = Enum.Font.GothamBold
-focusLabel.Parent = ui.topBar
-
-local function refreshFocus()
-	local focus = player:GetAttribute("NinjaFocus") or 0
-	local capacity = player:GetAttribute("NinjaCapacity") or 30
-	focusLabel.Text = ("CONCENTRACIÓN  %d / %d"):format(focus, math.max(focus, capacity))
-end
-
-player:GetAttributeChangedSignal("NinjaFocus"):Connect(refreshFocus)
-player:GetAttributeChangedSignal("NinjaCapacity"):Connect(refreshFocus)
-refreshFocus()
-
 -- ============================================================ helpers
 local function refreshTopBar()
 	ui.gooLabel.Text = Format.number(displayedGoo) .. " " .. GameConfig.CurrencyName

@@ -4,10 +4,10 @@ local Catalog = {}
 
 Catalog.BossRequiredRebirths = 6
 Catalog.Weapons = {
-	{ name = "Espada de la Siesta", mesh = 483368738, texture = 483368752, originalHeight = 957.6954, length = 3.5, cost = 0, damage = 75, focus = 1, capacity = 30 },
-	{ name = "Sable Chancletazo", mesh = 497833725, texture = 497833727, originalHeight = 4.9808874, length = 4.4, cost = 6000, damage = 145, focus = 3, capacity = 90 },
-	{ name = "Mandoble Ya Voy", mesh = 494650965, texture = 494650969, originalHeight = 4.014943, length = 4.5, cost = 85000, damage = 260, focus = 7, capacity = 210 },
-	{ name = "Rompebombos", mesh = 497301002, texture = 497301004, originalHeight = 5.615202, length = 5.5, cost = 2500000, damage = 425, focus = 15, capacity = 450 },
+	{ name = "Espada de la Siesta", mesh = 483368738, texture = 483368752, originalHeight = 957.6954, length = 3.5, cost = 0, damage = 75 },
+	{ name = "Sable Chancletazo", mesh = 497833725, texture = 497833727, originalHeight = 4.9808874, length = 4.4, cost = 6000, damage = 145 },
+	{ name = "Mandoble Ya Voy", mesh = 494650965, texture = 494650969, originalHeight = 4.014943, length = 4.5, cost = 85000, damage = 260 },
+	{ name = "Rompebombos", mesh = 497301002, texture = 497301004, originalHeight = 5.615202, length = 5.5, cost = 2500000, damage = 425 },
 }
 
 function Catalog.get(title, player, balance, rebirths, petCount)
@@ -27,12 +27,6 @@ function Catalog.get(title, player, balance, rebirths, petCount)
 			}
 		end
 		return "¿Con qué vas a pelear hoy?", rows
-	elseif title == "Canje ninja" then
-		local focus = player:GetAttribute("NinjaFocus") or 0
-		return "Cada punto de concentración vale 5 Bombo.", {
-			{ id = 1, title = "Concentración", detail = Format.number(focus) .. " disponible",
-				action = "+" .. Format.number(focus * 5) .. " Bombo", enabled = focus > 0 },
-		}
 	elseif title == "Cajas de mascotas" then
 		for _, count in { 1, 10 } do
 			local cost = count * GameConfig.EggCost

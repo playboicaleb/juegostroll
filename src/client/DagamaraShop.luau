@@ -167,7 +167,7 @@ function DagamaraShop.new(gui, net, format, player, state)
 	local function refresh()
 		if frame.Visible then render(title.Text, false) end
 	end
-	for _, key in { "ShopWeapons", "ShopEquipped", "ShopRank", "NinjaFocus" } do
+	for _, key in { "ShopWeapons", "ShopEquipped", "ShopRank" } do
 		player:GetAttributeChangedSignal(key):Connect(refresh)
 	end
 	net.onClient("DagamaraCatalog", open)
