@@ -519,7 +519,9 @@ function UIBuilder.offlinePopup(ui, amount: number, seconds: number)
 		:format(Format.number(amount), GameConfig.CurrencyName, Format.time(seconds)))
 end
 
-function UIBuilder.renderPets(ui, pets, equipped, onClick, selected)
+-- `marked` is a set of uids drawn highlighted with `markText` (pet modes).
+function UIBuilder.renderPets(ui, pets, equipped, onClick, marked, markText)
+	marked = marked or {}
 	ui.petHint.Text = ("%d/%d mascotas · Máx. 3 activas"):format(#pets,GameConfig.MaxPets)
 	for _, c in ui.petScroll:GetChildren() do
 		if c:IsA("GuiObject") then c:Destroy() end
@@ -536,15 +538,16 @@ function UIBuilder.renderPets(ui, pets, equipped, onClick, selected)
 			card.Size = UDim2.new(0, 96, 0, 96)
 			card.BackgroundColor3 = Color3.fromRGB(30, 24, 48)
 			card.Text = ("%s%s\nNv. %d · +%.0f%%\n%s"):format(if owned.trait == "taco" then "🌮 " else "", def.name, (owned.stage or 0)+1, Rules.bonus(owned,def.mult)*100,
-				if selected == owned.uid then "ELEGIDA" elseif equippedSet[owned.uid] then "EQUIPADA" else "")
+				if marked[owned.uid] then (markText or "ELEGIDA") elseif equippedSet[owned.uid] then "EQUIPADA" else "")
 			card.Font = Enum.Font.GothamBold
 			card.TextColor3 = Color3.fromRGB(255, 255, 255)
 			card.TextSize = 13
 			card.TextWrapped = true
 			card.Parent = ui.petScroll
 			corner(card, 10)
-			stroke(card, if selected == owned.uid then Color3.new(1, 1, 1) else rarity.colour,
-				if selected == owned.uid or equippedSet[owned.uid] then 4 else 2)
+			stroke(card, if marked[owned.uid] then Color3.new(1, 1, 1) else rarity.colour,
+				if marked[owned.uid] or equippedSet[owned.uid] then 4 else 2)
+			if marked[owned.uid] and markText then card.BackgroundColor3 = Color3.fromRGB(110, 36, 52) end
 			card.Activated:Connect(function() onClick(owned.uid) end)
 		end
 	end
