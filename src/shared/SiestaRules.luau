@@ -12,7 +12,9 @@ function Rules.raidReward(multiplier, farmRate)
 end
 
 -- Traits are optional fields on a saved pet. Old pets have none (= x1).
-Rules.TraitMult = { taco = 2 }
+Rules.TraitMult = { taco = 2, toro = 1.5 }
+Rules.TraitEmoji = { taco = "🌮", toro = "🐂" }
+Rules.TraitName = { taco = "Taco", toro = "Toro" }
 
 function Rules.bonus(pet, base)
 	return base * 2 ^ (pet.stage or 0) * (Rules.TraitMult[pet.trait] or 1)
@@ -41,7 +43,7 @@ function Rules.evolve(data, uid)
 			and not table.find(data.equipped, other.uid) then
 			table.insert(remove, i)
 			if #remove == 2 then
-				-- A trait (🌮 Taco) on any of the three carries over to the result.
+				-- A trait (🌮 Taco, 🐂 Toro) on any of the three carries over to the result.
 				for _, j in remove do
 					pet.trait = pet.trait or data.pets[j].trait
 				end

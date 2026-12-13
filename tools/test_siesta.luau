@@ -48,3 +48,5 @@ print("Taco trait and discard passed")
 local evo = { pets = { {uid="p",id="ronnie"}, {uid="q",id="ronnie",trait="taco"}, {uid="r",id="ronnie"} }, equipped = {} }
 assert(rules.evolve(evo,"p") and #evo.pets == 1 and evo.pets[1].trait == "taco" and evo.pets[1].stage == 1)
 print("Trait carries over on evolve passed")
+assert(math.abs(rules.bonus({uid="t",id="ronnie",trait="toro"},.4) - .6) < 1e-9)
+print("Toro trait passed")

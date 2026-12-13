@@ -80,6 +80,10 @@ GameConfig.GamepassPetSlots = 5 -- extra
 -- Admin event "Tacos" (Cabina → ⚡ Comandos → 🌮 Lluvia de tacos, or ;tacos).
 -- While it lasts, new pets have `traitChance` of getting the "taco" trait
 -- (multiplier in SiestaRules.TraitMult). Songs are tried in order until one loads.
+-- Pets obtained while the Chacales de Tauro are out (workspace.TauroUntil)
+-- have this chance of the "toro" trait (🐂, multiplier in SiestaRules).
+GameConfig.ToroTraitChance = 0.35
+
 GameConfig.TacoEvent = {
 	seconds = 95, -- the song is 1:35
 	traitChance = 0.6,

@@ -9,6 +9,7 @@ local Modules = ReplicatedStorage:WaitForChild("Modules")
 local HttpService = game:GetService("HttpService")
 
 local GameConfig = require(Modules.GameConfig)
+local Rules = require(Modules.SiestaRules)
 local Net = require(Modules.Net)
 local Registry = require(Modules.ServiceRegistry)
 local ImportedModels = require(script.Parent.Parent.ImportedModels)
@@ -111,14 +112,21 @@ function PetService.cleanupPlayer(player: Player)
 	cooldowns[player] = nil
 end
 
--- During the admin "Tacos" event (AdminEvents sets the attribute), new pets
--- can come with the "taco" trait. Old saved pets simply have no `trait` field.
+-- During the "Tacos" event (AdminEvents sets TacoEventUntil) new pets can
+-- come with the "taco" trait; during a Chacales de Tauro raid (BossService
+-- sets TauroUntil), with the "toro" trait. One trait per pet.
+-- Old saved pets simply have no `trait` field.
+local function active(attribute: string): boolean
+	local untilAt = workspace:GetAttribute(attribute)
+	return typeof(untilAt) == "number" and workspace:GetServerTimeNow() < untilAt
+end
+
 local function newPet(id: string)
 	local owned: any = { id = id, uid = HttpService:GenerateGUID(false) }
-	local untilAt = workspace:GetAttribute("TacoEventUntil")
-	if typeof(untilAt) == "number" and workspace:GetServerTimeNow() < untilAt
-		and rng:NextNumber() < GameConfig.TacoEvent.traitChance then
+	if active("TacoEventUntil") and rng:NextNumber() < GameConfig.TacoEvent.traitChance then
 		owned.trait = "taco"
+	elseif active("TauroUntil") and rng:NextNumber() < GameConfig.ToroTraitChance then
+		owned.trait = "toro"
 	end
 	return owned
 end
@@ -185,15 +193,16 @@ function PetService.hatch(player: Player, count: any)
 	for _, owned in results do
 		local def = GameConfig.getPet(owned.id)
 		if def and def.rarity == "Legendary" then
-			Net.fireAll("Announce", ("¡%s consiguió %s%s!"):format(player.DisplayName, def.name, if owned.trait == "taco" then " 🌮" else ""))
+			Net.fireAll("Announce", ("¡%s consiguió %s%s!"):format(player.DisplayName, def.name, if owned.trait then " " .. (Rules.TraitEmoji[owned.trait] or "") else ""))
 		end
 	end
-	local tacos = 0
+	local traits = {}
 	for _, owned in results do
-		if owned.trait == "taco" then tacos += 1 end
+		if owned.trait then traits[owned.trait] = (traits[owned.trait] or 0) + 1 end
 	end
-	if tacos > 0 then
-		Net.fireClient("Notify", player, ("🌮 %d con trait Taco: su bono vale x2"):format(tacos))
+	for trait, count in traits do
+		Net.fireClient("Notify", player, ("%s %d con trait %s: su bono vale x%s"):format(
+			Rules.TraitEmoji[trait] or "", count, Rules.TraitName[trait] or trait, tostring(Rules.TraitMult[trait] or 1)))
 	end
 	return true
 end
