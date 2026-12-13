@@ -72,3 +72,10 @@ Juegos "troll" de Roblox para jugar con amigos. El juego actual es **Paolo Simul
 - El primer premio suma 100.000 × (participantes − 1) × multiplicador y 300 segundos de farmeo máximo más 30 segundos por cada participante adicional al segundo. Segundo y tercero reciben el 50 % y el 25 % de esa base. A cada uno se le aplica EconomyService.getMultiplier una sola vez, incluidos renacimientos. La cabina → Comandos → Iniciar Gym de St Mary (`;gym`) abre la invitación Sí/No de 30 s y reinicia el intervalo de 4 minutos. Probar con NPC (`;npc`) enfrenta a un admin con el Entrenador sin pagar premios.
 - MaxPets limita la colección a 20 sin borrar perfiles antiguos. Se comprueba el lote completo antes del cobro. La ruleta ilustra el resultado decidido por el servidor. Con diez cajas muestra la mejor y el desglose del lote.
 - Probar con `luau tools/test_gym.luau` y verificar en Studio con dos clientes la inscripción, la vuelta al barrio y los premios.
+
+## La Siesta, Tauro e intercambios
+
+- La plaza de Paolo conduce a los patios iniciales, las tiendas, el Mercado y El Bombo. Los siete modelos nuevos se cargan mediante ImportedModels. Comprobar permisos, tamaño y orientación en Studio. El Gym sigue aparte.
+- SiestaRules controla la distribución del evento de 60 segundos, los premios y la evolución. Tres copias sin equipar del mismo nivel dan una del nivel siguiente. Se conserva el uid elegido. Cada nivel duplica el bono, hasta nivel 3.
+- TradeService intercambia una mascota por otra, con política de Roblox, invitación y doble confirmación. DataManager guarda la propuesta en los dos perfiles antes de fijar una decisión única en SiestaTrades_v1. Conservar las decisiones para poder recuperar perfiles pendientes.
+- Ejecutar luau tools/test_siesta.luau y python3 tools/test_trades.py. Probar con dos cuentas en un lugar de pruebas con datos separados antes de publicar.

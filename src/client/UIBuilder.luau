@@ -18,6 +18,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local GameConfig = require(ReplicatedStorage.Modules.GameConfig)
 local Format = require(ReplicatedStorage.Modules.Format)
 
+local Rules = require(ReplicatedStorage.Modules.SiestaRules)
 local UIBuilder = {}
 
 local PALETTE = {
@@ -146,11 +147,24 @@ function UIBuilder.build(player: Player)
 
 	-- ---------------------------------------------------- side nav (left edge)
 	local nav = Instance.new("Frame")
-	nav.Size = UDim2.new(0, 74, 0, 300)
-	nav.Position = UDim2.new(0, 10, 0.5, -120)
+	nav.Size = UDim2.new(0, 74, 1, -116)
+	nav.Position = UDim2.fromOffset(10, 104)
+	local navScale = Instance.new("UIScale")
+	navScale.Parent = nav
+	local function fitNav()
+		local vp = workspace.CurrentCamera.ViewportSize
+		local y = if vp.X < 440 then 82 + math.ceil(62 / scale.Scale) else 96
+		nav.Position = UDim2.fromOffset(10,y)
+		navScale.Scale = math.clamp((vp.Y / scale.Scale - y - 12) / 448, .55, 1)
+	end
+	fitNav()
+	scale:GetPropertyChangedSignal("Scale"):Connect(fitNav)
+	workspace.CurrentCamera:GetPropertyChangedSignal("ViewportSize"):Connect(fitNav)
 	nav.BackgroundTransparency = 1
 	nav.Parent = gui
+	ui.nav = nav
 	local navLayout = Instance.new("UIListLayout")
+	navLayout.SortOrder = Enum.SortOrder.LayoutOrder
 	navLayout.Padding = UDim.new(0, 8)
 	navLayout.Parent = nav
 
@@ -176,6 +190,7 @@ function UIBuilder.build(player: Player)
 
 	local function navButton(text: string, panelName: string)
 		local b = button(nav, text, UDim2.new(0, 74, 0, 56), UDim2.new(), PALETTE.panel)
+		b.LayoutOrder = #nav:GetChildren() - 2
 		b.Activated:Connect(function()
 			for n, p in panels do p.Visible = (n == panelName) and not p.Visible end
 		end)
@@ -194,8 +209,12 @@ function UIBuilder.build(player: Player)
 	navButton("🏆", "Top Players")
 	navButton("🎟️", "Codes")
 
+	ui.tradePanel = makePanel("Trades")
+	ui.tradeButton = navButton("🔄", "Trades")
 	ui.dailyButton = button(nav, "🎁", UDim2.new(0, 74, 0, 56), UDim2.new(), PALETTE.accent2)
 
+	ui.dailyButton.Visible = false
+	ui.dailyButton.LayoutOrder = 8
 	-- ---------------------------------------------------- ranks panel
 	ui.rankSummary = label(ranksPanel, "Sin rango", UDim2.new(1, -24, 0, 24), UDim2.fromOffset(12, 51))
 	ui.rankSummary.TextXAlignment = Enum.TextXAlignment.Left
@@ -254,7 +273,8 @@ function UIBuilder.build(player: Player)
 	grid.Parent = petScroll
 	ui.petScroll = petScroll
 
-	local petHint = label(petsPanel, "Hasta 3 equipadas · Compra cajas con Dagamara", UDim2.new(1, -20, 0, 36), UDim2.new(0, 10, 1, -48))
+	local petHint = label(petsPanel, "", UDim2.fromOffset(170, 40), UDim2.new(0, 10, 1, -48))
+	ui.evolve = button(petsPanel, "Evolucionar", UDim2.fromOffset(140,42), UDim2.fromOffset(190,350), Color3.fromRGB(81,65,151))
 	ui.petHint = petHint
 	petHint.TextColor3 = PALETTE.dim
 
@@ -350,6 +370,19 @@ function UIBuilder.build(player: Player)
 	ui.popLayer.BackgroundTransparency = 1
 	ui.popLayer.Parent = gui
 
+	for _, panel in panels do
+		local fit = Instance.new("UIScale")
+		fit.Parent = panel
+		local function resize()
+			local vp = workspace.CurrentCamera.ViewportSize / scale.Scale
+			local shift = math.clamp((510 - vp.X) / 2,0,40)
+			fit.Scale = math.min(1,(vp.Y-12)/400,(vp.X-2*shift-12)/340)
+			panel.Position = UDim2.new(.5,shift,.5,0)
+		end
+		resize()
+		workspace.CurrentCamera:GetPropertyChangedSignal("ViewportSize"):Connect(resize)
+		scale:GetPropertyChangedSignal("Scale"):Connect(resize)
+	end
 	ui.panels = panels
 	return ui
 end
@@ -402,7 +435,7 @@ end
 function UIBuilder.pulse(guiObject: GuiObject)
 	task.spawn(function()
 		local base = guiObject.Size
-		while guiObject.Parent do
+		while guiObject.Parent and guiObject.Visible do
 			TweenService:Create(guiObject, TweenInfo.new(0.5), { Size = base + UDim2.new(0, 8, 0, 8) }):Play()
 			task.wait(0.5)
 			TweenService:Create(guiObject, TweenInfo.new(0.5), { Size = base }):Play()
@@ -483,7 +516,7 @@ function UIBuilder.offlinePopup(ui, amount: number, seconds: number)
 end
 
 function UIBuilder.renderPets(ui, pets, equipped, onClick)
-	ui.petHint.Text = ("%d/%d mascotas · Hasta 3 equipadas"):format(#pets,GameConfig.MaxPets)
+	ui.petHint.Text = ("%d/%d mascotas · Máx. 3 activas"):format(#pets,GameConfig.MaxPets)
 	for _, c in ui.petScroll:GetChildren() do
 		if c:IsA("GuiObject") then c:Destroy() end
 	end
@@ -498,7 +531,7 @@ function UIBuilder.renderPets(ui, pets, equipped, onClick)
 			local card = Instance.new("TextButton")
 			card.Size = UDim2.new(0, 96, 0, 96)
 			card.BackgroundColor3 = Color3.fromRGB(30, 24, 48)
-			card.Text = ("%s\n+%.0f%%\n%s"):format(def.name, def.mult * 100, if equippedSet[owned.uid] then "EQUIPADA" else "")
+			card.Text = ("%s\nNv. %d · +%.0f%%\n%s"):format(def.name, (owned.stage or 0)+1, Rules.bonus(owned,def.mult)*100, if equippedSet[owned.uid] then "EQUIPADA" else "")
 			card.Font = Enum.Font.GothamBold
 			card.TextColor3 = Color3.fromRGB(255, 255, 255)
 			card.TextSize = 13
@@ -506,9 +539,74 @@ function UIBuilder.renderPets(ui, pets, equipped, onClick)
 			card.Parent = ui.petScroll
 			corner(card, 10)
 			stroke(card, rarity.colour, equippedSet[owned.uid] and 4 or 2)
-			card.MouseButton1Click:Connect(function() onClick(owned.uid) end)
+			card.Activated:Connect(function() onClick(owned.uid) end)
 		end
 	end
+end
+
+local function petText(pet)
+	if not pet then return "Sin elegir" end
+	local def = GameConfig.getPet(pet.id)
+	if not def then return "Desconocida" end
+	return ("%s · Nv. %d · +%.0f%%"):format(def.name, (pet.stage or 0)+1, Rules.bonus(pet,def.mult)*100)
+end
+
+function UIBuilder.renderTrade(ui, state, s, send)
+	local panel = ui.tradePanel
+	local old = panel:FindFirstChild("Body")
+	if old then old:Destroy() end
+	local body = Instance.new("Frame")
+	body.Name, body.BackgroundTransparency = "Body", 1
+	body.Size, body.Position = UDim2.fromOffset(316,334), UDim2.fromOffset(12,54)
+	body.Parent = panel
+	local blue, green, red = Color3.fromRGB(70,74,132), Color3.fromRGB(38,132,106), Color3.fromRGB(155,62,82)
+	local function line(text,y)
+		return label(body,text,UDim2.fromOffset(316,26),UDim2.fromOffset(0,y))
+	end
+	local function action(parent,text,x,y,width,color,verb,arg)
+		local b = button(parent,text,UDim2.fromOffset(width,44),UDim2.fromOffset(x,y),color)
+		b.Activated:Connect(function() send(verb,arg or "-",if s then s.token else "-") end)
+	end
+	local list = Instance.new("ScrollingFrame")
+	local top = if s then 98 else 42
+	list.Position, list.Size = UDim2.fromOffset(0,top), UDim2.fromOffset(316,if s then 178 else 290)
+	list.BackgroundTransparency, list.ScrollBarThickness = 1,4
+	list.Parent = body
+	local y = 0
+	if not s then
+		local players = game:GetService("Players")
+		for _, p in players:GetPlayers() do
+			if p ~= players.LocalPlayer then
+				action(list,"Invitar a @"..p.Name,0,y,308,blue,"invite",p.Name)
+				y += 50
+			end
+		end
+		line(if y == 0 then "Esperando a otro jugador…" else "Elige a alguien del servidor",0)
+	else
+		line("@"..s.name..(if s.waiting then " ✓" else ""),0)
+		if s.saving then line("Guardando intercambio…",60); return end
+		action(body,"Cancelar",0,288,146,red,"cancel")
+		if not s.active then
+			line(if s.invited then "¿Quieres intercambiar mascotas?" else "Esperando respuesta…",50)
+			if s.invited then action(body,"Aceptar",156,288,160,green,"accept") end
+		else
+			line("Das: "..petText(s.mine),31)
+			line("Recibes: "..petText(s.theirs),62).TextColor3 = PALETTE.accent
+			for _, pet in state.pets do
+				if not table.find(state.equipped,pet.uid) then
+					action(list,petText(pet),0,y,308,if s.mine and pet.uid == s.mine.uid then green else blue,"offer",pet.uid)
+					y += 50
+				end
+			end
+			if y == 0 then line("Necesitas una mascota sin equipar.",135) end
+			if s.ready then
+				label(body,"Confirmado ✓",UDim2.fromOffset(160,44),UDim2.fromOffset(156,288))
+			elseif s.mine and s.theirs then
+				action(body,"Confirmar",156,288,160,green,"confirm")
+			end
+		end
+	end
+	list.CanvasSize = UDim2.fromOffset(0,y)
 end
 
 function UIBuilder.renderLeaderboard(ui, top)

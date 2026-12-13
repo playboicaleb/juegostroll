@@ -19,6 +19,7 @@ local Net = require(Modules.Net)
 local Registry = require(Modules.ServiceRegistry)
 local Format = require(Modules.Format)
 local GameConfig = require(Modules.GameConfig)
+local Siesta = require(Modules.SiestaRules)
 local AldoRules = require(Modules.AldoRules)
 local Catalog = require(Modules.StreetCatalog)
 local TweenService = game:GetService("TweenService")
@@ -302,7 +303,7 @@ end
 
 -- ============================================================ NPCs
 local function buildZaira()
-	local pos = Vector3.new(-9, 0.4, -128)
+	local pos = Vector3.new(-12, 0.5, -61)
 	local model = makeAvatar("Zaira", {
 		skin = Color3.fromRGB(160, 110, 80),
 		shirt = Color3.fromRGB(165, 120, 130), -- old faded pink blouse
@@ -653,14 +654,16 @@ local function onSwing(player: Player, tool: Tool, weapon)
 	local rival
 	for _, candidate in rivals do
 		local distance = (candidate.root.Position - hrp.Position).Magnitude
-		if candidate.hum.Health > 0 and distance < bestDistance then
+		if (not candidate.expires or now < candidate.expires) and candidate.hum.Health > 0 and distance < bestDistance then
 			bestDistance = distance
 			rival = candidate
 		end
 	end
 	if rival then
 		rival.lastHitter = player
+		local dealt = math.min(hitDamage, rival.hum.Health)
 		rival.hum:TakeDamage(hitDamage)
+		Net.fireClient("Impact",player,rival.root,dealt)
 		if rival.hum.Health <= 0 then rival.defeat() end
 		return
 	end
@@ -691,6 +694,7 @@ local function onSwing(player: Player, tool: Tool, weapon)
 		hitDamage = math.floor(hitDamage * 1.85)
 	end
 	damageBy[player] = (damageBy[player] or 0) + math.min(hum.Health, hitDamage)
+	Net.fireClient("Impact",player,broot,math.min(hum.Health,hitDamage))
 	hum:TakeDamage(hitDamage)
 end
 
@@ -729,9 +733,9 @@ end
 
 local function sign(parent: Instance, copy: string, offset: Vector3, large: boolean?)
 	local gui = Instance.new("BillboardGui")
-	gui.Size = if large then UDim2.fromOffset(360, 88) else UDim2.fromOffset(260, 62)
+	gui.Size = if large then UDim2.fromOffset(252, 60) else UDim2.fromOffset(176, 42)
 	gui.StudsOffsetWorldSpace = offset
-	gui.MaxDistance = if large then 72 else 46
+	gui.MaxDistance = if large then 46 else 25
 	gui.AlwaysOnTop = false
 	local label = Instance.new("TextLabel")
 	label.Size = UDim2.fromScale(1, 1)
@@ -785,9 +789,6 @@ local function buildArmory()
 	shop.Name = "Armería La Siesta"
 	shop.Parent = npcFolder
 	local shopZ = -68
-	local guide = block({ Parent = shop, Name = "Dirección a la armería", Position = Vector3.new(8, 3.3, -149),
-		Size = Vector3.new(0.4, 5.6, 0.4), Color = Color3.fromRGB(47, 37, 60), Material = Enum.Material.Metal })
-	sign(guide, "Armería · Sigue la calle", Vector3.new(0, 3.2, 0))
 	local roof = block({ Parent = shop, Name = "Toldo", Position = Vector3.new(15.2, 7, shopZ),
 		Size = Vector3.new(7, 0.4, 14), Color = Color3.fromRGB(122, 62, 196), Material = Enum.Material.Metal })
 	for _, z in { shopZ - 6, shopZ + 6 } do
@@ -827,12 +828,12 @@ local function buildArmory()
 end
 
 local function buildPetCrate()
-	local crate = block({ Name = "Cajas de mascotas", Position = Vector3.new(15.7, 1.9, -105),
+	local crate = block({ Name = "Cajas de mascotas", Position = Vector3.new(-15.7, 1.9, -81),
 		Size = Vector3.new(4, 2.5, 3.3), Material = Enum.Material.WoodPlanks, Color = Color3.fromRGB(109, 68, 45) })
 	local lid = block({ Name = "Tapa de la caja", Position = crate.Position + Vector3.new(0, 1.31, 0),
 		Size = Vector3.new(4.3, 0.28, 3.6), Material = Enum.Material.Metal, Color = Color3.fromRGB(213, 156, 58) })
 	local closed = lid.CFrame
-	addShopClerk(crate, Vector3.new(15.2, 0.6, -109), "Cajas de mascotas", function(player, profile, count)
+	addShopClerk(crate, Vector3.new(-15.2, 0.6, -85), "Cajas de mascotas", function(player, profile, count)
 			if (count ~= 1 and count ~= 10) or profile.goo < count * GameConfig.EggCost then return end
 			if Registry.get("PetService").hatch(player, count) then
 				TweenService:Create(lid, TweenInfo.new(0.18), { CFrame = closed * CFrame.new(0, 0.7, 0.4)
@@ -867,8 +868,8 @@ local function buildRivals()
 	local names = { "Aldo", "Aldo del Tanque", "Aldo del Mercado", "Aldo Pesao" }
 	local skins = { Color3.fromRGB(245, 205, 48), Color3.fromRGB(178, 123, 91),
 		Color3.fromRGB(230, 176, 128), Color3.fromRGB(151, 101, 71) }
-	local function insideDistrict(position, center)
-		return math.abs(position.X - center.X) < 11 and math.abs(position.Z - center.Z) < 17
+	local function insideDistrict(position, center, raid)
+		return math.abs(position.X - center.X) < 11 and math.abs(position.Z - center.Z) < (if raid then 33 else 17)
 			and math.abs(position.Y - center.Y) < 7
 	end
 	local function spawnRival(rank, district, template, position)
@@ -885,19 +886,34 @@ local function buildRivals()
 		root.Anchored = false
 		if root:CanSetNetworkOwnership() then root:SetNetworkOwner(nil) end
 		animateWalk(hum)
-		local rival = { root = root, hum = hum }
+		local rival = { root = root, hum = hum, expires = rank.expires }
+		if rank.expires then
+			hum.WalkSpeed = 17
+			local outline = Instance.new("Highlight")
+			outline.DepthMode = Enum.HighlightDepthMode.Occluded
+			outline.FillTransparency = 1
+			outline.OutlineColor = Color3.fromRGB(255,117,43)
+			outline.Parent = model
+			task.delay(math.max(0,rank.expires-os.clock()),function()
+				if rivals[model] then
+					rivals[model] = nil
+					model:Destroy()
+				end
+			end)
+		end
 		local defeated = false
 		function rival.defeat()
-			if defeated then return end
+			if defeated or (rank.expires and os.clock() >= rank.expires) then return end
 			defeated = true
 			rivals[model] = nil
 			task.delay(2, function() model:Destroy() end)
-			task.delay(8, spawnRival, rank, district, template, position)
+			if not rank.expires then task.delay(8, spawnRival, rank, district, template, position) end
 			local winner = rival.lastHitter
 			local profile = winner and winner.Parent == Players and Data.get(winner)
 			if profile then
-				local payout = AldoRules.reward(rank.reward, rank.number,
-					Economy.getMultiplier(winner), Economy.farmPerSecond(winner))
+				local mult, rate = Economy.getMultiplier(winner), Economy.farmPerSecond(winner)
+				local payout = if rank.expires then Siesta.raidReward(mult,rate)
+					else AldoRules.reward(rank.reward,rank.number,mult,rate)
 				Economy.addGoo(winner, payout)
 				Net.fireClient("AldoReward", winner, rank.name, payout, profile.goo)
 			end
@@ -906,15 +922,15 @@ local function buildRivals()
 		hum.Died:Once(rival.defeat)
 		task.spawn(function()
 			local nextHit = 0
-			while hum.Health > 0 and model.Parent do
+			while hum.Health > 0 and model.Parent and (not rank.expires or os.clock() < rank.expires) do
 				local target = nil
-				local closest = 22
-				if insideDistrict(root.Position, district.position) then
+				local closest = if rank.expires then 70 else 22
+				if insideDistrict(root.Position, district.position, rank.expires) then
 					for _, player in Players:GetPlayers() do
 						local char = player.Character
 						local targetRoot = char and char:FindFirstChild("HumanoidRootPart")
 						local targetHum = char and char:FindFirstChildOfClass("Humanoid")
-						if targetRoot and targetHum and targetHum.Health > 0 and insideDistrict(targetRoot.Position, district.position) then
+						if targetRoot and targetHum and targetHum.Health > 0 and insideDistrict(targetRoot.Position, district.position, rank.expires) then
 							local distance = (targetRoot.Position - root.Position).Magnitude
 							if distance < closest then
 								closest = distance
@@ -947,6 +963,30 @@ local function buildRivals()
 			end
 		end)
 	end
+	-- Four one-life opponents on the avenue between the two advanced courts.
+	task.spawn(function()
+		local rng = Random.new()
+		local district = {position=Vector3.new(0,.6,51)}
+		local rank = {name="Chacal de Tauro", number=4, health=5100, damage=42,
+			skin=skins[4], shirt=Color3.fromRGB(228,74,33), pants=Color3.fromRGB(33,30,48)}
+		local nextStart = os.clock() + Siesta.delay(rng:NextInteger(1,10))
+		local template
+		repeat
+			template = makeAvatar(rank.name,rank)
+			if not template then task.wait(15) end
+		until template
+		while true do
+			task.wait(math.max(0,nextStart-os.clock()))
+			nextStart = os.clock() + Siesta.delay(rng:NextInteger(1,10))
+			local wave = table.clone(rank)
+			wave.expires = os.clock()+60
+			Workspace:SetAttribute("TauroUntil",Workspace:GetServerTimeNow()+60)
+			Net.fireAll("Announce","¡Chacales de Tauro! Avenida del Mercado · 60 s")
+			for i,z in {27,43,59,75} do
+				spawnRival(wave,district,template,Vector3.new(if i%2==0 then 6 else -6,.6,z))
+			end
+		end
+	end)
 	for number, district in GameConfig.AldoDistricts do
 		local rank = {
 			name = names[number], number = number, health = district.health, reward = district.reward, damage = district.damage,

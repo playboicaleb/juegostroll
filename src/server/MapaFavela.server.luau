@@ -116,10 +116,11 @@ for z = -STREET_LENGTH / 2 + 6, STREET_LENGTH / 2 - 6, 14 do
 end
 
 -- Potholes and puddles
-for _ = 1, 28 do
+for _ = 1, 10 do
 	local r = rng:NextNumber(2, 5)
 	local x = rng:NextNumber(-STREET_WIDTH / 2 + 3, STREET_WIDTH / 2 - 3)
 	local z = rng:NextNumber(-STREET_LENGTH / 2 + 5, STREET_LENGTH / 2 - 5)
+	if z < -40 then continue end
 	local isPuddle = rng:NextNumber() < 0.4
 	part({
 		Name = isPuddle and "Charco" or "Hueco",
@@ -367,6 +368,7 @@ local poleTops = {}
 for _, side in { -1, 1 } do
 	for z = -STREET_LENGTH / 2 + 10, STREET_LENGTH / 2 - 10, 32 do
 		local x = side * (STREET_WIDTH / 2 + 1.5)
+		if z == -150 or z == -86 or z == -54 then continue end
 		local h = 26
 		part({
 			Name = "Poste",
@@ -489,10 +491,10 @@ local function wreck(pos: Vector3, burned: boolean)
 	end
 end
 
-for _ = 1, 20 do
+for _ = 1, 9 do
 	local side = rng:NextNumber() < 0.5 and -1 or 1
 	local x = side * (STREET_WIDTH / 2 + rng:NextNumber(0.5, SIDEWALK - 0.5))
-	local z = rng:NextNumber(-STREET_LENGTH / 2, STREET_LENGTH / 2)
+	local z = rng:NextNumber(-20, 32)
 	if rng:NextNumber() < 0.75 then
 		trashBag(Vector3.new(x, 0.8, z))
 	else
@@ -500,17 +502,6 @@ for _ = 1, 20 do
 	end
 end
 
--- a couple of trash piles
-for _ = 1, 3 do
-	local side = rng:NextNumber() < 0.5 and -1 or 1
-	local center = Vector3.new(side * (STREET_WIDTH / 2 + 3), 0.8, rng:NextNumber(-STREET_LENGTH / 2, STREET_LENGTH / 2))
-	for _ = 1, 9 do
-		trashBag(center + Vector3.new(rng:NextNumber(-2.5, 2.5), rng:NextNumber(0, 1.5), rng:NextNumber(-3, 3)))
-	end
-end
-
-wreck(Vector3.new(-STREET_WIDTH / 2 + 5, 0.4, -60), true)
-wreck(Vector3.new(STREET_WIDTH / 2 - 5, 0.4, 30), false)
 wreck(Vector3.new(-STREET_WIDTH / 2 + 3, 0.4, 82), false)
 
 -- ============================================================ ENTRADA Y PLAZA DE ZAIRA
@@ -558,7 +549,7 @@ do
 		label.TextStrokeTransparency = 0
 		label.Parent = gui
 	end
-	for z = -119, 80, 18 do
+	for _, z in { -112, -91, -41, 57 } do
 		for stripe = -3, 3 do
 			part({ Parent = square, Name = "Paso pintado", Position = Vector3.new(stripe * 2.4, 0.416, z),
 				Size = Vector3.new(1.45, 0.02, 1.05), Material = Enum.Material.Concrete,
@@ -568,7 +559,7 @@ do
 end
 
 -- Visuals acquired from the Creator Store by the owner of this experience.
-local function placeImported(assetId, name, width, positions)
+local function placeImported(assetId, name, width, positions, fallback, maxHeight)
 	task.spawn(function()
 		local source = ImportedModels.load(assetId)
 		if not source then return end
@@ -577,7 +568,8 @@ local function placeImported(assetId, name, width, positions)
 			source:Destroy()
 			return
 		end
-		source:ScaleTo(source:GetScale() * width / math.max(size.X, size.Z))
+		local factor = math.min(width / math.max(size.X, size.Z), (maxHeight or 20) / math.max(.01,size.Y))
+		source:ScaleTo(source:GetScale() * factor)
 		for _, object in source:GetDescendants() do
 			if object:IsA("BasePart") then
 				object.Anchored = true
@@ -596,6 +588,7 @@ local function placeImported(assetId, name, width, positions)
 			copy:PivotTo(copy:GetPivot() + target - groundCenter)
 			copy.Parent = map
 		end
+		if fallback then fallback:Destroy() end
 		source:Destroy()
 	end)
 end
@@ -653,7 +646,62 @@ for index, district in GameConfig.AldoDistricts do
 end
 placeImported(1264048193, "Banco de La Siesta", 5.5, benches)
 placeImported(18701312028, "Casa de la avenida", 10.5, { houses[1], houses[3] })
-placeImported(14002813051, "Casa del fondo", 10.5, { houses[2], houses[4] })
+placeImported(14002813051, "Casa del fondo", 10.5, { houses[2] })
+placeImported(17885393199, "Edificio de los Pesaos", 9, { houses[4] })
+local palms, planters, lamps = {}, {}, {}
+for _, side in {-1,1} do
+	for _, z in {-151,-137} do
+		table.insert(palms,{Vector3.new(side*17,1.1,z),side*1.3})
+	end
+	table.insert(planters,{Vector3.new(side*9,.48,-135),0})
+	for _, z in {-101,-30,63} do
+		table.insert(lamps,{Vector3.new(side*16,.5,z),-side*math.pi/2})
+	end
+end
+placeImported(8556183988,"Palmeras de la plaza",8,palms,nil,15)
+placeImported(131731844,"Jardineras de entrada",5.5,planters,nil,2)
+placeImported(11146095708,"Alumbrado de la avenida",4.8,lamps,nil,13)
+placeImported(12756730003,"Puesto de Zaira",7,{{Vector3.new(-15,.5,-68),-math.pi/2}})
+placeImported(128614579212972,"Carrito del paseo",5,{{Vector3.new(-16,.5,-47),-math.pi/2}})
+
+-- A bronze block statue facing the plaza, off the central walking path.
+do
+	local statue = Instance.new("Model")
+	statue.Name, statue.Parent = "Paolo · La Siesta",map
+	local origin = CFrame.new(-8,.48,-142)*CFrame.Angles(0,math.rad(-35),0)
+	local function bronze(name,x,y,z,w,h,d,angle)
+		return part({Name=name,Parent=statue,Size=Vector3.new(w,h,d),
+			CFrame=origin*CFrame.new(x,y,z)*CFrame.Angles(0,0,math.rad(angle or 0)),
+			Material=Enum.Material.Metal,Color=Color3.fromRGB(189,126,65),CanCollide=false})
+	end
+	local base = bronze("Pedestal",0,1,0,5,2,4)
+	base.Material,base.Color,base.CanCollide = Enum.Material.Slate,Color3.fromRGB(52,56,68),true
+	local plaque = Instance.new("SurfaceGui",base)
+	local title = Instance.new("TextLabel",plaque)
+	title.BackgroundTransparency,title.Size,title.Font = 1,UDim2.fromScale(.92,1),Enum.Font.GothamBlack
+	title.Position,title.Text,title.TextScaled,title.TextColor3 = UDim2.fromScale(.04,0),"PAOLO",true,Color3.fromRGB(255,209,121)
+	for _, side in {-1,1} do
+		bronze("Pierna",side*.63,3.25,0,1.2,2.5,1.2)
+		bronze("Brazo",side*2,if side==1 then 7 else 4.9,0,1.1,2.6,1.2,if side==1 then -24 else -12)
+		bronze("Ojo",side*.35,8.02,-.977,.14,.26,.08).Color = base.Color
+	end
+	bronze("Torso",0,5.56,0,2.5,2.6,1.25)
+	bronze("Cabeza",0,7.86,0,1.94,2,1.94)
+	bronze("Gorra",0,8.92,-.16,2.2,.44,2.55)
+end
+for _,side in {-1,1} do
+	for i,word in {"TIENDAS","MERCADO","EL BOMBO"} do
+		local z = ({-92,34,87})[i]
+		local tile = part({Name=word,Size=Vector3.new(4,.06,9),Position=Vector3.new(side*9,.44,z),
+			Material=Enum.Material.Concrete,Color=Color3.fromRGB(44,80,83),CanCollide=false})
+		local gui = Instance.new("SurfaceGui",tile)
+		gui.Face = Enum.NormalId.Top
+		local label = Instance.new("TextLabel",gui)
+		label.BackgroundTransparency,label.Size,label.Font = 1,UDim2.fromScale(1,1),Enum.Font.GothamBold
+		label.Text,label.TextScaled,label.TextColor3 = "▲\n"..word,true,Color3.fromRGB(255,226,165)
+		label.Rotation = 180
+	end
+end
 
 -- ============================================================ STREET MODELS
 do
@@ -680,7 +728,8 @@ do
 			Size = Vector3.new(0.54, 0.54, 0.54), Shape = Enum.PartType.Ball, Color = Color3.fromRGB(248, 146, 53) })
 	end
 
-	for _, z in { -103, -43, 33 } do
+	placeImported(4331699102,"Frutería del Mercado",7,{{origin,-math.pi/2}},market)
+	for _, z in { 33 } do
 		local barrier = Instance.new("Model")
 		barrier.Name = "Barrera del callejón"
 		barrier.Parent = map
@@ -738,7 +787,7 @@ end
 
 -- Smaller zinc-roof homes face the street in the gaps between the courts.
 for _, side in { -1, 1 } do
-	for _, z in { -149, -79, -26, 7, 24 } do
+	for _, z in { -26, 7, 24 } do
 		local base = Vector3.new(side * 18.2, 0.45, z)
 		local color = pick(WALL_COLORS)
 		part({ Name = "Casa de zinc", Position = base + Vector3.new(0, 2.6, 0),
@@ -762,7 +811,7 @@ for _, side in { -1, 1 } do
 			Size = Vector3.new(0.48, 0.24, 6.9), Material = Enum.Material.Concrete,
 			Color = if z % 2 == 0 then Color3.fromRGB(187, 162, 141) else Color3.fromRGB(154, 130, 124), CanCollide = false })
 	end
-	for _, z in { -139, -87, -43, 12, 79 } do
+	for _, z in { -96, -36, 15 } do
 		local post = part({ Name = "Farol del paseo", Position = Vector3.new(side * 15.8, 3.02, z),
 			Size = Vector3.new(0.28, 5.65, 0.28), Material = Enum.Material.Metal, Color = Color3.fromRGB(76, 64, 73) })
 		local lantern = part({ Name = "Vidrio del farol", Position = post.Position + Vector3.new(0, 3.03, 0),
@@ -801,6 +850,8 @@ spawn.Name = "Spawn"
 spawn.Anchored = true
 spawn.Size = Vector3.new(10, 0.4, 10)
 spawn.Position = Vector3.new(0, 0.6, -STREET_LENGTH / 2 + 12)
+spawn.Orientation = Vector3.new(0,180,0)
+spawn.Transparency = 1
 spawn.Color = Color3.fromRGB(70, 70, 72)
 spawn.Material = Enum.Material.Asphalt
 spawn.Duration = 0
@@ -827,7 +878,7 @@ local sky = Instance.new("Sky")
 sky.Name = "Cielo de La Siesta"
 sky.Parent = Lighting
 Lighting.ClockTime = 15.1
-Lighting.Brightness = 2.4
+Lighting.Brightness = 1.9
 Lighting.OutdoorAmbient = Color3.fromRGB(158, 151, 159)
 local air = Instance.new("Atmosphere")
 air.Color = Color3.fromRGB(214, 224, 248)

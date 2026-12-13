@@ -54,6 +54,8 @@ local function syncMenuVisibility()
 		if panel.Visible then opened = true break end
 	end
 	player:SetAttribute("StreetMenuOpen", opened)
+	ui.vatButton.Visible = not opened
+	ui.nav.Visible = not dagamaraShop.Visible
 end
 dagamaraShop:GetPropertyChangedSignal("Visible"):Connect(syncMenuVisibility)
 for _, panel in ui.panels do
@@ -77,10 +79,13 @@ openShop.Parent = ui.gui
 UI.corner(openShop)
 local function openFromPrompt(shopPrompt: ProximityPrompt?)
 	local title = shopPrompt and shopPrompt:GetAttribute("DagamaraShop")
-	if typeof(title) == "string" then openDagamaraShop(title) end
+	if typeof(title) == "string" then
+		for _, panel in ui.panels do panel.Visible = false end
+		openDagamaraShop(title)
+	end
 end
 local function refreshShopButton()
-	openShop.Visible = nearbyShop ~= nil and not dagamaraShop.Visible
+	openShop.Visible = nearbyShop ~= nil and not player:GetAttribute("StreetMenuOpen")
 	if openShop.Visible then
 		ContextActionService:BindActionAtPriority("OpenDagamaraCatalog", function(_, inputState)
 			if inputState == Enum.UserInputState.Begin then openFromPrompt(nearbyShop) end
@@ -106,7 +111,7 @@ openShop.Activated:Connect(function() openFromPrompt(nearbyShop) end)
 ProximityPromptService.PromptTriggered:Connect(function(shopPrompt, who)
 	if (not who or who == player) and not dagamaraShop.Visible then openFromPrompt(shopPrompt) end
 end)
-dagamaraShop:GetPropertyChangedSignal("Visible"):Connect(refreshShopButton)
+player:GetAttributeChangedSignal("StreetMenuOpen"):Connect(refreshShopButton)
 
 -- ============================================================ helpers
 local function refreshTopBar()
@@ -157,7 +162,17 @@ local function refreshFollowers()
 			if owned.uid == uid then
 				local template = petTemplates:FindFirstChild(owned.id)
 				if template and template:IsA("Model") then
-					table.insert(followers, template:Clone())
+					local follower = template:Clone()
+					if owned.stage then
+						follower:ScaleTo(follower:GetScale() * (1 + .12 * owned.stage))
+						local glow = Instance.new("Highlight")
+						glow.FillTransparency = .84
+						glow.DepthMode = Enum.HighlightDepthMode.Occluded
+						glow.OutlineColor = if owned.stage == 1 then Color3.fromRGB(74,223,255) else Color3.fromRGB(255,192,56)
+						glow.FillColor = glow.OutlineColor
+						glow.Parent = follower
+					end
+					table.insert(followers, follower)
 				end
 				break
 			end
@@ -189,12 +204,58 @@ RunService.RenderStepped:Connect(function(dt)
 	end
 end)
 
+local trade, evolving, selected
+local function renderTrade()
+	if ui.tradePanel.Visible then
+		UIBuilder.renderTrade(ui,state,trade,function(...)
+			Net.fireServer("PetAction",...)
+		end)
+	end
+end
+ui.tradePanel:GetPropertyChangedSignal("Visible"):Connect(renderTrade)
+Players.PlayerAdded:Connect(renderTrade)
+Players.PlayerRemoving:Connect(function() task.defer(renderTrade) end)
+Net.onClient("TradeState",function(s)
+	trade = s
+	ui.tradeButton.Text = if s then "🔄 !" else "🔄"
+	renderTrade()
+end)
+
 local function refreshPets()
+	renderTrade()
 	UIBuilder.renderPets(ui, state.pets, state.equipped, function(uid)
-		Net.fireServer("EquipPet", uid)
+		if evolving then
+			local pet = require(Modules.SiestaRules).find(state,uid)
+			if not pet then UIBuilder.toast(ui,"Desequípala primero."); return end
+			if (pet.stage or 0) >= 2 then UIBuilder.toast(ui,"Nivel máximo."); return end
+			selected = uid
+			ui.petHint.Text = GameConfig.getPet(pet.id).name.." · 3 → 1 · Nv. "..((pet.stage or 0)+2)
+			ui.evolve.Text = "Confirmar"
+		else
+			Net.fireServer("EquipPet", uid)
+		end
 	end)
 	refreshFollowers()
 end
+
+local function resetEvolution()
+	evolving, selected = false,nil
+	ui.evolve.Text = "Evolucionar"
+	refreshPets()
+end
+ui.panels.Mascotas:GetPropertyChangedSignal("Visible"):Connect(resetEvolution)
+ui.evolve.Activated:Connect(function()
+	if selected then Net.fireServer("PetAction","evolve",selected,"-") end
+	if evolving then resetEvolution(); return end
+	evolving = true
+	ui.evolve.Text = "Cancelar"
+	ui.petHint.Text = "Elige 3 iguales sin equipar · Toca una"
+end)
+Net.onClient("PetInventory",function(pets,equipped)
+	state.pets,state.equipped = pets,equipped
+	resetEvolution()
+	AudioEngine.playPurchase()
+end)
 
 -- ============================================================ tap handling
 -- Every tap is instant on screen; we send the COUNT every 0.2s. One remote call
@@ -221,7 +282,7 @@ ui.vatButton.MouseButton1Down:Connect(function()
 	if not dagamaraShop.Visible then onTap() end
 end)
 UserInputService.TouchTapInWorld:Connect(function(_, processed)
-	if not processed and not dagamaraShop.Visible and not GuiService.MenuIsOpen then
+	if not processed and not player:GetAttribute("StreetMenuOpen") and not GuiService.MenuIsOpen then
 		onTap()
 	end
 end)
@@ -236,7 +297,7 @@ end)
 
 -- Pass R2 through so the equipped Tool can still attack on the same press.
 ContextActionService:BindActionAtPriority("FarmBomboWithR2", function(_, inputState)
-	if inputState == Enum.UserInputState.Begin and not dagamaraShop.Visible and not GuiService.MenuIsOpen then
+	if inputState == Enum.UserInputState.Begin and not player:GetAttribute("StreetMenuOpen") and not GuiService.MenuIsOpen then
 		onTap()
 	end
 	return Enum.ContextActionResult.Pass
@@ -266,7 +327,7 @@ ui.rebirthButton.Activated:Connect(function()
 	Net.fireServer("Rebirth")
 end)
 
-ui.dailyButton.MouseButton1Click:Connect(function()
+ui.dailyButton.Activated:Connect(function()
 	Net.fireServer("ClaimDaily")
 end)
 
@@ -292,6 +353,7 @@ end)
 
 -- ============================================================ server events
 Net.onClient("SettingsUpdate", function(s)
+	state.settings = s
 	UI.applySettings(s)
 	AudioEngine.applySettings(s)
 end)
@@ -310,7 +372,11 @@ Net.onClient("InitialData", function(data)
 	end
 	displayedGoo = data.goo
 	refreshTopBar(); refreshRanks(); refreshPets()
-	if data.daily and data.daily.canClaim then
+	ui.dailyButton.Visible = data.daily ~= nil and data.daily.canClaim
+	if data.daily and not data.daily.canClaim then
+		task.delay(data.daily.nextIn+1,function() ui.dailyButton.Visible = true end)
+	end
+	if ui.dailyButton.Visible then
 		UIBuilder.pulse(ui.dailyButton)
 	end
 	if data.isPremium then
@@ -375,15 +441,62 @@ Net.onClient("ZoneUnlocked", function(zoneId)
 	if z then UIBuilder.bigBanner(ui, ("UNLOCKED: %s (x%.1f)"):format(z.name, z.incomeMult)) end
 end)
 
-Net.onClient("DailyClaimed", function(day, reward)
-	UIBuilder.bigBanner(ui, ("Day %d claimed! +%s 💎"):format(day, Format.number(reward.crystals)))
+Net.onClient("DailyClaimed", function(day, reward, nextIn)
+	ui.dailyButton.Visible = false
+	task.delay(nextIn+1,function() ui.dailyButton.Visible = true end)
+	UIBuilder.bigBanner(ui, ("Día %d reclamado! +%s 💎"):format(day, Format.number(reward.crystals)))
 end)
 
 Net.onClient("Announce", function(msg)
 	UIBuilder.announce(ui, msg)
 end)
 
+local raid = Instance.new("TextLabel")
+raid.AnchorPoint = Vector2.new(1,0)
+raid.Position = UDim2.new(1,-12,0,84)
+raid.Size = UDim2.fromOffset(218,30)
+raid.Font = Enum.Font.GothamBold
+raid.TextScaled = true
+raid.TextColor3 = Color3.fromRGB(255,199,95)
+raid.BackgroundColor3 = Color3.fromRGB(48,26,49)
+raid.Visible = false
+raid.Parent = ui.gui
+Instance.new("UICorner",raid)
+task.spawn(function()
+	while raid.Parent do
+		local left = math.ceil((workspace:GetAttribute("TauroUntil") or 0) - workspace:GetServerTimeNow())
+		raid.Visible = left > 0 and not player:GetAttribute("StreetMenuOpen")
+		if raid.Visible then raid.Text = "Tauro · Mercado · "..left.." s" end
+		task.wait(.5)
+	end
+end)
+
+Net.onClient("Impact",function(root,damage)
+	AudioEngine.play("purchase",1.45,.5)
+	if not root or not root.Parent then return end
+	local badge = Instance.new("BillboardGui")
+	badge.Size = UDim2.fromOffset(90,34)
+	badge.StudsOffsetWorldSpace = Vector3.new(1.6,2,0)
+	badge.Adornee = root
+	badge.Parent = player.PlayerGui
+	local number = Instance.new("TextLabel")
+	number.BackgroundTransparency = 1
+	number.Size = UDim2.fromScale(1,1)
+	number.TextScaled = true
+	number.Font = Enum.Font.GothamBlack
+	number.TextColor3 = Color3.fromRGB(255,202,85)
+	number.TextStrokeTransparency = .2
+	number.Text = "−"..damage
+	number.Parent = badge
+	if not (state.settings and state.settings.reducedMotion) then
+		TweenService:Create(badge,TweenInfo.new(.46),{StudsOffsetWorldSpace=Vector3.new(1.6,4,0)}):Play()
+	end
+	TweenService:Create(number,TweenInfo.new(.48),{TextTransparency=1,TextStrokeTransparency=1}):Play()
+	game:GetService("Debris"):AddItem(badge,.5)
+end)
+
 Net.onClient("AldoReward", function(name, amount, balance)
+	AudioEngine.playReward()
 	state.goo = balance
 	displayedGoo = balance
 	refreshTopBar()

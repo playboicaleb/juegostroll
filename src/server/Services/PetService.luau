@@ -184,7 +184,7 @@ end
 
 function PetService.equip(player: Player, uid: any)
 	local data = DataManager.get(player)
-	if not data or typeof(uid) ~= "string" then return end
+	if DataManager.trading(player) or not data or typeof(uid) ~= "string" then return end
 
 	-- Verify ownership. Never trust a uid from the client.
 	local owns = false

@@ -1,0 +1,116 @@
+local Players = game:GetService("Players")
+local Policy = game:GetService("PolicyService")
+local Http = game:GetService("HttpService")
+local Modules = game:GetService("ReplicatedStorage").Modules
+local Net = require(Modules.Net)
+local Rules = require(Modules.SiestaRules)
+local Data = require(script.Parent.DataManager)
+local TradeService = {}
+local sessions, allowed, nextInvite = {}, {}, {}
+
+local function notify(p, message)
+	if p.Parent == Players then Net.fireClient("Notify", p, message) end
+end
+
+local function inventory(p)
+	local data = Data.get(p)
+	if p.Parent == Players and data then Net.fireClient("PetInventory", p, data.pets, data.equipped) end
+end
+
+local function finish(s, message)
+	for _, p in {s.a,s.b} do
+		sessions[p] = nil
+		if p.Parent == Players then
+			Net.fireClient("TradeState", p, false)
+			notify(p, message)
+		end
+	end
+end
+
+local function sync(s, keepToken)
+	if not keepToken then s.token = Http:GenerateGUID(false) end
+	for _, p in {s.a,s.b} do
+		local other = if p == s.a then s.b else s.a
+		Net.fireClient("TradeState", p, {
+			token=s.token, name=other.Name, active=s.active, invited=p == s.b,
+			mine=s.offers[p], theirs=s.offers[other], ready=s.ready[p], waiting=s.ready[other], saving=s.saving,
+		})
+	end
+end
+
+local function action(p, verb, arg, token)
+	local data = Data.get(p)
+	if not data or Data.trading(p) then return end
+	local s = sessions[p]
+	if not s and verb == "evolve" then
+		if Rules.evolve(data, arg) then
+			inventory(p)
+			notify(p, "¡Evolución completada! El bono se duplicó.")
+		else
+			notify(p, "Necesitas 3 iguales del mismo nivel sin equipar.")
+		end
+		return
+	end
+	if not s and verb == "invite" then
+		local other = Players:FindFirstChild(arg)
+		if not other or not other:IsA("Player") or other == p or not Data.get(other) then return end
+		if not allowed[p] or not allowed[other] then return notify(p, "Roblox aún no habilitó trades para ambos.") end
+		if sessions[other] then return notify(p, "Ese jugador está ocupado.") end
+		if os.clock() < (nextInvite[p] or 0) then return notify(p, "Espera unos segundos.") end
+		nextInvite[p] = os.clock() + 10
+		s = {a=p,b=other,offers={},ready={}}
+		sessions[p], sessions[other] = s,s
+		sync(s)
+		notify(other, "@" .. p.Name .. " te invita a Trades 🔄")
+		task.delay(25, function()
+			if sessions[p] == s and not s.active then finish(s,"Invitación vencida.") end
+		end)
+		task.delay(120, function()
+			if sessions[p] == s and not s.saving then finish(s,"Intercambio vencido.") end
+		end)
+		return
+	end
+	if not s then return end
+	if verb == "evolve" then return notify(p,"Termina el trade primero.") end
+	if s.saving or token ~= s.token then return end
+	if verb == "cancel" then return finish(s,"Intercambio cancelado.") end
+	if not s.active then
+		if verb == "accept" and p == s.b then s.active = true; sync(s) end
+		return
+	end
+	if verb == "offer" then
+		local pet = Rules.find(data, arg)
+		if not pet then return notify(p,"Desequipa esa mascota primero.") end
+		s.offers[p] = pet
+		s.ready = {}
+		sync(s)
+	elseif verb == "confirm" and s.offers[s.a] and s.offers[s.b] then
+		s.ready[p] = true
+		if not s.ready[s.a] or not s.ready[s.b] then sync(s,true); return end
+		s.saving = true
+		sync(s)
+		local done = Data.exchange(s.a,s.b,s.offers[s.a],s.offers[s.b],s.token)
+		inventory(s.a)
+		inventory(s.b)
+		finish(s, if done then "¡Intercambio completado!" else "No se pudo validar el intercambio.")
+	end
+end
+
+function TradeService:start()
+	Net.onServer("PetAction", action)
+end
+
+function TradeService:onPlayerAdded(p)
+	task.spawn(function()
+		local ok, policy = pcall(Policy.GetPolicyInfoForPlayerAsync, Policy, p)
+		if p.Parent == Players then allowed[p] = ok and policy.IsPaidItemTradingAllowed end
+	end)
+end
+
+function TradeService:onPlayerRemoving(p)
+	local s = sessions[p]
+	if s and not s.saving then finish(s,"El jugador salió.") end
+	allowed[p], nextInvite[p] = nil,nil
+end
+
+return TradeService
