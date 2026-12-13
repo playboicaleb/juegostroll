@@ -55,7 +55,7 @@ Juegos "troll" de Roblox para jugar con amigos. El juego actual es **Paolo Simul
 - Tercera pestaña de la "Cabina de La Siesta" (owner y admins aprobados). Se guarda un código de audio de Roblox con un nombre propio (filtrado por TextService) y se ve quién lo puso.
 - `src/server/Services/MusicService.luau`: la lista y la canción actual se guardan en el DataStore `StreetPlaylist_v1` (llave `playlist`). Al guardar, reproducir o parar se avisa a **todos los servidores** con MessagingService (tema `LaSiestaMusica_v1`), y cada servidor también relee cada 30 s.
 - Los clientes reproducen con `AudioEngine.playMusic` (respeta el volumen de música de Ajustes) y empiezan en la misma parte que los demás.
-- Los comandos y eventos de la pestaña ⚡ siguen siendo **solo para el servidor actual**; la música es la única parte global.
+- Los comandos y eventos de la pestaña ⚡ siguen siendo **solo para el servidor actual**, menos la música y la 🌮 Lluvia de tacos, que son globales.
 - Roblox solo reproduce audios públicos o que el dueño del juego pueda usar.
 
 ## Pendiente o conocido
@@ -84,5 +84,5 @@ Juegos "troll" de Roblox para jugar con amigos. El juego actual es **Paolo Simul
 
 - **Descartar**: botón "Descartar" del panel Mascotas → tocar una mascota sin equipar → "Confirmar". Servidor: `PetAction "discard"` en `TradeService` → `SiestaRules.discard` (no se puede con trade abierto ni si está equipada).
 - **Traits**: campo opcional `trait` en la mascota guardada (`{ id, uid, stage?, trait? }`). Las viejas no lo tienen y valen x1. Multiplicadores en `SiestaRules.TraitMult` (`taco = 2`, se aplica a todo el bono de la mascota). Las mascotas con trait muestran 🌮 encima (clientes, `refreshFollowers`) y en su tarjeta.
-- **Evento 🌮 Lluvia de tacos** (Cabina → ⚡ Comandos, o `;tacos`): solo en el servidor actual, dura `GameConfig.TacoEvent.seconds` (95 s). El servidor pone `workspace.TacoEventStart/TacoEventUntil`; `src/client/TacoRain.client.luau` dibuja tacos con estela alrededor de cada jugador y toca "It's Raining Tacos" (`GameConfig.TacoEvent.songIds`, prueba en orden hasta que uno cargue) pausando la playlist. Mientras dura, cada mascota nueva tiene `traitChance` (60 %) de salir con trait Taco (`PetService.newPet`).
+- **Evento 🌮 Lluvia de tacos** (Cabina → ⚡ Comandos, o `;tacos`): en **todos los servidores** (MessagingService, tema `LaSiestaTacos_v1`), dura `GameConfig.TacoEvent.seconds` (95 s). Cada servidor pone `workspace.TacoEventStart/TacoEventUntil/TacoEventSong`. La canción: si en la playlist (🎵 Música) hay una canción con "taco" en el nombre, se usa esa primero (así Caleb pone un ID que funcione sin tocar código); si no, los IDs de `GameConfig.TacoEvent.songIds`; `src/client/TacoRain.client.luau` dibuja tacos con estela alrededor de cada jugador y toca "It's Raining Tacos" (`GameConfig.TacoEvent.songIds`, prueba en orden hasta que uno cargue) pausando la playlist. Mientras dura, cada mascota nueva tiene `traitChance` (60 %) de salir con trait Taco (`PetService.newPet`).
 - **Armas** (solo nombres, el índice guardado no cambió): Navaja de la Esquina, Machete del Callejón, Machetón de la Favela, Machete del Jefe de La Siesta.

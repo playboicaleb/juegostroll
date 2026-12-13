@@ -1,4 +1,5 @@
 local Players = game:GetService("Players")
+local MessagingService = game:GetService("MessagingService")
 local DataStoreService = game:GetService("DataStoreService")
 local TextService = game:GetService("TextService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -135,21 +136,48 @@ local function treasureDrop()
 	Net.fireAll("Announce", "¡Salió una caja sorpresa en la mitad de la calle! Tienes 60 segundos.")
 end
 
--- 🌮 Lluvia de tacos: clients draw the falling tacos and play the song while
--- workspace.TacoEventUntil is in the future (late joiners see it too).
+-- 🌮 Lluvia de tacos (ALL servers, like the music): the admin's server
+-- publishes it with MessagingService and every server sets
+-- workspace.TacoEventStart / TacoEventUntil / TacoEventSong. Clients draw the
+-- falling tacos and play the song while it lasts (late joiners too).
 -- PetService gives the "taco" trait to pets obtained meanwhile.
-local function tacoRain()
-	local seconds = require(Modules.GameConfig).TacoEvent.seconds
-	local now = workspace:GetServerTimeNow()
-	local untilAt = now + seconds
-	workspace:SetAttribute("TacoEventStart", now)
+local TACO_TOPIC = "LaSiestaTacos_v1"
+
+local function startTacos(message)
+	local start, seconds = tonumber(message.start), tonumber(message.seconds)
+	if not start or not seconds or seconds <= 0 or seconds > 600 then return end
+	local untilAt = start + seconds
+	local current = workspace:GetAttribute("TacoEventUntil")
+	if typeof(current) == "number" and current >= untilAt then return end -- already got this one
+	if workspace:GetServerTimeNow() >= untilAt then return end
+	workspace:SetAttribute("TacoEventSong", tonumber(message.song) or 0)
+	workspace:SetAttribute("TacoEventStart", start)
 	workspace:SetAttribute("TacoEventUntil", untilAt)
-	Net.fireAll("Announce", "🌮 ¡ESTÁ LLOVIENDO TACOS! Las mascotas que saques ahora pueden salir con trait Taco (x2).")
-	task.delay(seconds, function()
+	Net.fireAll("Announce", ("🌮 ¡ESTÁ LLOVIENDO TACOS EN TODOS LOS SERVIDORES! (lo puso %s) Las mascotas que saques ahora pueden salir con trait Taco (x2)."):format(tostring(message.by or "un admin")))
+	task.delay(untilAt - workspace:GetServerTimeNow(), function()
 		if workspace:GetAttribute("TacoEventUntil") == untilAt then
 			Net.fireAll("Announce", "🌮 Se acabó la lluvia de tacos.")
 		end
 	end)
+end
+
+local function tacoRain(player)
+	-- A playlist song whose name has "taco" in it wins over the default ids,
+	-- so a working id can be set from the 🎵 Música tab without a code change.
+	local music = Registry.tryGet("MusicService")
+	local message = {
+		start = workspace:GetServerTimeNow(),
+		seconds = require(Modules.GameConfig).TacoEvent.seconds,
+		song = music and music.findSong and music.findSong("taco") or 0,
+		by = player.DisplayName,
+	}
+	startTacos(message) -- this server right away, even if MessagingService fails
+	local ok, err = pcall(MessagingService.PublishAsync, MessagingService, TACO_TOPIC, message)
+	if not ok then
+		warn("[AdminEvents] tacos not sent to other servers: " .. tostring(err))
+		feedback(player, "Tacos en este servidor. Roblox no pudo avisar a los demás.")
+		return false
+	end
 end
 
 local events = {
@@ -187,6 +215,8 @@ local function runEvent(player, eventName)
 		readyAt[eventName] = now + 1
 	elseif result == false then
 		readyAt[eventName] = now + 3
+	elseif eventName == "tacos" then
+		feedback(player, "🌮 Lluvia de tacos en todos los servidores.")
 	else
 		feedback(player, "Evento lanzado en este servidor.")
 	end
@@ -245,6 +275,12 @@ function AdminEvents:start()
 	end)
 	Net.onServer("AdminCommand", runCommand)
 	Net.onServer("AdminAccess", editAccess)
+	task.spawn(function()
+		local ok, err = pcall(MessagingService.SubscribeAsync, MessagingService, TACO_TOPIC, function(packet)
+			if typeof(packet.Data) == "table" then startTacos(packet.Data) end
+		end)
+		if not ok then warn("[AdminEvents] MessagingService unavailable: " .. tostring(err)) end
+	end)
 	Players.PlayerAdded:Connect(setRole)
 	for _, player in Players:GetPlayers() do setRole(player) end
 	task.spawn(function()
