@@ -130,13 +130,40 @@ local function mount(role)
 	-- ---------------------------------------------------- 🎵 Música (playlist for all servers)
 	local music = Instance.new("ScrollingFrame")
 	music.ScrollingDirection = Enum.ScrollingDirection.Y
-	music.ScrollBarThickness = 4
+	music.Active = true
+	music.ScrollingEnabled = true
+	music.ClipsDescendants = true
+	music.ScrollBarThickness = 8
+	music.VerticalScrollBarInset = Enum.ScrollBarInset.ScrollBar
 	music.BorderSizePixel = 0
 	music.Size = events.Size
 	music.Position = events.Position
 	music.BackgroundTransparency = 1
 	music.Visible = false
 	music.Parent = frame
+
+	-- Keep touch navigation outside the moving canvas, even on short screens.
+	local up = UI.button({ parent = frame, text = "▲", size = UDim2.fromOffset(44, 44),
+		position = UDim2.new(1, -108, 1, -48) })
+	local down = UI.button({ parent = frame, text = "▼", size = UDim2.fromOffset(44, 44),
+		position = UDim2.new(1, -58, 1, -48) })
+	local function updateArrows()
+		local needed = music.Visible and music.AbsoluteCanvasSize.Y > music.AbsoluteWindowSize.Y
+		up.Visible = needed
+		down.Visible = needed
+		feedback.Size = UDim2.new(1, if needed then -130 else -28, 0, 44)
+	end
+	for _, property in { "Visible", "AbsoluteCanvasSize", "AbsoluteWindowSize" } do
+		music:GetPropertyChangedSignal(property):Connect(updateArrows)
+	end
+	updateArrows()
+	local function stepMusic(direction)
+		local limit = math.max(0, music.AbsoluteCanvasSize.Y - music.AbsoluteWindowSize.Y)
+		local y = math.clamp(music.CanvasPosition.Y + direction * 49, 0, limit)
+		music.CanvasPosition = Vector2.new(0, y)
+	end
+	up.Activated:Connect(function() stepMusic(-1) end)
+	down.Activated:Connect(function() stepMusic(1) end)
 
 	local add = UI.button({ parent = music, text = "+ Añadir", size = UDim2.new(0.27, 0, 0, 44),
 		position = UDim2.fromOffset(0, 0), colour = Color3.fromRGB(62, 120, 103) })
