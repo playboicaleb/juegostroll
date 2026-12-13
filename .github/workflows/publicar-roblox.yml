@@ -63,19 +63,24 @@ jobs:
           echo "$HOME/rojo" >> "$GITHUB_PATH"
 
       - name: Construir el juego
-        run: rojo build default.project.json --output juego.rbxlx
+        run: rojo build default.project.json --output juego.rbxl
 
       - name: Publicar en Roblox
         if: steps.config.outputs.listo == 'true'
         run: |
-          status=$(curl -sS -o respuesta.json -w "%{http_code}" -X POST \
-            "https://apis.roblox.com/universes/v1/${UNIVERSE_ID}/places/${PLACE_ID}/versions?versionType=Published" \
-            -H "x-api-key: ${ROBLOX_API_KEY}" \
-            -H "Content-Type: application/xml" \
-            --data-binary @juego.rbxlx)
-          cat respuesta.json; echo
-          if [ "$status" != "200" ]; then
-            echo "::error::Roblox respondió $status. Revisa que la API key tenga universe-places: write para esta experiencia y que los IDs sean correctos."
-            exit 1
-          fi
-          echo "Publicado. Versión: $(cat respuesta.json)"
+          for intento in 1 2 3 4; do
+            status=$(curl -sS -o respuesta.json -w "%{http_code}" -X POST \
+              "https://apis.roblox.com/universes/v1/${UNIVERSE_ID}/places/${PLACE_ID}/versions?versionType=Published" \
+              -H "x-api-key: ${ROBLOX_API_KEY}" \
+              -H "Content-Type: application/octet-stream" \
+              --data-binary @juego.rbxl)
+            echo "Intento $intento: HTTP $status"; cat respuesta.json; echo
+            if [ "$status" = "200" ]; then
+              echo "Publicado. Versión: $(cat respuesta.json)"
+              exit 0
+            fi
+            if ! grep -q "Server is busy" respuesta.json; then break; fi
+            sleep 45
+          done
+          echo "::error::Roblox respondió $status. Si dice 'Server is busy', cierra Roblox Studio y vuelve a intentar. Si es 401/403, revisa los permisos de la API key."
+          exit 1
