@@ -90,6 +90,57 @@ local DAGAMARA_COLORS = {
 }
 
 -- ============================================================ HELPERS
+local attackingJoints = {}
+local function animateStrike(model: Model, arm: string, angle: number, windup: number)
+	local joint = model:FindFirstChild(arm .. "Shoulder", true) or model:FindFirstChild(arm .. " Shoulder", true)
+	if not joint or not joint:IsA("Motor6D") or attackingJoints[joint] then return end
+	attackingJoints[joint] = true
+	local rest = joint.C0
+	local pose = TweenService:Create(joint, TweenInfo.new(windup, Enum.EasingStyle.Quad, Enum.EasingDirection.Out),
+		{ C0 = rest * CFrame.Angles(angle, 0, 0) })
+	pose.Completed:Once(function()
+		if not joint.Parent then
+			attackingJoints[joint] = nil
+			return
+		end
+		local recover = TweenService:Create(joint, TweenInfo.new(0.18), { C0 = rest })
+		recover.Completed:Once(function() attackingJoints[joint] = nil end)
+		recover:Play()
+	end)
+	pose:Play()
+end
+
+local function animateWalk(hum: Humanoid)
+	local animator = hum:FindFirstChildOfClass("Animator") or Instance.new("Animator")
+	animator.Parent = hum
+	local animation = Instance.new("Animation")
+	animation.AnimationId = "rbxassetid://507777826"
+	local ok, track = pcall(animator.LoadAnimation, animator, animation)
+	animation:Destroy()
+	if not ok then return end
+	track.Priority = Enum.AnimationPriority.Movement
+	track.Looped = true
+	hum.Running:Connect(function(speed)
+		if speed > 0.75 and hum.Health > 0 then
+			if not track.IsPlaying then track:Play(0.14) end
+			track:AdjustSpeed(math.max(0.65, speed / 12))
+		elseif track.IsPlaying then
+			track:Stop(0.16)
+		end
+	end)
+end
+
+local function applyCombatHealth(player: Player)
+	local profile = Data.get(player)
+	local hum = player.Character and player.Character:FindFirstChildOfClass("Humanoid")
+	if not profile or not hum or hum.Health <= 0 then return end
+	local rank = GameConfig.StreetRanks[profile.stats.streetRank or 0]
+	local maximum = 100 + profile.rebirths * GameConfig.HealthPerRebirth + (if rank then rank.health else 0)
+	local ratio = hum.Health / hum.MaxHealth
+	hum.MaxHealth = maximum
+	hum.Health = maximum * ratio
+end
+
 local function makeAvatar(name: string, colors: { skin: Color3, shirt: Color3, pants: Color3 }, muscular: boolean?): Model?
 	local desc = Instance.new("HumanoidDescription")
 	desc.HeadColor = colors.skin
@@ -436,6 +487,7 @@ function spawnBoss()
 	model.Parent = Workspace
 	if root:CanSetNetworkOwnership() then root:SetNetworkOwner(nil) end
 
+	animateWalk(hum)
 	boss = model
 	bossHum = hum
 	damageBy = {}
@@ -478,6 +530,8 @@ function spawnBoss()
 				hum:MoveTo(target.Position)
 				if enraged and best < 20 and os.clock() - lastPulse > 7 then
 					lastPulse = os.clock()
+					animateStrike(model, "Right", math.rad(130), 0.46)
+					animateStrike(model, "Left", math.rad(130), 0.46)
 					local center = Vector3.new(root.Position.X, 0.72, root.Position.Z)
 					local circle = block({ Name = "Golpe sísmico", Shape = Enum.PartType.Cylinder,
 						Size = Vector3.new(0.12, 30, 30), Color = Color3.fromRGB(255, 54, 26),
@@ -499,6 +553,7 @@ function spawnBoss()
 					lastAttack = os.clock()
 				elseif best < BOSS_HIT_RANGE and os.clock() - lastAttack > BOSS_ATTACK_COOLDOWN then
 					lastAttack = os.clock()
+					animateStrike(model, "Right", math.rad(95), 0.12)
 					local phum = target.Parent and target.Parent:FindFirstChildOfClass("Humanoid")
 					if phum then
 						phum:TakeDamage(BOSS_DAMAGE)
@@ -572,6 +627,7 @@ local function onSwing(player: Player, tool: Tool, weapon)
 		if tool.Parent then TweenService:Create(tool, TweenInfo.new(0.16), { Grip = grip }):Play() end
 	end)
 	swing:Play()
+	animateStrike(char, "Right", math.rad(75), 0.09)
 	local profile = Data.get(player)
 	if not profile or weapon ~= (WEAPONS[profile.stats.bomboWeapon or 1] or WEAPONS[1]) then return end
 	local hitDamage = math.floor(weapon.damage * (1 + 0.12 * profile.rebirths))
@@ -636,6 +692,7 @@ local function giveSword(player: Player)
 end
 
 function BossService.resetCombat(player: Player)
+	applyCombatHealth(player)
 	focusByPlayer[player] = 0
 	player:SetAttribute("NinjaFocus", 0)
 	giveSword(player)
@@ -700,6 +757,7 @@ local function addShopClerk(anchor, position, title, tagline, catalog, buy)
 	shop.anchor = post
 	local open = prompt(post, "Ver catálogo", "Dagamara · " .. title, Enum.KeyCode.E)
 	open:SetAttribute("DagamaraShop", title)
+	open.ClickablePrompt = true
 	open.Exclusivity = Enum.ProximityPromptExclusivity.OnePerButton
 	open.Triggered:Connect(function(player)
 		openShop(player, shop)
@@ -830,17 +888,18 @@ local function buildRanks()
 			local rows = {}
 			for id, rank in GameConfig.StreetRanks do
 				rows[id] = { id = id, title = ("%s · %d×"):format(rank.name, rank.mult),
-					detail = ("%d renacimientos"):format(rank.rebirths),
+					detail = ("%d renacimientos · +%d vida"):format(rank.rebirths, rank.health),
 					action = if current >= id then "Adquirido" else Format.number(rank.cost) .. " Bombo",
 					enabled = id == current + 1 and profile.rebirths >= rank.rebirths and profile.goo >= rank.cost }
 			end
 			return rows
-		end, function(_, profile, id)
+		end, function(player, profile, id)
 			local rank = GameConfig.StreetRanks[id]
 			if not rank or id ~= (profile.stats.streetRank or 0) + 1
 				or profile.rebirths < rank.rebirths or profile.goo < rank.cost then return end
 			profile.goo -= rank.cost
 			profile.stats.streetRank = id
+			applyCombatHealth(player)
 		end)
 	local gate = block({ Name = "Salida de La Siesta", Position = Vector3.new(0, 4, 153),
 		Size = Vector3.new(19, 8, 1.1), Color = Color3.fromRGB(29, 45, 57), Material = Enum.Material.DiamondPlate })
@@ -876,6 +935,7 @@ local function buildRivals()
 		placeNpc(model, position, district.position)
 		root.Anchored = false
 		if root:CanSetNetworkOwnership() then root:SetNetworkOwner(nil) end
+		animateWalk(hum)
 		local rival = { root = root, hum = hum }
 		rivals[model] = rival
 		hum.Died:Once(function()
@@ -911,6 +971,7 @@ local function buildRivals()
 					hum:MoveTo(target.root.Position)
 					if closest < 4.5 and os.clock() >= nextHit then
 						nextHit = os.clock() + 1.5
+						animateStrike(model, "Right", math.rad(88), 0.13)
 						target.hum:TakeDamage(rank.damage)
 					end
 				else
@@ -975,12 +1036,14 @@ function BossService:start()
 end
 
 function BossService:onPlayerAdded(player: Player)
-	player.CharacterAdded:Connect(function()
-		giveSword(player)
-	end)
-	if player.Character then
-		task.spawn(giveSword, player)
+	local function prepareCharacter(character)
+		if character:WaitForChild("Humanoid", 8) and player.Character == character then
+			applyCombatHealth(player)
+			giveSword(player)
+		end
 	end
+	player.CharacterAdded:Connect(prepareCharacter)
+	if player.Character then task.spawn(prepareCharacter, player.Character) end
 end
 
 function BossService:onPlayerRemoving(player: Player)

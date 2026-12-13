@@ -45,7 +45,7 @@ local displayedGoo = 0 -- smoothed for the counter animation
 local pendingClicks = 0
 
 local ui = UIBuilder.build(player)
-local dagamaraShop = require(script.Parent:WaitForChild("DagamaraShop")).new(ui.gui, Net, Format)
+local dagamaraShop, openDagamaraShop = require(script.Parent:WaitForChild("DagamaraShop")).new(ui.gui, Net, Format)
 
 local nearbyShop: ProximityPrompt?
 local openShop = Instance.new("TextButton")
@@ -61,8 +61,20 @@ openShop.BackgroundColor3 = Color3.fromRGB(75, 56, 111)
 openShop.Visible = false
 openShop.Parent = ui.gui
 UI.corner(openShop)
+local function openFromPrompt(shopPrompt: ProximityPrompt?)
+	local title = shopPrompt and shopPrompt:GetAttribute("DagamaraShop")
+	if typeof(title) == "string" then openDagamaraShop(title) end
+end
 local function refreshShopButton()
 	openShop.Visible = nearbyShop ~= nil and not dagamaraShop.Visible
+	if openShop.Visible then
+		ContextActionService:BindActionAtPriority("OpenDagamaraCatalog", function(_, inputState)
+			if inputState == Enum.UserInputState.Begin then openFromPrompt(nearbyShop) end
+			return Enum.ContextActionResult.Pass
+		end, false, Enum.ContextActionPriority.High.Value, Enum.KeyCode.ButtonX)
+	else
+		ContextActionService:UnbindAction("OpenDagamaraCatalog")
+	end
 end
 ProximityPromptService.PromptShown:Connect(function(shopPrompt)
 	if typeof(shopPrompt:GetAttribute("DagamaraShop")) == "string" then
@@ -76,9 +88,9 @@ ProximityPromptService.PromptHidden:Connect(function(shopPrompt)
 		refreshShopButton()
 	end
 end)
-openShop.Activated:Connect(function()
-	local title = nearbyShop and nearbyShop:GetAttribute("DagamaraShop")
-	if typeof(title) == "string" then Net.fireServer("DagamaraOpen", title) end
+openShop.Activated:Connect(function() openFromPrompt(nearbyShop) end)
+ProximityPromptService.PromptTriggered:Connect(function(shopPrompt, who)
+	if (not who or who == player) and not dagamaraShop.Visible then openFromPrompt(shopPrompt) end
 end)
 dagamaraShop:GetPropertyChangedSignal("Visible"):Connect(refreshShopButton)
 

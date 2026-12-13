@@ -20,7 +20,7 @@ local rng = Random.new(SEED)
 local STREET_LENGTH = 320
 local STREET_WIDTH = 26
 local SIDEWALK = 6
-local TERRACES = 5 -- rows of houses going up the hill on each side
+local TERRACES = 4 -- rows of houses going up the hill on each side
 local TERRACE_DEPTH = 22
 local TERRACE_RISE = 12
 
@@ -88,7 +88,7 @@ part({
 	Name = "Tierra",
 	Size = Vector3.new(STREET_WIDTH + 2 * (SIDEWALK + TERRACES * TERRACE_DEPTH) + 80, 4, STREET_LENGTH + 120),
 	Position = Vector3.new(0, -2, 0),
-	Color = Color3.fromRGB(115, 85, 60),
+	Color = Color3.fromRGB(131, 109, 86),
 	Material = Enum.Material.Ground,
 })
 
@@ -97,7 +97,7 @@ part({
 	Name = "Calle",
 	Size = Vector3.new(STREET_WIDTH, 0.4, STREET_LENGTH),
 	Position = Vector3.new(0, 0.2, 0),
-	Color = Color3.fromRGB(55, 55, 58),
+	Color = Color3.fromRGB(78, 73, 76),
 	Material = Enum.Material.Asphalt,
 })
 
@@ -204,10 +204,10 @@ end
 
 -- side: -1 or 1. facing: the house front looks toward the street (x = 0)
 local function house(base: Vector3, side: number, width: number, depth: number)
-	local floors = rng:NextInteger(1, 3)
+	local floors = if math.abs(base.X) < 40 then rng:NextInteger(1, 2) else rng:NextInteger(1, 3)
 	local color = pick(WALL_COLORS)
 	local material = pick(WALL_MATERIALS)
-	local floorH = 9
+	local floorH = 7.2
 	local y = base.Y
 	local frontFace = side == 1 and Enum.NormalId.Left or Enum.NormalId.Right
 	local frontX = base.X - side * depth / 2
@@ -264,7 +264,7 @@ local function house(base: Vector3, side: number, width: number, depth: number)
 			Size = Vector3.new(depth + 1.5, 0.4, width + 1.5),
 			CFrame = CFrame.new(top + Vector3.new(0, 0.6, 0)) * CFrame.Angles(math.rad(rng:NextNumber(-4, 4)), 0, math.rad(rng:NextNumber(-6, 6))),
 			Color = pick(ROOF_COLORS),
-			Material = Enum.Material.CorrugatedSteel,
+			Material = Enum.Material.CorrodedMetal,
 		})
 	else
 		-- flat slab, unfinished, waiting for the next floor
@@ -307,7 +307,8 @@ for _, side in { -1, 1 } do
 		while z < STREET_LENGTH / 2 - 8 do
 			local width = rng:NextNumber(10, 16)
 			local depth = rng:NextNumber(12, TERRACE_DEPTH - 3)
-			if row == 0 and (math.abs(z + width / 2 + 112) < 25 or math.abs(z + width / 2 - 57) < 25) then
+			local houseZ = z + width / 2
+			if row == 0 and (houseZ < -138 or math.abs(houseZ + 112) < 23 or math.abs(houseZ - 57) < 23) then
 				z += width
 				continue
 			end
@@ -512,31 +513,41 @@ wreck(Vector3.new(-STREET_WIDTH / 2 + 5, 0.4, -60), true)
 wreck(Vector3.new(STREET_WIDTH / 2 - 5, 0.4, 30), false)
 wreck(Vector3.new(-STREET_WIDTH / 2 + 3, 0.4, 82), false)
 
--- ============================================================ WELCOME SIGN
+-- ============================================================ ENTRADA Y PLAZA DE ZAIRA
 do
-	local z = -STREET_LENGTH / 2 + 30
-	local h = 18
+	local square = Instance.new("Model")
+	square.Name = "Entrada de La Siesta"
+	square.Parent = map
+	local cement = Color3.fromRGB(177, 151, 126)
+	local brick = Color3.fromRGB(134, 86, 71)
+	local turquoise = Color3.fromRGB(65, 128, 123)
+	part({ Parent = square, Name = "Plazoleta", Position = Vector3.new(0, 0.30, -143),
+		Size = Vector3.new(39, 0.33, 29), Material = Enum.Material.Cobblestone, Color = cement })
 	for _, side in { -1, 1 } do
-		part({
-			Name = "PosteLetrero",
-			Size = Vector3.new(1, h, 1),
-			CFrame = CFrame.new(side * (STREET_WIDTH / 2 - 1), h / 2, z) * CFrame.Angles(0, 0, math.rad(side * 2)),
-			Color = Color3.fromRGB(110, 75, 45),
-			Material = Enum.Material.Wood,
-		})
+		local x = side * 11.8
+		part({ Parent = square, Name = "Base de la entrada", Position = Vector3.new(x, 0.82, -130),
+			Size = Vector3.new(2.8, 1.2, 3.1), Material = Enum.Material.Slate, Color = brick })
+		part({ Parent = square, Name = "Pilar", Position = Vector3.new(x, 5.85, -130),
+			Size = Vector3.new(1.8, 10.4, 2.1), Material = Enum.Material.Brick, Color = brick })
+		part({ Parent = square, Name = "Remate", Position = Vector3.new(x, 10.9, -130),
+			Size = Vector3.new(2.6, 0.65, 2.8), Material = Enum.Material.Slate, Color = cement })
+		for _, z in { -151, -137 } do
+			local pos = Vector3.new(side * 17.3, 0.75, z)
+			part({ Parent = square, Name = "Jardinera", Position = pos,
+				Size = Vector3.new(3.4, 1.0, 4.4), Material = Enum.Material.Brick, Color = brick })
+			for j = -1, 1 do
+				part({ Parent = square, Name = "Planta", Position = pos + Vector3.new(0, 0.88 + 0.11 * j, j * 1.0),
+					Size = Vector3.new(2.5, 1.7, 1.9), Shape = Enum.PartType.Ball, Material = Enum.Material.Grass,
+					Color = Color3.fromRGB(69 + 11 * j, 112 + 10 * j, 80), CanCollide = false })
+			end
+		end
 	end
-	local board = part({
-		Name = "CartelBienvenida",
-		Size = Vector3.new(STREET_WIDTH - 2, 6, 0.4),
-		CFrame = CFrame.new(0, h - 3, z) * CFrame.Angles(0, 0, math.rad(-3)),
-		Color = Color3.fromRGB(200, 190, 160),
-		Material = Enum.Material.WoodPlanks,
-	})
+	local board = part({ Parent = square, Name = "Cartel de La Siesta", Position = Vector3.new(0, 10.3, -130),
+		Size = Vector3.new(24.5, 3.35, 0.55), Color = turquoise, Material = Enum.Material.WoodPlanks })
 	for _, face in { Enum.NormalId.Front, Enum.NormalId.Back } do
 		local gui = Instance.new("SurfaceGui")
 		gui.Face = face
-		gui.SizingMode = Enum.SurfaceGuiSizingMode.PixelsPerStud
-		gui.PixelsPerStud = 30
+		gui.Parent = board
 		local label = Instance.new("TextLabel")
 		label.Size = UDim2.fromScale(1, 1)
 		label.BackgroundTransparency = 1
@@ -546,16 +557,14 @@ do
 		label.TextColor3 = Color3.new(1, 1, 1)
 		label.TextStrokeTransparency = 0
 		label.Parent = gui
-		gui.Parent = board
 	end
-	-- a rusty nail-hung piece of board that fell off
-	part({
-		Name = "TablaCaida",
-		Size = Vector3.new(4, 0.3, 1.5),
-		CFrame = CFrame.new(5, 0.6, z + 2) * CFrame.Angles(0, math.rad(30), 0),
-		Color = Color3.fromRGB(180, 170, 140),
-		Material = Enum.Material.WoodPlanks,
-	})
+	for z = -119, 80, 18 do
+		for stripe = -3, 3 do
+			part({ Parent = square, Name = "Paso pintado", Position = Vector3.new(stripe * 2.4, 0.416, z),
+				Size = Vector3.new(1.45, 0.02, 1.05), Material = Enum.Material.Concrete,
+				Color = Color3.fromRGB(164, 152, 126), CanCollide = false })
+		end
+	end
 end
 
 -- Visuals acquired from the Creator Store by the owner of this experience.
@@ -736,7 +745,7 @@ for _, side in { -1, 1 } do
 			Size = Vector3.new(3.8, 5.2, 5.8), Material = Enum.Material.Brick, Color = color })
 		part({ Name = "Techo de zinc", CFrame = CFrame.new(base + Vector3.new(0, 5.35, 0))
 			* CFrame.Angles(0, 0, math.rad(side * 8)), Size = Vector3.new(4.8, 0.24, 6.5),
-			Material = Enum.Material.CorrugatedSteel, Color = pick(ROOF_COLORS) })
+			Material = Enum.Material.CorrodedMetal, Color = pick(ROOF_COLORS) })
 		local front = base + Vector3.new(-side * 1.94, 0, 0)
 		part({ Name = "Puerta de tablones", Position = front + Vector3.new(0, 1.65, 1.05),
 			Size = Vector3.new(0.17, 3.3, 1.45), Material = Enum.Material.WoodPlanks, Color = Color3.fromRGB(86, 60, 49) })
@@ -817,9 +826,9 @@ end
 local sky = Instance.new("Sky")
 sky.Name = "Cielo de La Siesta"
 sky.Parent = Lighting
-Lighting.ClockTime = 15.6
+Lighting.ClockTime = 15.1
 Lighting.Brightness = 2.4
-Lighting.OutdoorAmbient = Color3.fromRGB(139, 138, 158)
+Lighting.OutdoorAmbient = Color3.fromRGB(158, 151, 159)
 local air = Instance.new("Atmosphere")
 air.Color = Color3.fromRGB(214, 224, 248)
 air.Decay = Color3.fromRGB(245, 166, 126)

@@ -92,10 +92,12 @@ GameConfig.BoxPets = {
 	{ id = "apple_pig", weight = 100, asset = 130566709868016 },
 }
 
+GameConfig.HealthPerRebirth = 10
+
 GameConfig.StreetRanks = {
-	{ name = "Chacal", mult = 2, cost = 250000, rebirths = 2 },
-	{ name = "Pesao del Bloque", mult = 3, cost = 12000000, rebirths = 6 },
-	{ name = "Leyenda del Barrio", mult = 5, cost = 450000000, rebirths = 10 },
+	{ name = "Chacal", mult = 2, health = 25, cost = 250000, rebirths = 2 },
+	{ name = "Pesao del Bloque", mult = 3, health = 60, cost = 12000000, rebirths = 6 },
+	{ name = "Leyenda del Barrio", mult = 5, health = 110, cost = 450000000, rebirths = 10 },
 }
 
 GameConfig.Pets = {

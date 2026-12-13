@@ -84,11 +84,13 @@ function DagamaraShop.new(gui, net, format)
 	end
 	close.Activated:Connect(dismiss)
 
+	local waitingFor: string?
 	local function show(name, tagline, offers, amount, isOpening)
 		if not isOpening and (not frame.Visible or title.Text ~= name) then return end
 		title.Text = name
 		caption.Text = "Dagamara · " .. tagline
-		balance.Text = format.number(amount) .. " Bombo"
+		balance.Text = if amount ~= nil then format.number(amount) .. " Bombo" else ""
+		if amount ~= nil then waitingFor = nil end
 		local selected = GuiService.SelectedObject
 		local wanted = selected and selected:GetAttribute("OfferId")
 		for _, child in list:GetChildren() do
@@ -149,7 +151,19 @@ function DagamaraShop.new(gui, net, format)
 	end
 
 	net.onClient("DagamaraCatalog", show)
-	return frame
+	local function open(name)
+		if waitingFor == name and frame.Visible then return end
+		waitingFor = name
+		show(name, "Cargando catálogo…", {}, nil, true)
+		net.fireServer("DagamaraOpen", name)
+		task.delay(4, function()
+			if waitingFor == name and frame.Visible then
+				waitingFor = nil
+				caption.Text = "Dagamara no respondió. Cierra y vuelve a abrir cerca del mostrador."
+			end
+		end)
+	end
+	return frame, open
 end
 
 return DagamaraShop
