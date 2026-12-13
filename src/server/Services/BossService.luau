@@ -4,8 +4,7 @@
 	  * Zaira, Paolo's nanny. You can talk to her, and she cooks: her food gives
 	    2x Bombo for a while.
 	  * Dagamara, Paolo's mom. You can talk to her.
-	  * EL BOMBO, a giant boss at the end of the street. Every player gets a
-	    sword. Whoever hits him before he dies gets a huge pile of Bombo.
+	  * EL BOMBO, a giant boss at the end of the street. Every player gets a starter sword, with upgrades at the armory. Whoever hits him before he dies gets a huge pile of Bombo.
 
 	Talking uses ProximityPrompts, so it works on PC, phone and console (PS5).
 ]]
@@ -32,7 +31,12 @@ local BOSS_DAMAGE = 20
 local BOSS_ATTACK_COOLDOWN = 1.4
 local BOSS_RESPAWN = 60
 
-local SWORD_DAMAGE = 34
+local WEAPONS = {
+	{ name = "Espada de la Siesta", cost = 0, damage = 75, color = Color3.fromRGB(184, 222, 245) },
+	{ name = "Sable Chancletazo", cost = 300, damage = 145, color = Color3.fromRGB(83, 255, 159) },
+	{ name = "Mandoble Ya Voy", cost = 1800, damage = 260, color = Color3.fromRGB(205, 106, 255) },
+	{ name = "Rompebombos", cost = 8500, damage = 425, color = Color3.fromRGB(255, 167, 60) },
+}
 local SWORD_COOLDOWN = 0.45
 local SWORD_RANGE = 12 -- extra on top of the boss's size
 
@@ -66,11 +70,12 @@ local FOODS = { "Arroz con pollo", "Sancocho", "Patacones", "Hojaldras", "Carima
 
 local npcFolder: Folder
 local Economy: any
+local Data: any
 local foodCooldown: { [Player]: number } = {}
 local swordCooldown: { [Player]: number } = {}
 
 -- ============================================================ HELPERS
-local function makeAvatar(name: string, colors: { skin: Color3, shirt: Color3, pants: Color3 }): Model?
+local function makeAvatar(name: string, colors: { skin: Color3, shirt: Color3, pants: Color3 }, muscular: boolean?): Model?
 	local desc = Instance.new("HumanoidDescription")
 	desc.HeadColor = colors.skin
 	desc.LeftArmColor = colors.skin
@@ -78,6 +83,10 @@ local function makeAvatar(name: string, colors: { skin: Color3, shirt: Color3, p
 	desc.TorsoColor = colors.shirt
 	desc.LeftLegColor = colors.pants
 	desc.RightLegColor = colors.pants
+	if muscular then
+		desc.WidthScale = 1.25
+		desc.DepthScale = 1.2
+	end
 	local ok, model = pcall(function()
 		return Players:CreateHumanoidModelFromDescription(desc, Enum.HumanoidRigType.R15)
 	end)
@@ -189,6 +198,45 @@ local function block(props)
 	end
 	p.Parent = props.Parent or npcFolder
 	return p
+end
+
+
+local function attach(parent: Instance, anchor: BasePart, name: string, size: Vector3, offset: CFrame, color: Color3, material: Enum.Material, shape: Enum.PartType?)
+	local piece = Instance.new("Part")
+	piece.Name = name
+	piece.Size = size
+	piece.Color = color
+	piece.Material = material
+	piece.Shape = shape or Enum.PartType.Block
+	piece.CanCollide = false
+	piece.CanTouch = false
+	piece.CanQuery = false
+	piece.Massless = true
+	piece.CFrame = anchor.CFrame * offset
+	piece.Parent = parent
+	local weld = Instance.new("WeldConstraint")
+	weld.Part0 = anchor
+	weld.Part1 = piece
+	weld.Parent = piece
+	return piece
+end
+
+local function addMuscles(model: Model)
+	for _, side in { "Left", "Right" } do
+		local arm = model:FindFirstChild(side .. "UpperArm")
+		if arm and arm:IsA("BasePart") then
+			attach(model, arm, "Bíceps", arm.Size * Vector3.new(1.6, 0.88, 1.6),
+				CFrame.new(0, 0, -arm.Size.Z * 0.14), arm.Color, Enum.Material.SmoothPlastic, Enum.PartType.Ball)
+		end
+	end
+	local torso = model:FindFirstChild("UpperTorso")
+	if torso and torso:IsA("BasePart") then
+		for _, side in { -1, 1 } do
+			attach(model, torso, "Pectoral", torso.Size * Vector3.new(0.58, 0.57, 0.72),
+				CFrame.new(side * torso.Size.X * 0.24, torso.Size.Y * 0.19, -torso.Size.Z * 0.30),
+				torso.Color, Enum.Material.SmoothPlastic, Enum.PartType.Ball)
+		end
+	end
 end
 
 local function placeNpc(model: Model, position: Vector3, lookAt: Vector3)
@@ -315,9 +363,15 @@ local function onBossDied()
 	damageBy = {}
 	for player, dmg in hitters do
 		if player.Parent and dmg > 0 then
+			local profile = Data.get(player)
+			local firstWin = profile and not profile.stats.bomboWins
+			if profile then
+				profile.stats.bomboWins = (profile.stats.bomboWins or 0) + 1
+				profile.crystals += if firstWin then 250 else 50
+			end
 			local amount = rewardFor(player)
 			Economy.addGoo(player, amount)
-			Net.fireClient("Notify", player, ("¡Mataste a EL BOMBO! +%s Bombo"):format(Format.number(amount)))
+			Net.fireClient("Notify", player, ("¡EL BOMBO cayó! +%s Bombo y %d cristales"):format(Format.number(amount), if firstWin then 250 else 50))
 		end
 	end
 	Net.fireAll("Announce", ("¡EL BOMBO cayó! Vuelve en %d segundos..."):format(BOSS_RESPAWN))
@@ -332,14 +386,15 @@ end
 
 function spawnBoss()
 	local model = makeAvatar(BOSS_NAME, {
-		skin = Color3.fromRGB(120, 40, 40),
-		shirt = Color3.fromRGB(60, 55, 50), -- dirty tank top
-		pants = Color3.fromRGB(95, 70, 55), -- ripped shorts
-	})
+		skin = Color3.fromRGB(181, 117, 78),
+		shirt = Color3.fromRGB(181, 117, 78), -- chest
+		pants = Color3.fromRGB(43, 38, 54), -- arena shorts
+	}, true)
 	if not model then
 		task.delay(10, spawnBoss)
 		return
 	end
+	addMuscles(model)
 	model:ScaleTo(BOSS_SCALE)
 	local hum = model:FindFirstChildOfClass("Humanoid") :: Humanoid
 	hum.MaxHealth = BOSS_HEALTH
@@ -379,12 +434,24 @@ function spawnBoss()
 	bossHum = hum
 	damageBy = {}
 	hum.Died:Once(onBossDied)
-	Net.fireAll("Announce", "¡EL BOMBO apareció al final de la calle! Agarra tu espada.")
+	Net.fireAll("Announce", "¡EL BOMBO apareció en la arena! Equipa tu arma o visita la armería.")
 
 	-- AI: chase the closest player near home, hit whoever is close
 	task.spawn(function()
 		local lastAttack = 0
+		local enraged = false
 		while boss == model and hum.Health > 0 do
+			if not enraged and hum.Health <= hum.MaxHealth / 2 then
+				enraged = true
+				hum.WalkSpeed = 16
+				hum.DisplayName = "EL BOMBO · ENFURECIDO"
+				local aura = Instance.new("Highlight")
+				aura.FillColor = Color3.fromRGB(255, 67, 37)
+				aura.FillTransparency = 0.7
+				aura.OutlineColor = Color3.fromRGB(255, 183, 54)
+				aura.Parent = model
+				Net.fireAll("Announce", "¡EL BOMBO se enfureció! Sus golpes ahora son más fuertes.")
+			end
 			local target: BasePart? = nil
 			local best = math.huge
 			for _, player in Players:GetPlayers() do
@@ -405,7 +472,7 @@ function spawnBoss()
 					lastAttack = os.clock()
 					local phum = target.Parent and target.Parent:FindFirstChildOfClass("Humanoid")
 					if phum then
-						phum:TakeDamage(BOSS_DAMAGE)
+						phum:TakeDamage(if enraged then 28 else BOSS_DAMAGE)
 						local away = (target.Position - root.Position) * Vector3.new(1, 0, 1)
 						if away.Magnitude > 0 then
 							target.AssemblyLinearVelocity = away.Unit * 70 + Vector3.new(0, 35, 0)
@@ -424,37 +491,34 @@ function spawnBoss()
 end
 
 -- ============================================================ SWORD
-local function makeSword(): Tool
+local function makeSword(weapon): Tool
 	local tool = Instance.new("Tool")
-	tool.Name = "Espada"
-	tool.ToolTip = "Pégale a EL BOMBO"
+	tool.Name = weapon.name
+	tool.ToolTip = ("%d de daño contra EL BOMBO"):format(weapon.damage)
 	tool.CanBeDropped = false
-	tool.GripPos = Vector3.new(0, -1.6, 0)
 	local handle = Instance.new("Part")
 	handle.Name = "Handle"
-	handle.Size = Vector3.new(0.4, 5, 0.25)
-	handle.Color = Color3.fromRGB(200, 205, 215)
-	handle.Material = Enum.Material.Metal
+	handle.Size = Vector3.new(0.32, 1.25, 0.32)
+	handle.Color = Color3.fromRGB(34, 26, 43)
+	handle.Material = Enum.Material.Fabric
 	handle.CanCollide = false
 	handle.Massless = true
 	handle.Parent = tool
-	local guard = Instance.new("Part")
-	guard.Name = "Guarda"
-	guard.Size = Vector3.new(1.6, 0.3, 0.4)
-	guard.Color = Color3.fromRGB(140, 100, 30)
-	guard.Material = Enum.Material.Metal
-	guard.CanCollide = false
-	guard.Massless = true
-	guard.CFrame = handle.CFrame * CFrame.new(0, -1.3, 0)
-	local w = Instance.new("WeldConstraint")
-	w.Part0 = handle
-	w.Part1 = guard
-	w.Parent = guard
-	guard.Parent = tool
+	local metal = Color3.fromRGB(212, 161, 75)
+	local bladeHeight = 2.6 + weapon.damage / 260
+	attach(tool, handle, "Pomo", Vector3.new(0.5, 0.28, 0.5), CFrame.new(0, -0.7, 0), metal, Enum.Material.Metal)
+	attach(tool, handle, "Guarda", Vector3.new(1.65, 0.29, 0.47), CFrame.new(0, 0.7, 0), metal, Enum.Material.Metal)
+	attach(tool, handle, "Hoja", Vector3.new(0.68, bladeHeight, 0.24), CFrame.new(0, 0.85 + bladeHeight / 2, 0), weapon.color, Enum.Material.Metal)
+	attach(tool, handle, "Filo brillante", Vector3.new(0.17, bladeHeight, 0.27), CFrame.new(0, 0.85 + bladeHeight / 2, 0), weapon.color, Enum.Material.Neon)
+	attach(tool, handle, "Punta", Vector3.new(0.48, 0.55, 0.21),
+		CFrame.new(0, bladeHeight + 0.92, 0) * CFrame.Angles(0, 0, math.rad(45)), weapon.color, Enum.Material.Metal)
 	return tool
 end
 
-local function onSwing(player: Player, tool: Tool)
+local function onSwing(player: Player, tool: Tool, weapon)
+	local char = player.Character
+	local fighter = char and char:FindFirstChildOfClass("Humanoid")
+	if tool.Parent ~= char or not fighter or fighter.Health <= 0 then return end
 	local now = os.clock()
 	if now - (swordCooldown[player] or 0) < SWORD_COOLDOWN then return end
 	swordCooldown[player] = now
@@ -467,34 +531,154 @@ local function onSwing(player: Player, tool: Tool)
 
 	local model, hum = boss, bossHum
 	if not model or not hum or hum.Health <= 0 then return end
-	local char = player.Character
 	local hrp = char and char:FindFirstChild("HumanoidRootPart") :: BasePart?
 	local broot = model:FindFirstChild("HumanoidRootPart") :: BasePart?
 	if not hrp or not broot then return end
 	local flat = (broot.Position - hrp.Position) * Vector3.new(1, 0, 1)
-	if flat.Magnitude > SWORD_RANGE + BOSS_SCALE * 1.5 then return end
-	hum:TakeDamage(SWORD_DAMAGE)
-	damageBy[player] = (damageBy[player] or 0) + SWORD_DAMAGE
+	if flat.Magnitude > SWORD_RANGE + BOSS_SCALE * 1.5 or math.abs(broot.Position.Y - hrp.Position.Y) > 16 then return end
+	damageBy[player] = (damageBy[player] or 0) + math.min(hum.Health, weapon.damage)
+	hum:TakeDamage(weapon.damage)
 end
 
 local function giveSword(player: Player)
 	local backpack = player:WaitForChild("Backpack", 10)
-	if not backpack or backpack:FindFirstChild("Espada") then return end
-	local tool = makeSword()
+	if not backpack or player.Parent ~= Players then return end
+	local profile = Data.get(player)
+	local weapon = WEAPONS[profile and profile.stats.bomboWeapon or 1] or WEAPONS[1]
+	for _, container in { backpack, player.Character } do
+		for _, old in container:GetChildren() do
+			if old:IsA("Tool") and old:GetAttribute("BomboWeapon") then old:Destroy() end
+		end
+	end
+	local tool = makeSword(weapon)
+	tool:SetAttribute("BomboWeapon", true)
 	tool.Activated:Connect(function()
-		onSwing(player, tool)
+		onSwing(player, tool, weapon)
 	end)
 	tool.Parent = backpack
+end
+
+local function sign(parent: Instance, text: string, offset: Vector3)
+	local gui = Instance.new("BillboardGui")
+	gui.Size = UDim2.fromOffset(260, 52)
+	gui.StudsOffsetWorldSpace = offset
+	gui.MaxDistance = 70
+	local label = Instance.new("TextLabel")
+	label.Size = UDim2.fromScale(1, 1)
+	label.BackgroundColor3 = Color3.fromRGB(29, 21, 36)
+	label.BackgroundTransparency = 0.16
+	label.TextColor3 = Color3.fromRGB(255, 225, 151)
+	label.Font = Enum.Font.GothamBold
+	label.TextScaled = true
+	label.Text = text
+	label.Parent = gui
+	gui.Parent = parent
+end
+
+local function buildArmory()
+	local shop = Instance.new("Model")
+	shop.Name = "Armería La Siesta"
+	shop.Parent = npcFolder
+	local roof = block({ Parent = shop, Name = "Toldo", Position = Vector3.new(8, 7, -142),
+		Size = Vector3.new(7, 0.4, 14), Color = Color3.fromRGB(122, 62, 196), Material = Enum.Material.Metal })
+	sign(roof, "ARMERÍA LA SIESTA", Vector3.new(0, 1.75, 0))
+	for _, z in { -148, -136 } do
+		block({ Parent = shop, Name = "Soporte", Position = Vector3.new(11, 3.5, z),
+			Size = Vector3.new(0.4, 7, 0.4), Color = Color3.fromRGB(47, 37, 60), Material = Enum.Material.Metal })
+	end
+	for tier = 2, #WEAPONS do
+		local weapon = WEAPONS[tier]
+		local pedestal = block({ Parent = shop, Name = weapon.name, Position = Vector3.new(9, 1.15, -151 + tier * 4.5),
+			Size = Vector3.new(3.3, 2, 3.2), Color = Color3.fromRGB(47, 37, 60), Material = Enum.Material.Slate })
+		local preview = makeSword(weapon)
+		local display = Instance.new("Model")
+		display.Name = weapon.name
+		for _, piece in preview:GetChildren() do
+			piece.Anchored = true
+			piece.CanCollide = false
+			piece.Parent = display
+		end
+		preview:Destroy()
+		display.PrimaryPart = display.Handle
+		display:PivotTo(pedestal.CFrame * CFrame.new(0, 1.85, 0) * CFrame.Angles(0, 0, math.rad(18)))
+		display.Parent = shop
+		sign(pedestal, ("%s\n%d daño · %s Bombo"):format(weapon.name, weapon.damage, Format.number(weapon.cost)), Vector3.new(0, 4.5, 0))
+		local buy = prompt(pedestal, "Comprar / equipar", weapon.name, Enum.KeyCode.E)
+		buy.MaxActivationDistance = 6
+		buy.Triggered:Connect(function(player)
+			local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
+			local profile = Data.get(player)
+			if not profile or not root or (root.Position - pedestal.Position).Magnitude > 8 then return end
+			local owned = profile.stats.bomboWeaponOwned or 1
+			local mask = bit32.lshift(1, tier - 1)
+			if bit32.band(owned, mask) == 0 then
+				if profile.goo < weapon.cost then
+					Net.fireClient("Notify", player, ("Necesitas %s Bombo"):format(Format.number(weapon.cost)))
+					return
+				end
+				profile.goo -= weapon.cost
+				profile.stats.bomboWeaponOwned = bit32.bor(owned, mask)
+			end
+			profile.stats.bomboWeapon = tier
+			giveSword(player)
+			Net.fireClient("Notify", player, ("Equipaste %s · %d de daño"):format(weapon.name, weapon.damage))
+		end)
+	end
+end
+
+local function buildTraining()
+	local route = Instance.new("Model")
+	route.Name = "Ruta de entrenamiento"
+	route.Parent = npcFolder
+	local stations = {
+		{ z = -95, x = -7, title = "Entrenamiento · 1/3", reward = 150 },
+		{ z = -36, x = 7, title = "Entrenamiento · 2/3", reward = 250 },
+		{ z = 31, x = -7, title = "Entrenamiento · 3/3", reward = 400 },
+	}
+	for index, station in stations do
+		local base = block({ Parent = route, Name = station.title, Position = Vector3.new(station.x, 0.55, station.z),
+			Size = Vector3.new(4, 0.35, 4), Color = Color3.fromRGB(30, 39, 48), Material = Enum.Material.Metal })
+		local drum = block({ Parent = route, Name = "Tambor de práctica", Position = base.Position + Vector3.new(0, 1.4, 0),
+			Size = Vector3.new(2.3, 2.6, 2.3), Color = Color3.fromRGB(235, 142, 38), Material = Enum.Material.Wood })
+		block({ Parent = route, Name = "Parche", Position = drum.Position + Vector3.new(0, 1.32, 0),
+			Size = Vector3.new(2.45, 0.15, 2.45), Color = Color3.fromRGB(255, 218, 120), Material = Enum.Material.Neon })
+		sign(drum, station.title, Vector3.new(0, 2.1, 0))
+		local train = prompt(drum, "Entrenar", station.title, Enum.KeyCode.E)
+		train.Triggered:Connect(function(player)
+			local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
+			local profile = Data.get(player)
+			if not profile or not root or (root.Position - drum.Position).Magnitude > 14 then return end
+			local progress = profile.stats.bomboTraining or 0
+			if progress >= index then
+				Net.fireClient("Notify", player, "Ya completaste esta estación.")
+				return
+			end
+			if progress + 1 ~= index then
+				Net.fireClient("Notify", player, ("Busca primero la estación %d."):format(progress + 1))
+				return
+			end
+			profile.stats.bomboTraining = index
+			Economy.addGoo(player, station.reward)
+			if index == #stations then
+				Economy.grantBoost(player, 2, 60)
+			end
+			Net.fireClient("Notify", player, ("+%d Bombo%s"):format(station.reward,
+				if index == #stations then " · Entrenamiento completo: 2x por 60 s" else " · Sigue a la próxima estación"))
+		end)
+	end
 end
 
 -- ============================================================ LIFECYCLE
 function BossService:start()
 	Economy = Registry.get("EconomyService")
+	Data = Registry.get("DataManager")
 	npcFolder = Instance.new("Folder")
 	npcFolder.Name = "NPCs"
 	npcFolder.Parent = Workspace
 	task.spawn(buildZaira)
 	task.spawn(buildDagamara)
+	buildArmory()
+	buildTraining()
 	task.spawn(spawnBoss)
 end
 

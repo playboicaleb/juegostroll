@@ -503,7 +503,7 @@ end
 
 wreck(Vector3.new(-STREET_WIDTH / 2 + 5, 0.4, -60), true)
 wreck(Vector3.new(STREET_WIDTH / 2 - 5, 0.4, 30), false)
-wreck(Vector3.new(-STREET_WIDTH / 2 + 5, 0.4, 110), false)
+wreck(Vector3.new(-STREET_WIDTH / 2 + 3, 0.4, 82), false)
 
 -- ============================================================ WELCOME SIGN
 do
@@ -548,6 +548,44 @@ do
 		Color = Color3.fromRGB(180, 170, 140),
 		Material = Enum.Material.WoodPlanks,
 	})
+end
+
+-- ============================================================ BOSS ARENA
+do
+	local arena = Instance.new("Model")
+	arena.Name = "Arena del Bombo"
+	arena.Parent = map
+	local steel = Color3.fromRGB(38, 32, 47)
+	local neon = Color3.fromRGB(246, 100, 54)
+	part({ Parent = arena, Name = "Ring", Size = Vector3.new(25, 0.25, 48),
+		Position = Vector3.new(0, 0.45, 123), Color = steel, Material = Enum.Material.Concrete })
+	for _, x in { -11.7, 11.7 } do
+		part({ Parent = arena, Name = "Línea de combate", Size = Vector3.new(0.3, 0.08, 46),
+			Position = Vector3.new(x, 0.62, 123), Color = neon, Material = Enum.Material.Neon, CanCollide = false })
+		for _, z in { 100, 145 } do
+			part({ Parent = arena, Name = "Columna", Size = Vector3.new(1.2, 9, 1.2),
+				Position = Vector3.new(x, 4.5, z), Color = steel, Material = Enum.Material.DiamondPlate })
+			local lamp = part({ Parent = arena, Name = "Reflector", Size = Vector3.new(1.5, 0.65, 1.5),
+				Position = Vector3.new(x, 9.2, z), Color = neon, Material = Enum.Material.Neon })
+			local light = Instance.new("PointLight")
+			light.Color = neon
+			light.Range = 18
+			light.Brightness = 1.4
+			light.Parent = lamp
+		end
+	end
+	local board = part({ Parent = arena, Name = "Cartel de la arena", Size = Vector3.new(25, 3.5, 0.6),
+		Position = Vector3.new(0, 11.1, 100), Color = steel, Material = Enum.Material.Metal })
+	local gui = Instance.new("SurfaceGui")
+	gui.Parent = board
+	local label = Instance.new("TextLabel")
+	label.Size = UDim2.fromScale(1, 1)
+	label.BackgroundTransparency = 1
+	label.Text = "ARENA DEL BOMBO"
+	label.TextColor3 = Color3.fromRGB(255, 193, 110)
+	label.Font = Enum.Font.GothamBlack
+	label.TextScaled = true
+	label.Parent = gui
 end
 
 -- ============================================================ SPAWN
