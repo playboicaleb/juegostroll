@@ -173,10 +173,11 @@ local function makeFollower(owned): Model?
 		glow.FillColor = glow.OutlineColor
 		glow.Parent = follower
 	end
-	if owned.trait == "taco" then
+	local traitEmoji = owned.trait and require(Modules.SiestaRules).TraitEmoji[owned.trait]
+	if traitEmoji then
 		local _, size = follower:GetBoundingBox()
 		local tag = Instance.new("BillboardGui")
-		tag.Name = "TraitTaco"
+		tag.Name = "Trait"
 		tag.Size = UDim2.fromScale(1.6, 1.6)
 		tag.StudsOffsetWorldSpace = Vector3.new(0, size.Y / 2 + 1, 0)
 		tag.LightInfluence = 0
@@ -184,7 +185,7 @@ local function makeFollower(owned): Model?
 		local emoji = Instance.new("TextLabel")
 		emoji.Size = UDim2.fromScale(1, 1)
 		emoji.BackgroundTransparency = 1
-		emoji.Text = "🌮"
+		emoji.Text = traitEmoji
 		emoji.TextScaled = true
 		emoji.Parent = tag
 	end

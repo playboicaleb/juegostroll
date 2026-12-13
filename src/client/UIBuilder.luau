@@ -478,9 +478,9 @@ function UIBuilder.hatchReveal(ui, results, playSound)
 	local icons = {paolo_fish="🐟",ronnie="🐾",apple_pig="🐷🍎"}
 	local counts,summary = {},{}
 	local winner = results[1]
-	local tacos = 0
+	local traits = {}
 	for _,owned in results do
-		if owned.trait == "taco" then tacos += 1 end
+		if owned.trait then traits[owned.trait] = (traits[owned.trait] or 0)+1 end
 		counts[owned.id] = (counts[owned.id] or 0)+1
 		local def, best = GameConfig.getPet(owned.id), GameConfig.getPet(winner.id)
 		if def and best and def.mult > best.mult then winner = owned end
@@ -488,7 +488,9 @@ function UIBuilder.hatchReveal(ui, results, playSound)
 	for _,pet in GameConfig.Pets do
 		if counts[pet.id] then table.insert(summary,("%s ×%d"):format(icons[pet.id] or pet.name,counts[pet.id])) end
 	end
-	if tacos > 0 then table.insert(summary,("🌮 Taco ×%d"):format(tacos)) end
+	for trait,count in traits do
+		table.insert(summary,("%s %s ×%d"):format(Rules.TraitEmoji[trait] or "",Rules.TraitName[trait] or trait,count))
+	end
 	for i=-2,17 do
 		local id = if i==15 then winner.id else GameConfig.BoxPets[(i%3)+1].id
 		local pet = GameConfig.getPet(id)
@@ -537,7 +539,7 @@ function UIBuilder.renderPets(ui, pets, equipped, onClick, marked, markText)
 			local card = Instance.new("TextButton")
 			card.Size = UDim2.new(0, 96, 0, 96)
 			card.BackgroundColor3 = Color3.fromRGB(30, 24, 48)
-			card.Text = ("%s%s\nNv. %d · +%.0f%%\n%s"):format(if owned.trait == "taco" then "🌮 " else "", def.name, (owned.stage or 0)+1, Rules.bonus(owned,def.mult)*100,
+			card.Text = ("%s%s\nNv. %d · +%.0f%%\n%s"):format(if owned.trait then (Rules.TraitEmoji[owned.trait] or "").." " else "", def.name, (owned.stage or 0)+1, Rules.bonus(owned,def.mult)*100,
 				if marked[owned.uid] then (markText or "ELEGIDA") elseif equippedSet[owned.uid] then "EQUIPADA" else "")
 			card.Font = Enum.Font.GothamBold
 			card.TextColor3 = Color3.fromRGB(255, 255, 255)
@@ -557,7 +559,7 @@ local function petText(pet)
 	if not pet then return "Sin elegir" end
 	local def = GameConfig.getPet(pet.id)
 	if not def then return "Desconocida" end
-	return ("%s%s · Nv. %d · +%.0f%%"):format(if pet.trait == "taco" then "🌮 " else "", def.name, (pet.stage or 0)+1, Rules.bonus(pet,def.mult)*100)
+	return ("%s%s · Nv. %d · +%.0f%%"):format(if pet.trait then (Rules.TraitEmoji[pet.trait] or "").." " else "", def.name, (pet.stage or 0)+1, Rules.bonus(pet,def.mult)*100)
 end
 
 function UIBuilder.renderTrade(ui, state, s, send)

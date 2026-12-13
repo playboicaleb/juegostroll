@@ -1057,7 +1057,7 @@ local function buildRivals()
 				end)
 			end
 			Workspace:SetAttribute("TauroUntil",Workspace:GetServerTimeNow()+TAURO_SECONDS)
-			Net.fireAll("Announce","¡Llegaron los Chacales de Tauro! Te van a buscar · 1:45")
+			Net.fireAll("Announce","¡Llegaron los Chacales de Tauro! Te van a buscar · 1:45 · 🐂 Las mascotas que saques ahora pueden salir con trait Toro")
 			spawnGroup(wave)
 			return true
 		end
