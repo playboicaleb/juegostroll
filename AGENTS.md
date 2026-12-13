@@ -49,6 +49,14 @@ Juegos "troll" de Roblox para jugar con amigos. El juego actual es **Paolo Simul
 - **EL BOMBO** (el jefe): un gigante (escala 4) con un bombo rojo en el pecho, al final de la calle (`BOSS_HOME` z = 120). Tiene 4000 de vida, persigue a los jugadores en un radio de 90 y pega 20 con empujón. Todos reciben una **Espada** (`Tool`, se usa con clic o R2, 34 de daño). Cada jugador que le pegó gana `25000 + 600 × clic + 300 × ingreso/s` Bombo. Reaparece a los 60 s.
 - Todos los NPCs tienen ropa vieja y remendada. Los diálogos están en las tablas `ZAIRA_LINES` y `DAGAMARA_LINES` de `BossService.luau`.
 
+## Playlist del panel de admin (🎵 Música)
+
+- Tercera pestaña de la "Cabina de La Siesta" (owner y admins aprobados). Se guarda un código de audio de Roblox con un nombre propio (filtrado por TextService) y se ve quién lo puso.
+- `src/server/Services/MusicService.luau`: la lista y la canción actual se guardan en el DataStore `StreetPlaylist_v1` (llave `playlist`). Al guardar, reproducir o parar se avisa a **todos los servidores** con MessagingService (tema `LaSiestaMusica_v1`), y cada servidor también relee cada 30 s.
+- Los clientes reproducen con `AudioEngine.playMusic` (respeta el volumen de música de Ajustes) y empiezan en la misma parte que los demás.
+- Los comandos y eventos de la pestaña ⚡ siguen siendo **solo para el servidor actual**; la música es la única parte global.
+- Roblox solo reproduce audios públicos o que el dueño del juego pueda usar.
+
 ## Pendiente o conocido
 
 - No se ha probado nada dentro de Roblox desde aquí; solo que compila y que se publica.

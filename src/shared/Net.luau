@@ -42,6 +42,7 @@ local REMOTES: { [string]: RemoteDef } = {
 	Rebirth = { direction = "ClientToServer", cooldown = 1 },
 	AdminEvent = { direction = "ClientToServer", args = { t.stringMax(25) }, cooldown = 0.65 },
 	AdminCommand = { direction = "ClientToServer", args = { t.stringMax(210) }, cooldown = 0.65 },
+	MusicAction = { direction = "ClientToServer", args = { t.oneOf({ "list", "add", "remove", "play", "stop" }), t.optional(t.stringMax(30)), t.optional(t.stringMax(60)) }, cooldown = 0.5 },
 	AdminAccess = { direction = "ClientToServer", args = { t.oneOf({ "list", "approve", "revoke" }), function(value) return typeof(value) == "string" and #value <= 24 end }, cooldown = 0.75 },
 	DagamaraBuy = { direction = "ClientToServer", args = { t.stringMax(40), t.integer(1, math.max(10, #GameConfig.StreetRankOrder)) }, cooldown = 0.25 },
 	EquipPet = { direction = "ClientToServer", args = { t.stringMax(64) }, cooldown = 0.1 },
@@ -55,6 +56,8 @@ local REMOTES: { [string]: RemoteDef } = {
 	-- ---- server -> client
 	AdminAccessList = { direction = "ServerToClient" },
 	AdminFeedback = { direction = "ServerToClient" },
+	MusicList = { direction = "ServerToClient" },
+	MusicNow = { direction = "ServerToClient" },
 	InitialData = { direction = "ServerToClient" },
 	DagamaraCatalog = { direction = "ServerToClient" },
 	StateSync = { direction = "ServerToClient" },
