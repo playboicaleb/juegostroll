@@ -40,6 +40,13 @@ local function inputBox(parent, placeholder, width, position)
 	return box
 end
 
+local function syncAdminOverlay()
+	if not gui then return end
+	local blocked = player:GetAttribute("StreetMenuOpen") or player:GetAttribute("InGym")
+	gui.Enabled = not blocked
+	if blocked and closePanel then closePanel() end
+end
+
 local function mount(role)
 	gui = Instance.new("ScreenGui")
 	gui.Name = "Cabina de La Siesta"
@@ -348,11 +355,11 @@ local function mount(role)
 			GuiService.SelectedObject = if value then eventsTab else nil
 		end
 	end
-	closePanel = function() setVisible(false) end
+	closePanel = function() if frame.Visible then setVisible(false) end end
 	toggle.Activated:Connect(function() setVisible(not frame.Visible) end)
 	close.Activated:Connect(closePanel)
 	ContextActionService:BindActionAtPriority("ToggleStreetAdmin", function(_, inputState)
-		if UserInputService:GetFocusedTextBox() then return Enum.ContextActionResult.Pass end
+		if not gui.Enabled or UserInputService:GetFocusedTextBox() then return Enum.ContextActionResult.Pass end
 		if inputState == Enum.UserInputState.Begin then setVisible(not frame.Visible) end
 		return Enum.ContextActionResult.Sink
 	end, false, Enum.ContextActionPriority.High.Value, Enum.KeyCode.F8, Enum.KeyCode.DPadUp)
@@ -368,14 +375,16 @@ local function updateRole()
 		gui, feedback, accessList, renderAccess, closePanel, renderMusic = nil, nil, nil, nil, nil, nil
 		ContextActionService:UnbindAction("ToggleStreetAdmin")
 	end
-	if role == "owner" or role == "admin" then mount(role) end
+	if role == "owner" or role == "admin" then
+		mount(role)
+		syncAdminOverlay()
+	end
 end
 
 player:GetAttributeChangedSignal("StreetAdminRole"):Connect(updateRole)
 updateRole()
-player:GetAttributeChangedSignal("InGym"):Connect(function()
-	if player:GetAttribute("InGym") and closePanel then closePanel() end
-end)
+player:GetAttributeChangedSignal("InGym"):Connect(syncAdminOverlay)
+player:GetAttributeChangedSignal("StreetMenuOpen"):Connect(syncAdminOverlay)
 Net.onClient("GymState",function(kind)
 	if kind=="invite" and closePanel then closePanel() end
 end)
