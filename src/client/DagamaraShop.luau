@@ -158,7 +158,7 @@ function DagamaraShop.new(gui, net, format, player, state)
 	end
 
 	local function render(name, isOpening)
-		local tagline, offers = Catalog.get(name, player, state.goo, state.rebirths)
+		local tagline, offers = Catalog.get(name, player, state.goo, state.rebirths, #state.pets)
 		if offers then show(name, tagline, offers, state.goo, isOpening) end
 	end
 	local function open(name)

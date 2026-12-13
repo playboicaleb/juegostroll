@@ -256,6 +256,7 @@ function UIBuilder.build(player: Player)
 	ui.petScroll = petScroll
 
 	local petHint = label(petsPanel, "Hasta 3 equipadas · Compra cajas con Dagamara", UDim2.new(1, -20, 0, 36), UDim2.new(0, 10, 1, -48))
+	ui.petHint = petHint
 	petHint.TextColor3 = PALETTE.dim
 
 	-- ---------------------------------------------------- shop panel
@@ -408,10 +409,70 @@ function UIBuilder.pulse(guiObject: GuiObject)
 	end)
 end
 
-function UIBuilder.hatchReveal(ui, petDef)
-	local r = GameConfig.Rarities[petDef.rarity]
-	UIBuilder.bigBanner(ui, ("%s  [%s]"):format(petDef.name, petDef.rarity))
-	ui.bannerLabel.TextColor3 = r.colour
+-- The reel is cosmetic. Its centre card always comes from HatchResult.
+function UIBuilder.hatchReveal(ui, results, playSound)
+	if #results == 0 then return end
+	if ui.reel then ui.reel:Destroy() end
+	local frame = Instance.new("Frame")
+	frame.Name = "Ruleta de mascotas"
+	frame.AnchorPoint = Vector2.new(.5,.5)
+	frame.Position = UDim2.fromScale(.5,.46)
+	frame.Size = UDim2.new(.92,0,0,186)
+	frame.BackgroundColor3 = PALETTE.panel
+	frame.ZIndex = 25
+	frame.Parent = ui.gui
+	ui.reel = frame
+	corner(frame,16)
+	local cap = Instance.new("UISizeConstraint")
+	cap.MaxSize,cap.Parent = Vector2.new(480,186),frame
+	local title = label(frame,"CAJA DE MASCOTAS",UDim2.new(1,-16,0,26),UDim2.fromOffset(8,9))
+	local window = Instance.new("Frame")
+	window.Size = UDim2.new(1,-24,0,94)
+	window.Position = UDim2.fromOffset(12,44)
+	window.BackgroundTransparency,window.ClipsDescendants,window.Parent = 1,true,frame
+	local strip = Instance.new("Frame")
+	strip.BackgroundTransparency,strip.Size,strip.Parent = 1,UDim2.fromScale(1,1),window
+	local cursor = Instance.new("Frame")
+	cursor.Size,cursor.Position = UDim2.fromScale(.31,1),UDim2.fromScale(.345,0)
+	cursor.BackgroundTransparency,cursor.ZIndex,cursor.Parent = 1,3,window
+	corner(cursor,10)
+	stroke(cursor,Color3.fromRGB(255,215,78),3)
+	local footer = label(frame,"▼",UDim2.new(1,-18,0,29),UDim2.fromOffset(9,146))
+	footer.TextColor3 = Color3.fromRGB(255,215,78)
+	local icons = {paolo_fish="🐟",ronnie="🐾",apple_pig="🐷🍎"}
+	local counts,summary = {},{}
+	local winner = results[1]
+	for _,owned in results do
+		counts[owned.id] = (counts[owned.id] or 0)+1
+		local def, best = GameConfig.getPet(owned.id), GameConfig.getPet(winner.id)
+		if def and best and def.mult > best.mult then winner = owned end
+	end
+	for _,pet in GameConfig.Pets do
+		if counts[pet.id] then table.insert(summary,("%s ×%d"):format(icons[pet.id] or pet.name,counts[pet.id])) end
+	end
+	for i=-2,17 do
+		local id = if i==15 then winner.id else GameConfig.BoxPets[(i%3)+1].id
+		local pet = GameConfig.getPet(id)
+		if not pet then continue end
+		local card = Instance.new("Frame")
+		card.Position,card.Size = UDim2.fromScale(.35+i/3,.04),UDim2.fromScale(.30,.92)
+		card.BackgroundColor3 = GameConfig.Rarities[pet.rarity].colour:Lerp(PALETTE.panel,.55)
+		card.Parent = strip
+		corner(card,10)
+		label(card,icons[id] or "⭐",UDim2.fromScale(.9,.54),UDim2.fromScale(.05,.04))
+		label(card,pet.name,UDim2.fromScale(.92,.29),UDim2.fromScale(.04,.64))
+	end
+	local spin = TweenService:Create(strip,TweenInfo.new(2.1,Enum.EasingStyle.Quart,Enum.EasingDirection.Out),
+		{Position=UDim2.fromScale(-5,0)})
+	spin.Completed:Once(function()
+		if not frame.Parent then return end
+		title.Text = if #results>1 then "¡Tus 10 mascotas!" else "¡Nueva mascota!"
+		footer.Text = table.concat(summary,"    ")
+		local def = GameConfig.getPet(winner.id)
+		if def then playSound(def.rarity) end
+		task.delay(2.6,function() frame:Destroy() end)
+	end)
+	spin:Play()
 end
 
 function UIBuilder.offlinePopup(ui, amount: number, seconds: number)
@@ -420,6 +481,7 @@ function UIBuilder.offlinePopup(ui, amount: number, seconds: number)
 end
 
 function UIBuilder.renderPets(ui, pets, equipped, onClick)
+	ui.petHint.Text = ("%d/%d mascotas · Hasta 3 equipadas"):format(#pets,GameConfig.MaxPets)
 	for _, c in ui.petScroll:GetChildren() do
 		if c:IsA("GuiObject") then c:Destroy() end
 	end

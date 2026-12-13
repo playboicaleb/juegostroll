@@ -136,6 +136,9 @@ local function treasureDrop()
 end
 
 local events = {
+	gym = { cooldown = 10, run = function(player)
+		return Registry.get("GymService").practice(player)
+	end },
 	boost = { cooldown = 210, run = function(player) economy.grantServerBoost(player, 2, 180) end },
 	chest = { cooldown = 90, run = treasureDrop },
 	boss = { cooldown = 120, run = function(player)

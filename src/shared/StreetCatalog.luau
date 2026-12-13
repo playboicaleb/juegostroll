@@ -10,7 +10,7 @@ Catalog.Weapons = {
 	{ name = "Rompebombos", mesh = 497301002, texture = 497301004, originalHeight = 5.615202, length = 5.5, cost = 2500000, damage = 425, focus = 15, capacity = 450 },
 }
 
-function Catalog.get(title, player, balance, rebirths)
+function Catalog.get(title, player, balance, rebirths, petCount)
 	local rows = {}
 	if title == "Armería" then
 		local current = player:GetAttribute("ShopEquipped") or 1
@@ -36,9 +36,10 @@ function Catalog.get(title, player, balance, rebirths)
 	elseif title == "Cajas de mascotas" then
 		for _, count in { 1, 10 } do
 			local cost = count * GameConfig.EggCost
+			local full = (petCount or 0) + count > GameConfig.MaxPets
 			table.insert(rows, { id = count, title = if count == 1 then "Una caja" else "Diez cajas",
 				detail = ("%d renacimientos"):format(GameConfig.BoxRebirths),
-				action = Format.number(cost) .. " Bombo", enabled = rebirths >= GameConfig.BoxRebirths and balance >= cost })
+				action = if full then "Sin espacio" else Format.number(cost) .. " Bombo", enabled = not full and rebirths >= GameConfig.BoxRebirths and balance >= cost })
 		end
 		return "Peces 88% · Ronnie 11% · 🐷🍎 1%", rows
 	elseif title == "Tienda de rangos" then

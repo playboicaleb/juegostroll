@@ -206,7 +206,11 @@ end
 -- ============================================================ tap handling
 -- Every tap is instant on screen; we send the COUNT every 0.2s. One remote call
 -- per fifth of a second instead of one per tap = ~10x less network churn.
+player:GetAttributeChangedSignal("InGym"):Connect(function()
+	ui.gui.Enabled = not player:GetAttribute("InGym")
+end)
 local function onTap()
+	if player:GetAttribute("InGym") then return end
 	pendingClicks += 1
 	displayedGoo += state.clickPower
 	refreshTopBar()
@@ -359,12 +363,8 @@ Net.onClient("HatchResult", function(results)
 		table.insert(state.pets, owned)
 	end
 	refreshPets()
-	local last = results[#results]
-	local def = GameConfig.getPet(last.id)
-	if def then
-		UIBuilder.hatchReveal(ui, def)
-		AudioEngine.playHatch(def.rarity)
-	end
+	refreshDagamaraShop()
+	UIBuilder.hatchReveal(ui, results, AudioEngine.playHatch)
 end)
 
 Net.onClient("EquipUpdate", function(equipped)

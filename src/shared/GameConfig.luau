@@ -73,6 +73,7 @@ GameConfig.AldoDistricts = {
 GameConfig.EggCost = 75000 -- earned Bombo
 GameConfig.BoxRebirths = 3
 GameConfig.EggCooldown = 3 -- seconds
+GameConfig.MaxPets = 20
 GameConfig.BasePetSlots = 3
 GameConfig.GamepassPetSlots = 5 -- extra
 

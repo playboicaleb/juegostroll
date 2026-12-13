@@ -1,0 +1,233 @@
+local Players = game:GetService("Players")
+local modules = game:GetService("ReplicatedStorage"):WaitForChild("Modules")
+local Net = require(modules.Net)
+local Registry = require(modules.ServiceRegistry)
+local Gym = require(script.Gym)
+local Rules = require(script.Rules)
+local Service = {}
+local clock = function() return workspace:GetServerTimeNow() end
+local active, signup, nextAt
+local center = Gym.origin
+local economy, data
+local function send(player, ...)
+	if player and player.Parent == Players then Net.fireClient("GymState",player,...) end
+end
+
+local function bot()
+	local model = Instance.new("Model")
+	model.Name = "Entrenador"
+	local function block(name,pos,size,color)
+		local p = Instance.new("Part")
+		p.Name,p.Size,p.Position,p.Color = name,size,pos,color
+		p.Anchored,p.CanCollide,p.Parent = true,false,model
+		return p
+	end
+	local skin = Color3.fromRGB(202,142,98)
+	local shirt = Color3.fromRGB(255,175,41)
+	local v = Vector3.new
+	model.PrimaryPart = block("Torso",v(0,0,0),v(2,2,1),shirt)
+	block("Head",v(0,1.5,0),v(1.4,1.2,1.2),skin)
+	block("Banda",v(0,1.9,0),v(1.5,.3,1.3),shirt)
+	for _,s in {-1,1} do
+		block("Ojo",v(s*.32,1.5,-.61),v(.14,.19,.06),Color3.new())
+		block("Brazo",v(s*1.4,0,-.35),v(.8,1.7,.9),skin)
+		block("Pierna",v(s*.52,-2,0),v(.95,2,1),Color3.fromRGB(25,45,99))
+	end
+	model.Parent = workspace
+	return model
+end
+
+local function display(f)
+	f.label.Text = ("%s  ·  %d / 100"):format(f.name,f.hp)
+	f.label.TextColor3 = if f.hp > 25 then Color3.fromRGB(255,232,122) else Color3.fromRGB(255,112,98)
+end
+
+local function place(f,position)
+	local char = f.char
+	f.home = char:GetPivot()
+	f.root = char:FindFirstChild("HumanoidRootPart") or char.PrimaryPart
+	char:PivotTo(CFrame.lookAt(position,Vector3.new(center.X,position.Y,center.Z)))
+	f.root.AssemblyLinearVelocity = Vector3.zero
+	local tag = Instance.new("BillboardGui")
+	tag.Size,tag.StudsOffset,tag.AlwaysOnTop = UDim2.fromOffset(165,28),Vector3.new(0,4,0),true
+	tag.Parent = f.root
+	local label = Instance.new("TextLabel")
+	label.Size,label.BackgroundTransparency,label.BackgroundColor3 = UDim2.fromScale(1,1),.18,Color3.fromRGB(20,27,51)
+	label.Font,label.TextSize,label.Parent = Enum.Font.GothamBold,14,tag
+	f.tag,f.label = tag,label
+	display(f)
+	send(f.player,"fight",active.deadline,active.practice)
+end
+
+local function leave(f)
+	if f.returned then return end
+	f.returned = true
+	if f.tag then f.tag:Destroy() end
+	if not f.player then f.char:Destroy(); return end
+	if f.player.Character == f.char and f.root and f.root.Parent and f.home then
+		f.char:PivotTo(f.home)
+		f.root.AssemblyLinearVelocity = Vector3.zero
+	end
+	send(f.player,"exit")
+end
+
+local function eliminate(f)
+	if f.out ~= math.huge then return end
+	active.out += 1
+	f.out = active.out
+	leave(f)
+end
+
+local function strike(f)
+	local now = clock()
+	if not active or f.returned or now < f.ready or now >= active.deadline or not f.root.Parent then return end
+	f.ready = now + (if f.player then .55 else 1.7)
+	local target, range = nil, 9
+	for _,other in active.roster do
+		if other ~= f and not other.returned and other.root.Parent then
+			local distance = (other.root.Position-f.root.Position).Magnitude
+			if distance < range then target,range = other,distance end
+		end
+	end
+	if not target then send(f.player,"miss"); return end
+	target.hp = math.max(0,target.hp - (if f.player then 25 else 10))
+	display(target)
+	send(f.player,"hit",target.name,target.hp)
+	send(target.player,"hurt",target.hp)
+	local flash = Instance.new("Highlight")
+	flash.FillColor,flash.OutlineTransparency,flash.Parent = Color3.fromRGB(255,70,43),1,target.char
+	game:GetService("Debris"):AddItem(flash,.18)
+	if target.hp == 0 then
+		f.kills += 1
+		eliminate(target)
+	end
+end
+
+local function finish(round)
+	table.sort(round.roster,Rules.before)
+	local rows = {}
+	for rank,f in round.roster do
+		leave(f)
+		local prize = 0
+		if f.player and f.player.Parent == Players and data.get(f.player) and not round.practice then
+			prize = Rules.reward(#round.roster,rank,economy.getMultiplier(f.player),false)
+			if prize > 0 then economy.addGoo(f.player,prize) end
+		end
+		table.insert(rows,{name=f.name,kills=f.kills,prize=prize})
+	end
+	for _,f in round.roster do send(f.player,"results",rows,round.practice) end
+end
+
+local function battle(round)
+	local count = #round.roster
+	for i,f in round.roster do
+		local angle = i*math.pi*2/count
+		local radius = if round.practice then 6 else 21
+		place(f,center+Vector3.new(math.cos(angle)*radius,3.1,math.sin(angle)*radius))
+	end
+	while clock() < round.deadline and count-round.out > 1 do
+		task.wait(.1)
+		for _,f in round.roster do
+			if f.returned then continue end
+			if f.player then
+				local h = f.char:FindFirstChildOfClass("Humanoid")
+				if f.player.Character ~= f.char or not h or h.Health <= 0 or not f.root.Parent
+					or (f.root.Position-center).Magnitude > 72 then eliminate(f) end
+			else
+				local opponent = round.roster[1]
+				if opponent.returned then break end
+				local pos, goal = f.root.Position,opponent.root.Position
+				local flat = Vector3.new(goal.X,pos.Y,goal.Z)
+				if (pos-flat).Magnitude > 5 then
+					f.char:PivotTo(CFrame.lookAt(pos,flat)*CFrame.new(0,0,-.8))
+				end
+				strike(f)
+			end
+		end
+	end
+	finish(round)
+end
+
+local function begin(entries,practice)
+	local now = clock()
+	local round = {practice=practice, roster={}, out=0, deadline=if practice then math.min(now+Rules.duration,nextAt) else now+Rules.duration}
+	local function add(player,char,name)
+		table.insert(round.roster,{player=player,char=char,name=name,hp=100,kills=0,
+			seed=math.random(),ready=now+2,out=math.huge})
+	end
+	for p in entries do
+		local char = p.Character
+		local h = char and char:FindFirstChildOfClass("Humanoid")
+		if p.Parent==Players and h and h.Health>0 and char:FindFirstChild("HumanoidRootPart") and data.get(p) then
+			h.Sit = false
+			h:UnequipTools()
+			add(p,char,p.DisplayName)
+		end
+	end
+	if practice and #round.roster==1 then add(nil,bot(),"Entrenador") end
+	if #round.roster < 2 then
+		for p in entries do send(p,"cancel") end
+		return false
+	end
+	active = round
+	task.spawn(function()
+		local ok,err = pcall(battle,round)
+		if not ok then
+			warn("Gimnasio",err)
+			for _,f in round.roster do pcall(leave,f) end
+		end
+		active = nil
+	end)
+	return true
+end
+
+function Service.practice(p)
+	if active or signup or not nextAt or nextAt-clock()<15 then
+		Net.fireClient("Notify",p,"Ya hay una convocatoria o pelea en curso.")
+		return false
+	end
+	return begin({[p]=true},true)
+end
+
+function Service:onPlayerAdded(p)
+	if signup then send(p,"invite",signup.deadline) end
+end
+function Service:onPlayerRemoving(p)
+	if signup then signup.entries[p]=nil end
+	if active then
+		for _,f in active.roster do
+			if f.player==p then eliminate(f); f.player=nil end
+		end
+	end
+end
+
+function Service:start()
+	economy,data = Registry.get("EconomyService"),Registry.get("DataManager")
+	Gym.build()
+	nextAt = clock()+Rules.period
+	Net.onServer("GymJoin",function(p,answer)
+		if signup and clock()<signup.deadline then
+			signup.entries[p] = if answer=="yes" then true else nil
+			send(p,"joined",answer=="yes")
+		end
+	end)
+	Net.onServer("GymStrike",function(p)
+		if not active then return end
+		for _,f in active.roster do if f.player==p then strike(f); return end end
+	end)
+	task.spawn(function()
+		while true do
+			task.wait(math.max(0,nextAt-clock()))
+			nextAt += Rules.period
+			signup = {entries={},deadline=clock()+Rules.signup}
+			Net.fireAll("GymState","invite",signup.deadline)
+			task.wait(Rules.signup)
+			local entries = signup.entries
+			signup = nil
+			Net.fireAll("GymState","close")
+			while active do task.wait(.2) end
+			begin(entries,false)
+		end
+	end)
+end
+return Service
