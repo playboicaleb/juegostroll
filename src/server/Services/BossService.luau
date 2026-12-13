@@ -652,6 +652,7 @@ local function onSwing(player: Player, tool: Tool, weapon)
 	if rival then
 		rival.lastHitter = player
 		rival.hum:TakeDamage(hitDamage)
+		if rival.hum.Health <= 0 then rival.defeat() end
 		return
 	end
 
@@ -881,17 +882,22 @@ local function buildRivals()
 		if root:CanSetNetworkOwnership() then root:SetNetworkOwner(nil) end
 		animateWalk(hum)
 		local rival = { root = root, hum = hum }
-		rivals[model] = rival
-		hum.Died:Once(function()
+		local defeated = false
+		function rival.defeat()
+			if defeated then return end
+			defeated = true
 			rivals[model] = nil
-			local winner = rival.lastHitter
-			if winner and winner.Parent == Players then
-				Economy.addGoo(winner, rank.reward)
-				Net.fireClient("Notify", winner, ("Venciste a %s · +%d Bombo"):format(rank.name, rank.reward))
-			end
 			task.delay(2, function() model:Destroy() end)
 			task.delay(8, spawnRival, rank, district, template, position)
-		end)
+			local winner = rival.lastHitter
+			local profile = winner and winner.Parent == Players and Data.get(winner)
+			if profile then
+				Economy.addGoo(winner, rank.reward)
+				Net.fireClient("AldoReward", winner, rank.name, rank.reward, profile.goo)
+			end
+		end
+		rivals[model] = rival
+		hum.Died:Once(rival.defeat)
 		task.spawn(function()
 			local nextHit = 0
 			while hum.Health > 0 and model.Parent do

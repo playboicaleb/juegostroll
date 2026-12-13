@@ -67,6 +67,7 @@ local REMOTES: { [string]: RemoteDef } = {
 	PurchaseSuccess = { direction = "ServerToClient" },
 	LeaderboardUpdate = { direction = "ServerToClient" },
 	Announce = { direction = "ServerToClient" },
+	AldoReward = { direction = "ServerToClient" },
 	Notify = { direction = "ServerToClient" },
 	CodeResult = { direction = "ServerToClient" },
 	AchievementUnlocked = { direction = "ServerToClient" },

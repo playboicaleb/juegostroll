@@ -377,6 +377,16 @@ Net.onClient("Announce", function(msg)
 	UIBuilder.announce(ui, msg)
 end)
 
+Net.onClient("AldoReward", function(name, amount, balance)
+	state.goo = balance
+	displayedGoo = balance
+	refreshTopBar()
+	refreshUpgrades()
+	refreshDagamaraShop()
+	UIBuilder.popText(ui, "+" .. Format.number(amount))
+	UIBuilder.toast(ui, ("%s vencido · +%s Bombo"):format(name, Format.number(amount)))
+end)
+
 Net.onClient("Notify", function(msg)
 	UIBuilder.toast(ui, msg)
 end)
