@@ -61,7 +61,14 @@ function DailyRewardService.claim(player: Player)
 	local reward = GameConfig.DailyRewards[data.dailyStreak]
 	data.crystals += reward.crystals
 	if reward.boost then Economy.grantBoost(player, reward.boost.mult, reward.boost.seconds) end
-	if reward.guaranteedRarity then Pets.grantRandomOfRarity(player, reward.guaranteedRarity) end
+	if reward.guaranteedRarity then
+		if Pets.hasSpace(player, 1) then
+			Pets.grantRandomOfRarity(player, reward.guaranteedRarity)
+		else
+			reward = table.clone(reward)
+			reward.guaranteedRarity = nil
+		end
+	end
 
 	Net.fireClient("DailyClaimed", player, data.dailyStreak, reward)
 

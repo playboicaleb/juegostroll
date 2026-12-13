@@ -93,7 +93,8 @@ local function mount(role)
 	events.BackgroundTransparency = 1
 	events.BorderSizePixel = 0
 	events.ScrollBarThickness = 3
-	events.CanvasSize = UDim2.fromOffset(0, 200)
+	events.CanvasSize = UDim2.fromOffset(0, 300)
+	events.Active = true
 	events.ScrollingDirection = Enum.ScrollingDirection.Y
 	events.Parent = frame
 
@@ -109,6 +110,8 @@ local function mount(role)
 	execute.Activated:Connect(submit)
 	command.FocusLost:Connect(function(enterPressed) if enterPressed then submit() end end)
 	for index, event in {
+		{ id = "tournament", title = "Iniciar Gym de St Mary", syntax = ";gym" },
+		{ id = "gym", title = "Probar con NPC", syntax = ";npc" },
 		{ id = "boost", title = "⚡ Doble Bombo", syntax = ";doble" },
 		{ id = "chest", title = "📦 Caja sorpresa", syntax = ";caja" },
 		{ id = "boss", title = "🥁 Llamar a El Bombo", syntax = ";bombo" },
@@ -370,6 +373,12 @@ end
 
 player:GetAttributeChangedSignal("StreetAdminRole"):Connect(updateRole)
 updateRole()
+player:GetAttributeChangedSignal("InGym"):Connect(function()
+	if player:GetAttribute("InGym") and closePanel then closePanel() end
+end)
+Net.onClient("GymState",function(kind)
+	if kind=="invite" and closePanel then closePanel() end
+end)
 Net.onClient("AdminFeedback", function(message)
 	if feedback then feedback.Text = message end
 end)

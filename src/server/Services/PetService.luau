@@ -102,6 +102,16 @@ local function rollPetId(): string
 	return GameConfig.BoxPets[1].id
 end
 
+function PetService.hasSpace(player: Player, count: number): boolean
+	local data = DataManager.get(player)
+	if not data then return false end
+	if #data.pets + count > GameConfig.MaxPets then
+		Net.fireClient("Notify",player,("Máximo %d mascotas. Faltan espacios."):format(GameConfig.MaxPets))
+		return false
+	end
+	return true
+end
+
 function PetService.hatch(player: Player, count: any)
 	local data = DataManager.get(player)
 	if not data then return end
@@ -110,7 +120,8 @@ function PetService.hatch(player: Player, count: any)
 	if (cooldowns[player] or 0) > now then return end
 
 	local amount = if count == 10 then 10 else 1
-	if data.rebirths < GameConfig.BoxRebirths or data.goo < GameConfig.EggCost then
+	if not PetService.hasSpace(player, amount) then return end
+	if data.rebirths < GameConfig.BoxRebirths or data.goo < amount * GameConfig.EggCost then
 		Net.fireClient("Notify", player, "Cada caja requiere 3 renacimientos y cuesta 75.000 Bombo.")
 		cooldowns[player] = now + 1
 		return
@@ -152,7 +163,7 @@ end
 
 function PetService.grantPet(player: Player, petId: string)
 	local data = DataManager.get(player)
-	if not data or not GameConfig.getPet(petId) then return end
+	if not data or not GameConfig.getPet(petId) or not PetService.hasSpace(player, 1) then return end
 	local owned = { id = petId, uid = HttpService:GenerateGUID(false) }
 	table.insert(data.pets, owned)
 	Net.fireClient("HatchResult", player, { owned })

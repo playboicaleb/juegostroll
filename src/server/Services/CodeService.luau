@@ -72,6 +72,10 @@ function CodeService.redeem(player: Player, rawCode: any)
 		return
 	end
 
+	if def.rarity and not Pets.hasSpace(player, 1) then
+		Net.fireClient("CodeResult", player, false, "Inventario de mascotas lleno.")
+		return
+	end
 	data.redeemedCodes[code] = true
 
 	local parts = {}
