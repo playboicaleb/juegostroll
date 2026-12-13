@@ -53,7 +53,18 @@ local function mount(role)
 	local frame = Instance.new("Frame")
 	frame.AnchorPoint = Vector2.new(1, 0.5)
 	frame.Position = UDim2.new(1, -14, 0.52, 0)
-	frame.Size = UDim2.new(0.89, 0, 0.77, 0)
+	local function fitPanel()
+		-- Keep the right thumb area free for farming in landscape.
+		if UserInputService.TouchEnabled then
+			toggle.Position = if gui.AbsoluteSize.X < 440
+				then UDim2.new(1, -130, 0, 114)
+				else UDim2.new(1, -270, 0, 62)
+		end
+		local short = gui.AbsoluteSize.Y < 400
+		frame.Size = UDim2.new(0.89, 0, if short then 0.93 else 0.77, 0)
+	end
+	fitPanel()
+	gui:GetPropertyChangedSignal("AbsoluteSize"):Connect(fitPanel)
 	frame.BackgroundColor3 = Color3.fromRGB(35, 34, 51)
 	frame.Visible = false
 	frame.Parent = gui
@@ -117,51 +128,113 @@ local function mount(role)
 	local access
 
 	-- ---------------------------------------------------- 🎵 Música (playlist for all servers)
-	local music = Instance.new("Frame")
+	local music = Instance.new("ScrollingFrame")
+	music.ScrollingDirection = Enum.ScrollingDirection.Y
+	music.Active = true
+	music.ScrollingEnabled = true
+	music.ClipsDescendants = true
+	music.ScrollBarThickness = 8
+	music.VerticalScrollBarInset = Enum.ScrollBarInset.ScrollBar
+	music.BorderSizePixel = 0
 	music.Size = events.Size
 	music.Position = events.Position
 	music.BackgroundTransparency = 1
 	music.Visible = false
 	music.Parent = frame
-	local songId = inputBox(music, "Código", 0.28, UDim2.fromOffset(0, 0))
-	local songName = inputBox(music, "Nombre (ej. la de Paolo)", 0.44, UDim2.new(0.30, 0, 0, 0))
-	local save = UI.button({ parent = music, text = "Guardar", position = UDim2.new(0.76, 0, 0, 0),
-		size = UDim2.new(0.24, 0, 0, 44), colour = Color3.fromRGB(62, 120, 103) })
+
+	-- Keep touch navigation outside the moving canvas, even on short screens.
+	local up = UI.button({ parent = frame, text = "▲", size = UDim2.fromOffset(44, 44),
+		position = UDim2.new(1, -108, 1, -48) })
+	local down = UI.button({ parent = frame, text = "▼", size = UDim2.fromOffset(44, 44),
+		position = UDim2.new(1, -58, 1, -48) })
+	local function updateArrows()
+		local needed = music.Visible and music.AbsoluteCanvasSize.Y > music.AbsoluteWindowSize.Y
+		up.Visible = needed
+		down.Visible = needed
+		feedback.Size = UDim2.new(1, if needed then -130 else -28, 0, 44)
+	end
+	for _, property in { "Visible", "AbsoluteCanvasSize", "AbsoluteWindowSize" } do
+		music:GetPropertyChangedSignal(property):Connect(updateArrows)
+	end
+	updateArrows()
+	local function stepMusic(direction)
+		local limit = math.max(0, music.AbsoluteCanvasSize.Y - music.AbsoluteWindowSize.Y)
+		local y = math.clamp(music.CanvasPosition.Y + direction * 49, 0, limit)
+		music.CanvasPosition = Vector2.new(0, y)
+	end
+	up.Activated:Connect(function() stepMusic(-1) end)
+	down.Activated:Connect(function() stepMusic(1) end)
+
+	local add = UI.button({ parent = music, text = "+ Añadir", size = UDim2.new(0.27, 0, 0, 44),
+		position = UDim2.fromOffset(0, 0), colour = Color3.fromRGB(62, 120, 103) })
+	local stop = UI.button({ parent = music, text = "⏹ Parar", position = UDim2.new(0.29, 0, 0, 0),
+		size = UDim2.new(0.23, 0, 0, 44), colour = Color3.fromRGB(120, 66, 85) })
+	stop.Activated:Connect(function() Net.fireServer("MusicAction", "stop") end)
+	local nowLabel = UI.label({ parent = music, text = "Nada sonando", size = UDim2.new(0.46, -6, 0, 44),
+		position = UDim2.new(0.54, 0, 0, 0), align = Enum.TextXAlignment.Left, scaled = false, textSize = 14 })
+	nowLabel.RichText = false
+	nowLabel.TextWrapped = true
+	nowLabel.TextTruncate = Enum.TextTruncate.AtEnd
+
+	local songs = Instance.new("Frame")
+	songs.Position = UDim2.fromOffset(0, 50)
+	songs.BackgroundTransparency = 1
+	songs.Parent = music
+	local form = Instance.new("Frame")
+	form.Size = UDim2.new(1, -6, 0, 94)
+	form.Position = UDim2.fromOffset(0, 50)
+	form.BackgroundTransparency = 1
+	form.Parent = music
+	local songId = inputBox(form, "ID o enlace de audio de Roblox", 1, UDim2.fromOffset(0, 0))
+	local songName = inputBox(form, "Nombre opcional", 0.64, UDim2.fromOffset(0, 50))
+	local save = UI.button({ parent = form, text = "Guardar", position = UDim2.new(0.66, 0, 0, 50),
+		size = UDim2.new(0.34, 0, 0, 44), colour = Color3.fromRGB(62, 120, 103) })
+
+	local function resizeMusic()
+		local height = math.max(1, #musicSongs) * 49
+		songs.Size = UDim2.new(1, 0, 0, height)
+		music.CanvasSize = UDim2.fromOffset(0, 50 + (if form.Visible then 100 else height))
+	end
+	local function showForm(editing)
+		form.Visible = editing
+		songs.Visible = not editing
+		add.Text = if editing then "‹ Lista" else "+ Añadir"
+		if not editing then
+			songId:ReleaseFocus()
+			songName:ReleaseFocus()
+		end
+		resizeMusic()
+		music.CanvasPosition = Vector2.zero
+	end
+	add.Activated:Connect(function()
+		showForm(not form.Visible)
+		feedback.Text = if form.Visible then "Pega el ID del audio y pulsa Guardar." else "Pulsa ▶ para reproducir."
+	end)
 	save.Activated:Connect(function()
-		local id = songId.Text:match("%d+")
-		if not id then
-			feedback.Text = "Pon el código de la canción (solo números)."
+		songId:ReleaseFocus()
+		songName:ReleaseFocus()
+		local raw = songId.Text:lower()
+		local id = raw:match("^%s*(%d+)%s*$") or raw:match("rbxassetid://(%d+)")
+			or raw:match("/asset/(%d+)") or raw:match("/library/(%d+)") or raw:match("[?&]id=(%d+)")
+		if not id or #id > 16 or not tonumber(id) or tonumber(id) < 1 then
+			feedback.Text = "Usa un ID de audio de Roblox o vuelve a Lista para escuchar."
 			return
 		end
 		local name = songName.Text:match("^%s*(.-)%s*$")
 		Net.fireServer("MusicAction", "add", id, if name ~= "" then name:sub(1, 40) else nil)
-		songId.Text = ""
-		songName.Text = ""
+		showForm(false)
+		feedback.Text = "Guardando…"
 	end)
-	local stop = UI.button({ parent = music, text = "⏹ Parar", position = UDim2.fromOffset(0, 52),
-		size = UDim2.new(0.28, 0, 0, 38), colour = Color3.fromRGB(120, 66, 85) })
-	stop.Activated:Connect(function() Net.fireServer("MusicAction", "stop") end)
-	local nowLabel = UI.label({ parent = music, text = "Nada sonando", size = UDim2.new(0.7, 0, 0, 38),
-		position = UDim2.new(0.30, 0, 0, 52), align = Enum.TextXAlignment.Left, scaled = false, textSize = 15 })
-	nowLabel.RichText = false
-	nowLabel.TextWrapped = true
-	local songs = Instance.new("ScrollingFrame")
-	songs.Size = UDim2.new(1, 0, 1, -98)
-	songs.Position = UDim2.fromOffset(0, 98)
-	songs.CanvasSize = UDim2.new()
-	songs.AutomaticCanvasSize = Enum.AutomaticSize.Y
-	songs.ScrollBarThickness = 4
-	songs.BackgroundTransparency = 1
-	songs.Parent = music
 	local songLayout = Instance.new("UIListLayout")
 	songLayout.Padding = UDim.new(0, 5)
 	songLayout.Parent = songs
 	renderMusic = function()
+		resizeMusic()
 		nowLabel.Text = if musicNow then ("🎵 %s · puesta por %s"):format(musicNow.name, musicNow.by) else "Nada sonando"
 		for _, row in songs:GetChildren() do if row:IsA("Frame") then row:Destroy() end end
 		for _, song in musicSongs do
 			local row = Instance.new("Frame")
-			row.Size = UDim2.new(1, -5, 0, 43)
+			row.Size = UDim2.new(1, -5, 0, 44)
 			row.BackgroundColor3 = if musicNow and musicNow.id == song.id then Color3.fromRGB(52, 84, 70) else Color3.fromRGB(47, 45, 68)
 			row.Parent = songs
 			UI.corner(row, 8)
@@ -182,16 +255,17 @@ local function mount(role)
 			row.Size = UDim2.new(1, -5, 0, 42)
 			row.BackgroundTransparency = 1
 			row.Parent = songs
-			UI.label({ parent = row, text = "Todavía no hay canciones. Pon un código arriba.", size = UDim2.fromScale(1, 1) })
+			UI.label({ parent = row, text = "Pulsa + Añadir para guardar tu primera canción.", size = UDim2.fromScale(1, 1) })
 		end
 	end
 	musicTab.Activated:Connect(function()
 		events.Visible = false
 		music.Visible = true
 		if access then access.Visible = false end
-		feedback.Text = "La música suena en todos los servidores."
+		showForm(false)
+		feedback.Text = "Pulsa ▶ para reproducir en todos los servidores."
 		renderMusic()
-		Net.fireServer("MusicAction", "list")
+		Net.fireServer("MusicRequest")
 	end)
 
 	if accessTab then
@@ -225,7 +299,7 @@ local function mount(role)
 			table.sort(ids, function(a, b) return string.lower(users[a]) < string.lower(users[b]) end)
 			for _, id in ids do
 				local row = Instance.new("Frame")
-				row.Size = UDim2.new(1, -5, 0, 43)
+				row.Size = UDim2.new(1, -5, 0, 44)
 				row.BackgroundColor3 = Color3.fromRGB(47, 45, 68)
 				row.Parent = scroller
 				UI.corner(row, 8)
@@ -262,7 +336,11 @@ local function mount(role)
 
 	local function setVisible(value)
 		frame.Visible = value
-		if not value then command:ReleaseFocus() end
+		if UserInputService.TouchEnabled then toggle.Visible = not value end
+		if not value then
+			command:ReleaseFocus()
+			showForm(false)
+		end
 		if string.match(UserInputService:GetLastInputType().Name, "^Gamepad") then
 			GuiService.SelectedObject = if value then eventsTab else nil
 		end

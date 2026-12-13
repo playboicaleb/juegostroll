@@ -115,16 +115,13 @@ end
 local function handle(player: Player, action: string, a: any, b: any)
 	if not admin.canHost(player) then return end
 	local t = os.clock()
-	if action ~= "list" and t - (lastAction[player] or 0) < 1.5 then
+	if lastAction[player] and t - lastAction[player] < 1.5 then
 		feedback(player, "Espera un segundo.")
 		return
 	end
 	lastAction[player] = t
 
-	if action == "list" then
-		if not read() then feedback(player, "No se pudo cargar la playlist. Intenta otra vez.") end
-		sendList(player)
-	elseif action == "add" then
+	if action == "add" then
 		local id = tonumber((tostring(a):match("(%d+)")))
 		if not id or id < 1 then
 			feedback(player, "Pon el código de la canción (solo números).")
@@ -197,6 +194,11 @@ end
 
 function MusicService:start()
 	admin = Registry.get("AdminEvents")
+	-- Reading the playlist must not consume the playback cooldown.
+	Net.onServer("MusicRequest", function(player)
+		if not admin.canHost(player) then return end
+		sendList(player)
+	end)
 	Net.onServer("MusicAction", handle)
 	task.spawn(function()
 		local ok, err = pcall(MessagingService.SubscribeAsync, MessagingService, TOPIC, function()
