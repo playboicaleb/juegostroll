@@ -32,9 +32,17 @@ for _,mult in {1,5.5,47,1000} do
 	local last = 0
 	for tier,d in districts do
 		local payout = rules.reward(d[2],tier,mult,100*mult)
-		assert(payout==math.floor((d[2]+300*tier)*mult) and payout>last)
+		assert(payout==math.floor((d[2]+200*tier)*mult) and payout>last)
 		assert(rules.reward(d[2],tier,mult,200*mult)>payout)
 		last=payout
 	end
+end
+assert(rules.fatigue(1) == 1 and rules.fatigue(6) == 1)
+assert(rules.fatigue(12) == .5)
+-- However fast you kill, a minute of Aldos pays at most ~6 full kills.
+for kills=1,120 do
+	local total = 0
+	for k=1,kills do total += rules.fatigue(k) end
+	assert(total <= 6 * (1 + math.log(math.max(1,kills/6))) + 1e-9)
 end
 print("Aldo resistance and income scaling passed")
