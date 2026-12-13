@@ -890,9 +890,9 @@ local function buildRanks()
 		local data = Data.get(player)
 		if not data then return end
 		local wins = data.stats.bomboWins or 0
-		local ready = data.rebirths >= 12 and wins >= 3 and GameConfig.streetRankLevel(data.stats.streetRank) >= GameConfig.streetRankLevel(3)
+		local ready = data.rebirths >= 10 and wins >= 3 and GameConfig.streetRankLevel(data.stats.streetRank) >= GameConfig.streetRankLevel(3)
 		Net.fireClient("Notify", player, if ready then "Requisitos completos. El siguiente mapa abrirá en otra actualización."
-			else ("%d/12 renacimientos · %d/3 victorias contra El Bombo · Rango Leyenda del Barrio"):format(data.rebirths, wins))
+			else ("%d/10 renacimientos · %d/3 victorias contra El Bombo · Rango Leyenda del Barrio"):format(data.rebirths, wins))
 	end)
 end
 
