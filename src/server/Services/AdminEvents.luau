@@ -136,6 +136,9 @@ local function treasureDrop()
 end
 
 local events = {
+	tournament = { cooldown = 30, run = function(player)
+		return Registry.get("GymService").openSignup(player)
+	end },
 	gym = { cooldown = 10, run = function(player)
 		return Registry.get("GymService").practice(player)
 	end },
@@ -187,7 +190,7 @@ local function announce(player, input)
 	feedback(player, "Aviso publicado.")
 end
 
-local shortcuts = { doble = "boost", caja = "chest", bombo = "boss" }
+local shortcuts = { gym = "tournament", npc = "gym", doble = "boost", caja = "chest", bombo = "boss" }
 local function runCommand(player, input)
 	if not canHost(player) then return end
 	local text = input:match("^%s*(.-)%s*$")
@@ -203,7 +206,7 @@ local function runCommand(player, input)
 	elseif shortcuts[command] and argument == "" then
 		runEvent(player, shortcuts[command])
 	else
-		feedback(player, "Comandos: ;aviso mensaje · ;doble · ;caja · ;bombo · ;cmds")
+		feedback(player, "Comandos: ;gym · ;npc · ;aviso mensaje · ;doble · ;caja · ;bombo · ;cmds")
 	end
 end
 

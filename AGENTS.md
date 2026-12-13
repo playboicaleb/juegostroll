@@ -64,10 +64,10 @@ Juegos "troll" de Roblox para jugar con amigos. El juego actual es **Paolo Simul
 - El icono del juego se cambia a mano en Studio o en create.roblox.com (la key no tiene permiso de assets).
 - Los IDs de gamepasses y productos en `GameConfig` son de la plantilla (placeholders).
 
-## Copa La Siesta y mascotas
+## Gym de St Mary y mascotas
 
 - El directorio `src/server/Services/GymService` se convierte en un ModuleScript con dos hijos mediante Rojo. Gym construye el polideportivo con piezas locales. Rules concentra los tiempos, premios y desempates. La interfaz es `src/client/Gym.client.luau`.
 - Cada 240 s se abre una inscripción de 30 s. Solo viajan quienes acepten. Se necesitan dos jugadores presentes. El último en pie gana. A los 120 s se desempata por eliminaciones, vida y sorteo. Cada jugador tiene 100 puntos de vida de torneo, independientes del avatar.
-- El primer premio parte de 100.000 × (participantes − 1). Segundo y tercero reciben el 50 % y el 25 % de esa base. A cada uno se le aplica EconomyService.getMultiplier una sola vez, incluidos renacimientos. La cabina → Comandos → Probar pelea enfrenta a un admin con el Entrenador sin pagar premios.
+- El primer premio parte de 100.000 × (participantes − 1). Segundo y tercero reciben el 50 % y el 25 % de esa base. A cada uno se le aplica EconomyService.getMultiplier una sola vez, incluidos renacimientos. La cabina → Comandos → Iniciar Gym de St Mary (`;gym`) abre la invitación Sí/No de 30 s y reinicia el intervalo de 4 minutos. Probar con NPC (`;npc`) enfrenta a un admin con el Entrenador sin pagar premios.
 - MaxPets limita la colección a 20 sin borrar perfiles antiguos. Se comprueba el lote completo antes del cobro. La ruleta ilustra el resultado decidido por el servidor. Con diez cajas muestra la mejor y el desglose del lote.
 - Probar con `luau tools/test_gym.luau` y verificar en Studio con dos clientes la inscripción, la vuelta al barrio y los premios.

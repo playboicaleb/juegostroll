@@ -5,7 +5,7 @@ local Format = require(modules.Format)
 local UI = require(script.Parent.UI)
 local controls = game:GetService("ContextActionService")
 local gui = Instance.new("ScreenGui")
-gui.Name,gui.DisplayOrder,gui.ResetOnSpawn = "Copa La Siesta",9,false
+gui.Name,gui.DisplayOrder,gui.ResetOnSpawn = "Gym de St Mary",9,false
 gui.Parent = player:WaitForChild("PlayerGui")
 local ink,blue,gold = Color3.fromRGB(17,30,60),Color3.fromRGB(27,112,189),Color3.fromRGB(255,207,73)
 local function panel(width,height,y)
@@ -23,12 +23,23 @@ local function label(parent,text,pos,size,color)
 	item.RichText = false
 	return item
 end
-local invite = panel(380,102,.32)
-local title = label(invite,"",UDim2.fromOffset(8,8),UDim2.new(1,-16,0,30),gold)
-local yes = UI.button({parent=invite,text="Participar",position=UDim2.fromOffset(10,46),size=UDim2.new(.55,-15,0,46),colour=blue})
-local no = UI.button({parent=invite,text="Pasar",position=UDim2.new(.55,5,0,46),size=UDim2.new(.45,-15,0,46)})
-yes.Activated:Connect(function() Net.fireServer("GymJoin","yes") end)
-no.Activated:Connect(function() Net.fireServer("GymJoin","no"); invite.Visible=false end)
+local selection = game:GetService("GuiService")
+local input = game:GetService("UserInputService")
+local invite = panel(380,156,.5)
+invite.Active = true
+local title = label(invite,"",UDim2.fromOffset(12,12),UDim2.new(1,-24,0,30),gold)
+label(invite,"¿Quieres participar en la pelea?",UDim2.fromOffset(16,51),UDim2.new(1,-32,0,30))
+local yes = UI.button({parent=invite,text="Sí",position=UDim2.fromOffset(12,96),size=UDim2.new(.5,-18,0,48),colour=blue})
+local no = UI.button({parent=invite,text="No",position=UDim2.new(.5,6,0,96),size=UDim2.new(.5,-18,0,48)})
+yes.NextSelectionRight,no.NextSelectionLeft = no,yes
+local function dismiss(answer)
+	if not invite.Visible then return end
+	invite.Visible = false
+	if selection.SelectedObject==yes or selection.SelectedObject==no then selection.SelectedObject=nil end
+	if answer then Net.fireServer("GymJoin",answer) end
+end
+yes.Activated:Connect(function() dismiss("yes") end)
+no.Activated:Connect(function() dismiss("no") end)
 local hud = panel(315,58,.18)
 local status = label(hud,"",UDim2.fromOffset(6,5),UDim2.new(1,-12,0,24),gold)
 local tip = label(hud,"",UDim2.fromOffset(8,31),UDim2.new(1,-16,0,20))
@@ -57,20 +68,22 @@ local deadline,ending,hp,practice = 0,0,100,false
 local function tickHud()
 	local now = workspace:GetServerTimeNow()
 	local seconds = math.max(0,math.ceil(deadline-now))
-	if invite.Visible then title.Text = ("Pelea en el gimnasio · %d s"):format(seconds) end
-	if hud.Visible then status.Text = ("%s  ·  %d s  ·  ♥ %d"):format(if practice then "Prueba" else "Copa La Siesta",seconds,hp) end
+	if invite.Visible then
+		title.Text = ("Gym de St Mary · %d s"):format(seconds)
+		if seconds==0 then dismiss(nil) end
+	end
+	if hud.Visible then status.Text = ("%s  ·  %d s  ·  ♥ %d"):format(if practice then "Prueba" else "Gym de St Mary",seconds,hp) end
 	if board.Visible and now>ending then board.Visible=false end
 end
 Net.onClient("GymState",function(kind,a,b)
 	if kind=="invite" then
-		yes.Text,no.Text,deadline,invite.Visible = "Participar","Pasar",a,true
-	elseif kind=="joined" then
-		yes.Text,no.Text = "✓ Inscrito","Salir"
-		invite.Visible = a
+		board.Visible = false
+		deadline,invite.Visible = a,true
+		if input:GetLastInputType().Name:match("^Gamepad") then selection.SelectedObject=yes end
 	elseif kind=="close" then
-		invite.Visible=false
+		dismiss(nil)
 	elseif kind=="cancel" then
-		game:GetService("StarterGui"):SetCore("SendNotification",{Title="Copa La Siesta",Text="Faltan participantes. Sin premio."})
+		game:GetService("StarterGui"):SetCore("SendNotification",{Title="Gym de St Mary",Text="Faltan participantes. Sin premio."})
 	elseif kind=="fight" then
 		board.Visible,invite.Visible = false,false
 		deadline,practice,hp = a,b,100
@@ -93,7 +106,7 @@ Net.onClient("GymState",function(kind,a,b)
 		controls:UnbindAction("GymHit")
 	elseif kind=="results" then
 		for _,row in list:GetChildren() do if row:IsA("Frame") then row:Destroy() end end
-		heading.Text = if b then "Prueba · Sin premios" else "Copa La Siesta · Resultados"
+		heading.Text = if b then "Prueba · Sin premios" else "Gym de St Mary · Resultados"
 		for rank,result in a do
 			local row = Instance.new("Frame")
 			row.Size,row.LayoutOrder = UDim2.new(1,-8,0,36),rank

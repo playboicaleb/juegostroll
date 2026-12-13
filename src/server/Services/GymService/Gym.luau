@@ -7,7 +7,7 @@ local function point(x,y,z) return Gym.origin + v(x,y,z) end
 
 function Gym.build()
 	local model = Instance.new("Model")
-	model.Name = "Polideportivo La Siesta"
+	model.Name = "Gym de St Mary"
 	local function piece(name, size, cf, color, solid, material)
 		local p = Instance.new("Part")
 		p.Name, p.Anchored, p.CanCollide = name, true, solid == true
@@ -49,7 +49,7 @@ function Gym.build()
 		t.Text, t.TextScaled, t.TextColor3, t.Font = value,true,yellow,Enum.Font.GothamBlack
 		t.Parent = gui
 	end
-	sign(logo,Enum.NormalId.Top,"LS")
+	sign(logo,Enum.NormalId.Top,"SM")
 	for _,s in {-1,1} do
 		box("Mitad",0,.02,19*s,.2,.04,22,white)
 		box("Banda",0,.02,30*s,100,.04,.22,white)
@@ -124,7 +124,7 @@ function Gym.build()
 			for j=-1,1 do box("Marco",x+j*4,24,s*53.7,.18,5,.3,steel) end
 		end
 		local banner = box("Marcador",0,7,s*37.3,25,6,.3,navy)
-		sign(banner,if s==1 then Enum.NormalId.Front else Enum.NormalId.Back,"LA SIESTA")
+		sign(banner,if s==1 then Enum.NormalId.Front else Enum.NormalId.Back,"Gym de St Mary")
 		for _,x in {-36,36} do box("Puerta",x,4,s*37.3,5,8,.25,rgb(140,75,45)) end
 		-- Pitched metal roof, skylights, trusses and hanging downlights.
 		local function roof(z) return 45-z*.2 end

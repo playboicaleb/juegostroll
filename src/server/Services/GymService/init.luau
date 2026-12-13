@@ -181,9 +181,29 @@ local function begin(entries,practice)
 	return true
 end
 
+-- Both the timer and the authorized admin panel share a single signup window.
+function Service.openSignup(p)
+	local now = clock()
+	if not nextAt or active or signup then
+		if p then Net.fireClient("AdminFeedback",p,"Ya hay una convocatoria o pelea en curso.") end
+		return false
+	end
+	nextAt = now + Rules.period
+	local window = {entries={},deadline=now+Rules.signup}
+	signup = window
+	Net.fireAll("GymState","invite",window.deadline)
+	task.delay(Rules.signup,function()
+		if signup ~= window then return end
+		signup = nil
+		Net.fireAll("GymState","close")
+		begin(window.entries,false)
+	end)
+	return true
+end
+
 function Service.practice(p)
 	if active or signup or not nextAt or nextAt-clock()<15 then
-		Net.fireClient("Notify",p,"Ya hay una convocatoria o pelea en curso.")
+		Net.fireClient("AdminFeedback",p,"Hay una pelea en curso o está por abrir la convocatoria.")
 		return false
 	end
 	return begin({[p]=true},true)
@@ -208,7 +228,9 @@ function Service:start()
 	Net.onServer("GymJoin",function(p,answer)
 		if signup and clock()<signup.deadline then
 			signup.entries[p] = if answer=="yes" then true else nil
-			send(p,"joined",answer=="yes")
+			if answer=="yes" then
+				Net.fireClient("Notify",p,"Inscripción confirmada en Gym de St Mary.")
+			end
 		end
 	end)
 	Net.onServer("GymStrike",function(p)
@@ -217,16 +239,8 @@ function Service:start()
 	end)
 	task.spawn(function()
 		while true do
-			task.wait(math.max(0,nextAt-clock()))
-			nextAt += Rules.period
-			signup = {entries={},deadline=clock()+Rules.signup}
-			Net.fireAll("GymState","invite",signup.deadline)
-			task.wait(Rules.signup)
-			local entries = signup.entries
-			signup = nil
-			Net.fireAll("GymState","close")
-			while active do task.wait(.2) end
-			begin(entries,false)
+			task.wait(math.max(.25,nextAt-clock()))
+			if clock() >= nextAt then Service.openSignup(nil) end
 		end
 	end)
 end
