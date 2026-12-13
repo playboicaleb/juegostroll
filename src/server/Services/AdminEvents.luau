@@ -1,3 +1,6 @@
+local Players = game:GetService("Players")
+local DataStoreService = game:GetService("DataStoreService")
+local TextService = game:GetService("TextService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Modules = ReplicatedStorage:WaitForChild("Modules")
 local Net = require(Modules.Net)
@@ -8,8 +11,88 @@ local readyAt = {}
 local economy
 local data
 
-local function isCreator(player)
-	return game.CreatorType == Enum.CreatorType.User and player.UserId == game.CreatorId
+local OWNER_ID = 402034317 -- Calepi19
+local accessStore = DataStoreService:GetDataStore("StreetEventAccess_v1")
+local ACCESS_KEY = "approved"
+local freshRead = Instance.new("DataStoreGetOptions")
+freshRead.UseCache = false
+local access = { revision = -1, users = {} }
+
+local function feedback(player, text)
+	Net.fireClient("AdminFeedback", player, text)
+end
+
+local function isOwner(player)
+	return player.UserId == OWNER_ID
+end
+
+local function setRole(player)
+	local role = if isOwner(player) then "owner" elseif access.users[tostring(player.UserId)] then "admin" else nil
+	player:SetAttribute("StreetAdminRole", role)
+end
+
+local function applyAccess(record)
+	record = record or { revision = 0, users = {} }
+	if record.revision < access.revision then return end
+	access = record
+	for _, player in Players:GetPlayers() do setRole(player) end
+end
+
+local function readAccess()
+	local ok, record = pcall(accessStore.GetAsync, accessStore, ACCESS_KEY, freshRead)
+	if ok then applyAccess(record) end
+	return ok
+end
+
+local function canHost(player)
+	if isOwner(player) then return true end
+	local key = tostring(player.UserId)
+	if not access.users[key] then return false end
+	return readAccess() and access.users[key] ~= nil and player.Parent == Players
+end
+
+local function sendAccessList(player)
+	Net.fireClient("AdminAccessList", player, access.users)
+end
+
+local function editAccess(player, action, value)
+	if not isOwner(player) then return end
+	if action == "list" then
+		if readAccess() then sendAccessList(player) else feedback(player, "No se pudo cargar la lista. Intenta otra vez.") end
+		return
+	end
+	if action ~= "approve" and action ~= "revoke" then return end
+	local id, username
+	if action == "approve" then
+		username = value:match("^%s*@?([%w_]+)%s*$")
+		if not username then feedback(player, "Escribe el usuario de Roblox, por ejemplo @Calepi19."); return end
+		local resolved, result = pcall(Players.GetUserIdFromNameAsync, Players, username)
+		if not resolved then feedback(player, "Roblox no encontró ese usuario."); return end
+		id = result
+		local online = Players:GetPlayerByUserId(id)
+		if online then username = online.Name end
+	else
+		id = tonumber(value)
+		if not id or id < 1 or id % 1 ~= 0 then return end
+	end
+	if id == OWNER_ID then
+		feedback(player, "El acceso de Calepi19 es permanente.")
+		return
+	end
+	local key = tostring(id)
+	local ok, updated = pcall(accessStore.UpdateAsync, accessStore, ACCESS_KEY, function(current)
+		current = current or { revision = 0, users = {} }
+		local users = table.clone(current.users)
+		users[key] = if action == "approve" then username else nil
+		return { revision = current.revision + 1, users = users }
+	end)
+	if not ok then
+		feedback(player, "Roblox no pudo guardar el cambio. Intenta otra vez.")
+		return
+	end
+	applyAccess(updated)
+	sendAccessList(player)
+	feedback(player, if action == "approve" then "Admin aprobado." else "Acceso revocado.")
 end
 
 local function treasureDrop()
@@ -55,26 +138,76 @@ local events = {
 	end },
 }
 
+local function runEvent(player, eventName)
+	local event = events[eventName]
+	if not event then return end
+	local now = os.clock()
+	local remaining = (readyAt[eventName] or 0) - now
+	if remaining > 0 then
+		feedback(player, ("Disponible en %d s."):format(math.ceil(remaining)))
+		return
+	end
+	readyAt[eventName] = now + event.cooldown
+	if event.run(player) == false then
+		readyAt[eventName] = now + 3
+	else
+		feedback(player, "Evento lanzado en este servidor.")
+	end
+end
+
+local function announce(player, input)
+	if input == "" then feedback(player, "Escribe ;aviso seguido del mensaje."); return end
+	local now = os.clock()
+	if now < (readyAt.announcement or 0) then
+		feedback(player, "Espera unos segundos antes del siguiente aviso.")
+		return
+	end
+	readyAt.announcement = now + 8
+	local ok, filtered = pcall(function()
+		local result = TextService:FilterStringAsync(input, player.UserId, Enum.TextFilterContext.PublicChat)
+		return result:GetNonChatStringForBroadcastAsync()
+	end)
+	if not ok or filtered == "" then
+		feedback(player, "Roblox no pudo filtrar el aviso. Intenta con otro texto.")
+		return
+	end
+	if player.Parent ~= Players or not canHost(player) then return end
+	Net.fireAll("Announce", "📣 " .. filtered)
+	feedback(player, "Aviso publicado.")
+end
+
+local shortcuts = { doble = "boost", caja = "chest", bombo = "boss" }
+local function runCommand(player, input)
+	if not canHost(player) then return end
+	local command, argument = input:match("^%s*[;/]([%a]+)%s*(.-)%s*$")
+	command = if command then command:lower() else ""
+	if command == "aviso" then
+		announce(player, argument)
+	elseif shortcuts[command] and argument == "" then
+		runEvent(player, shortcuts[command])
+	else
+		feedback(player, "Comandos: ;aviso mensaje · ;doble · ;caja · ;bombo · ;cmds")
+	end
+end
+
 function AdminEvents:start()
 	economy = Registry.get("EconomyService")
 	data = Registry.get("DataManager")
 	Net.onServer("AdminEvent", function(player, eventName)
-		if not isCreator(player) then return end
-		local event = events[eventName]
-		if not event then return end
-		local now = os.clock()
-		local remaining = (readyAt[eventName] or 0) - now
-		if remaining > 0 then
-			Net.fireClient("Notify", player, ("Disponible en %d s."):format(math.ceil(remaining)))
-			return
+		if canHost(player) then runEvent(player, eventName) end
+	end)
+	Net.onServer("AdminCommand", runCommand)
+	Net.onServer("AdminAccess", editAccess)
+	task.spawn(function()
+		while true do
+			readAccess()
+			task.wait(25)
 		end
-		readyAt[eventName] = now + event.cooldown
-		if event.run(player) == false then readyAt[eventName] = now + 3 end
 	end)
 end
 
 function AdminEvents:onPlayerAdded(player)
-	if isCreator(player) then player:SetAttribute("CanHostStreetEvents", true) end
+	setRole(player)
 end
 
 return AdminEvents

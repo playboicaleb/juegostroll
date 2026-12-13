@@ -40,6 +40,8 @@ local REMOTES: { [string]: RemoteDef } = {
 	BuyUpgrade = { direction = "ClientToServer", args = { t.stringMax(32), t.integer(1, 100) }, cooldown = 0.05 },
 	Rebirth = { direction = "ClientToServer", cooldown = 1 },
 	AdminEvent = { direction = "ClientToServer", args = { t.stringMax(25) }, cooldown = 0.65 },
+	AdminCommand = { direction = "ClientToServer", args = { t.stringMax(210) }, cooldown = 0.65 },
+	AdminAccess = { direction = "ClientToServer", args = { t.stringMax(12), t.stringMax(24) }, cooldown = 0.75 },
 	DagamaraBuy = { direction = "ClientToServer", args = { t.stringMax(40), t.integer(1, 10) }, cooldown = 0.25 },
 	EquipPet = { direction = "ClientToServer", args = { t.stringMax(64) }, cooldown = 0.1 },
 	ClaimDaily = { direction = "ClientToServer", cooldown = 1 },
@@ -50,6 +52,8 @@ local REMOTES: { [string]: RemoteDef } = {
 	ClaimAchievement = { direction = "ClientToServer", args = { t.stringMax(48) }, cooldown = 0.2 },
 
 	-- ---- server -> client
+	AdminAccessList = { direction = "ServerToClient" },
+	AdminFeedback = { direction = "ServerToClient" },
 	InitialData = { direction = "ServerToClient" },
 	DagamaraCatalog = { direction = "ServerToClient" },
 	StateSync = { direction = "ServerToClient" },
