@@ -60,11 +60,11 @@ GameConfig.AldoDistricts = {
 	{ name = "Patio de los Aldos", position = Vector3.new(-33, 0.6, -112), color = Color3.fromRGB(65, 180, 142),
 		health = 170, damage = 6, reward = 165 },
 	{ name = "Esquina del Tanque", position = Vector3.new(33, 0.6, -112), color = Color3.fromRGB(242, 173, 76),
-		health = 480, damage = 12, reward = 430 },
+		health = 480, damage = 12, reward = 300 },
 	{ name = "Plaza del Mercado", position = Vector3.new(-33, 0.6, 57), color = Color3.fromRGB(64, 175, 221),
-		health = 1350, damage = 20, reward = 1150 },
+		health = 1350, damage = 20, reward = 600 },
 	{ name = "Patio de los Pesaos", position = Vector3.new(33, 0.6, 57), color = Color3.fromRGB(189, 111, 235),
-		health = 3800, damage = 32, reward = 3600 },
+		health = 3800, damage = 32, reward = 1200 },
 }
 
 -- ============================================================ PETS

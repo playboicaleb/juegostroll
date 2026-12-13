@@ -77,6 +77,7 @@ local FOODS = { "Arroz con pollo", "Sancocho", "Patacones", "Hojaldras", "Carima
 
 local npcFolder: Folder
 local lastBossHit: { [Player]: number } = {}
+local aldoKills: { [Player]: { number } } = {}
 local Economy: any
 local Data: any
 local foodCooldown: { [Player]: number } = {}
@@ -945,8 +946,21 @@ local function buildRivals()
 			local profile = winner and winner.Parent == Players and Data.get(winner)
 			if profile then
 				local mult, rate = Economy.getMultiplier(winner), Economy.farmPerSecond(winner)
-				local payout = if rank.expires then Siesta.raidReward(mult,rate)
-					else AldoRules.reward(rank.reward,rank.number,mult,rate)
+				local payout
+				if rank.expires then
+					payout = Siesta.raidReward(mult,rate)
+				else
+					-- Fewer Bombo per Aldo when you kill many in a row (AldoRules.fatigue).
+					local now = os.clock()
+					local recent = aldoKills[winner] or {}
+					local kept = {}
+					for _, at in recent do
+						if now - at < 60 then table.insert(kept, at) end
+					end
+					table.insert(kept, now)
+					aldoKills[winner] = kept
+					payout = math.floor(AldoRules.reward(rank.reward,rank.number,mult,rate) * AldoRules.fatigue(#kept))
+				end
 				Economy.addGoo(winner, payout)
 				Net.fireClient("AldoReward", winner, rank.name, payout, profile.goo)
 			end
@@ -1155,6 +1169,7 @@ function BossService:onPlayerRemoving(player: Player)
 	bossHintAt[player] = nil
 	damageBy[player] = nil
 	lastBossHit[player] = nil
+	aldoKills[player] = nil
 end
 
 return BossService
