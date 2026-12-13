@@ -550,6 +550,48 @@ do
 	})
 end
 
+-- ============================================================ STREET MODELS
+do
+	local market = Instance.new("Model")
+	market.Name = "Puesto de la esquina"
+	market.Parent = map
+	local wood = Color3.fromRGB(111, 74, 50)
+	local origin = Vector3.new(-14.8, 0.6, 49)
+	part({ Parent = market, Name = "Mostrador", Position = origin + Vector3.new(0, 1.3, 0),
+		Size = Vector3.new(2.8, 2.6, 7), Material = Enum.Material.WoodPlanks, Color = wood })
+	for _, z in { -3.2, 3.2 } do
+		part({ Parent = market, Name = "Marco", Position = origin + Vector3.new(-0.9, 3, z),
+			Size = Vector3.new(0.24, 6, 0.24), Material = Enum.Material.Wood, Color = wood })
+	end
+	for index = 1, 8 do
+		part({ Parent = market, Name = "Lona", Position = origin + Vector3.new(0.15, 6, index - 4.5),
+			Size = Vector3.new(3.3, 0.25, 1), Material = Enum.Material.Fabric,
+			Color = if index % 2 == 0 then Color3.fromRGB(193, 67, 54) else Color3.fromRGB(243, 210, 157) })
+	end
+	for index = -2, 2 do
+		part({ Parent = market, Name = "Caja de fruta", Position = origin + Vector3.new(0, 2.9, index * 1.12),
+			Size = Vector3.new(1.45, 0.6, 0.92), Material = Enum.Material.Wood, Color = Color3.fromRGB(151, 111, 65) })
+		part({ Parent = market, Name = "Fruta", Position = origin + Vector3.new(0, 3.24, index * 1.12),
+			Size = Vector3.new(0.54, 0.54, 0.54), Shape = Enum.PartType.Ball, Color = Color3.fromRGB(248, 146, 53) })
+	end
+
+	for _, z in { -103, -43, 33 } do
+		local barrier = Instance.new("Model")
+		barrier.Name = "Barrera del callejón"
+		barrier.Parent = map
+		local origin = Vector3.new(14.2, 0.45, z)
+		for _, leg in { -2, 2 } do
+			part({ Parent = barrier, Name = "Pie", Position = origin + Vector3.new(0, 0.2, leg),
+				Size = Vector3.new(2.1, 0.4, 0.47), Material = Enum.Material.Metal, Color = Color3.fromRGB(52, 55, 54) })
+		end
+		for stripe = 1, 9 do
+			part({ Parent = barrier, Name = "Panel", Position = origin + Vector3.new(0, 1.15, (stripe - 5) * 0.53),
+				Size = Vector3.new(0.48, 1.65, 0.54), Material = Enum.Material.Metal,
+				Color = if stripe % 2 == 0 then Color3.fromRGB(57, 55, 50) else Color3.fromRGB(238, 157, 46) })
+		end
+	end
+end
+
 -- ============================================================ BOSS ARENA
 do
 	local arena = Instance.new("Model")
@@ -581,7 +623,7 @@ do
 	local label = Instance.new("TextLabel")
 	label.Size = UDim2.fromScale(1, 1)
 	label.BackgroundTransparency = 1
-	label.Text = "ARENA DEL BOMBO"
+	label.Text = "EL BOMBO · 10 RENACIMIENTOS + ROMPEBOMBOS"
 	label.TextColor3 = Color3.fromRGB(255, 193, 110)
 	label.Font = Enum.Font.GothamBlack
 	label.TextScaled = true
