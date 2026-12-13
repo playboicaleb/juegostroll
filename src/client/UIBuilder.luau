@@ -22,9 +22,9 @@ local UIBuilder = {}
 
 local PALETTE = {
 	bg      = Color3.fromRGB(24, 18, 40),
-	panel   = Color3.fromRGB(38, 30, 60),
-	accent  = Color3.fromRGB(120, 255, 120),
-	accent2 = Color3.fromRGB(255, 150, 40),
+	panel   = Color3.fromRGB(37, 31, 57),
+	accent  = Color3.fromRGB(49, 135, 128),
+	accent2 = Color3.fromRGB(171, 106, 55),
 	text    = Color3.fromRGB(255, 255, 255),
 	dim     = Color3.fromRGB(170, 165, 190),
 }
@@ -49,9 +49,10 @@ local function label(parent: Instance, text: string, size: UDim2, pos: UDim2)
 	l.BackgroundTransparency = 1
 	l.Size = size
 	l.Position = pos
-	l.Font = Enum.Font.GothamBold
+	l.Font = Enum.Font.Cartoon
+	l.TextStrokeTransparency = 0
 	l.Text = text
-	l.TextColor3 = PALETTE.text
+	l.TextColor3 = Color3.new(1, 1, 1)
 	l.TextScaled = true
 	l.Parent = parent
 	return l
@@ -62,9 +63,10 @@ local function button(parent: Instance, text: string, size: UDim2, pos: UDim2, c
 	b.Size = size
 	b.Position = pos
 	b.BackgroundColor3 = colour
-	b.Font = Enum.Font.GothamBold
+	b.Font = Enum.Font.Cartoon
+	b.TextStrokeTransparency = 0
 	b.Text = text
-	b.TextColor3 = PALETTE.text
+	b.TextColor3 = Color3.new(1, 1, 1)
 	b.TextScaled = true
 	b.AutoButtonColor = true
 	b.Parent = parent
@@ -103,11 +105,11 @@ function UIBuilder.build(player: Player)
 
 	ui.gooLabel = label(top, "0 " .. GameConfig.CurrencyName, UDim2.new(0.5, -10, 0, 34), UDim2.new(0, 12, 0, 6))
 	ui.gooLabel.TextXAlignment = Enum.TextXAlignment.Left
-	ui.gooLabel.TextColor3 = PALETTE.accent
+	ui.gooLabel.TextColor3 = Color3.new(1, 1, 1)
 
 	ui.rateLabel = label(top, "+0/s", UDim2.new(0.5, -10, 0, 22), UDim2.new(0, 12, 0, 42))
 	ui.rateLabel.TextXAlignment = Enum.TextXAlignment.Left
-	ui.rateLabel.TextColor3 = PALETTE.dim
+	ui.rateLabel.TextColor3 = Color3.new(1, 1, 1)
 
 	ui.crystalLabel = label(top, "0 💎", UDim2.new(0.4, -12, 0, 34), UDim2.new(0.6, 0, 0, 18))
 	ui.crystalLabel.TextXAlignment = Enum.TextXAlignment.Right
@@ -126,15 +128,16 @@ function UIBuilder.build(player: Player)
 	ui.vatButton.Parent = gui
 	corner(ui.vatButton, 70)
 	stroke(ui.vatButton, Color3.fromRGB(255, 255, 255), 4)
-	label(ui.vatButton, "FARMEAR BOMBO (R2)", UDim2.new(0.8, 0, 0.4, 0), UDim2.new(0.1, 0, 0.3, 0)).TextColor3 = Color3.fromRGB(20, 40, 20)
+	label(ui.vatButton, "+ BOMBO", UDim2.new(0.88, 0, 0.43, 0), UDim2.new(0.06, 0, 0.20, 0))
+	label(ui.vatButton, "R2 · TOCA", UDim2.new(0.7, 0, 0.19, 0), UDim2.new(0.15, 0, 0.65, 0))
 
 	ui.vatSizeUp = UDim2.new(0, 140, 0, 140)
 	ui.vatSizeDown = UDim2.new(0, 126, 0, 126)
 
 	-- ---------------------------------------------------- side nav (left edge)
 	local nav = Instance.new("Frame")
-	nav.Size = UDim2.new(0, 74, 0, 300)
-	nav.Position = UDim2.new(0, 10, 0.5, -120)
+	nav.Size = UDim2.new(0, 110, 0, 320)
+	nav.Position = UDim2.new(0, 10, 0.5, -146)
 	nav.BackgroundTransparency = 1
 	nav.Parent = gui
 	local navLayout = Instance.new("UIListLayout")
@@ -162,26 +165,37 @@ function UIBuilder.build(player: Player)
 	end
 
 	local function navButton(text: string, panelName: string)
-		local b = button(nav, text, UDim2.new(0, 74, 0, 56), UDim2.new(), PALETTE.panel)
-		b.MouseButton1Click:Connect(function()
-			for n, p in panels do p.Visible = (n == panelName) and not p.Visible end
+		local b = button(nav, text, UDim2.new(0, 110, 0, 43), UDim2.new(), PALETTE.panel)
+		b.Activated:Connect(function()
+			for n, panel in panels do panel.Visible = (n == panelName) and not panel.Visible end
 		end)
 		return b
 	end
 
-	local upgradesPanel = makePanel("Upgrades")
+	local upgradesPanel = makePanel("Mejoras")
 	local petsPanel = makePanel("Mascotas")
-	local shopPanel = makePanel("Shop")
-	local boardPanel = makePanel("Top Players")
-	local codesPanel = makePanel("Codes")
+	local shopPanel = makePanel("Extras")
+	local boardPanel = makePanel("Ranking")
+	local codesPanel = makePanel("Códigos")
 
-	navButton("⬆️", "Upgrades")
-	navButton("📦", "Mascotas")
-	navButton("🛒", "Shop")
-	navButton("🏆", "Top Players")
-	navButton("🎟️", "Codes")
+	local guidePanel = makePanel("Mapa de La Siesta")
+	navButton("Mapa", "Mapa de La Siesta")
+	navButton("Mejoras", "Mejoras")
+	navButton("Mascotas", "Mascotas")
+	navButton("Extras", "Extras")
+	navButton("Ranking", "Ranking")
+	navButton("Códigos", "Códigos")
 
-	ui.dailyButton = button(nav, "🎁", UDim2.new(0, 74, 0, 56), UDim2.new(), PALETTE.accent2)
+	ui.dailyButton = button(nav, "Regalo diario", UDim2.new(0, 110, 0, 43), UDim2.new(), PALETTE.accent2)
+	label(guidePanel, "Elige una plaza para marcarla en el mundo.", UDim2.new(1, -28, 0, 33), UDim2.fromOffset(14, 49))
+	ui.districtButtons = {}
+	for index, district in GameConfig.AldoDistricts do
+		local pos = UDim2.fromOffset(14, 92 + (index - 1) * 61)
+		local entry = button(guidePanel, ("%d · %s  /  %s vida"):format(index, district.name, Format.number(district.health)),
+			UDim2.new(1, -28, 0, 49), pos, district.color:Lerp(Color3.fromRGB(41, 33, 59), 0.49))
+		ui.districtButtons[index] = entry
+	end
+	ui.guidePanel = guidePanel
 
 	-- ---------------------------------------------------- upgrades panel
 	local upScroll = Instance.new("ScrollingFrame")
@@ -206,7 +220,7 @@ function UIBuilder.build(player: Player)
 		t.TextXAlignment = Enum.TextXAlignment.Left
 		local sub = label(row, ("+%d tap  +%d/s"):format(def.addClick, def.addAuto), UDim2.new(0.55, 0, 0, 18), UDim2.new(0, 10, 0, 32))
 		sub.TextXAlignment = Enum.TextXAlignment.Left
-		sub.TextColor3 = PALETTE.dim
+		sub.TextColor3 = Color3.new(1, 1, 1)
 		local b = button(row, "0", UDim2.new(0.38, 0, 0, 44), UDim2.new(0.6, 0, 0, 6), Color3.fromRGB(60, 200, 110))
 		ui.upgradeRows[def.id] = { frame = row, title = t, button = b }
 	end
@@ -239,7 +253,7 @@ function UIBuilder.build(player: Player)
 	ui.petScroll = petScroll
 
 	local petHint = label(petsPanel, "Hasta 3 equipadas · Compra cajas con Dagamara", UDim2.new(1, -20, 0, 36), UDim2.new(0, 10, 1, -48))
-	petHint.TextColor3 = PALETTE.dim
+	petHint.TextColor3 = Color3.new(1, 1, 1)
 
 	-- ---------------------------------------------------- shop panel
 	local shopScroll = Instance.new("ScrollingFrame")
@@ -265,7 +279,7 @@ function UIBuilder.build(player: Player)
 		t.TextXAlignment = Enum.TextXAlignment.Left
 		local d = label(row, desc, UDim2.new(0.6, 0, 0, 20), UDim2.new(0, 10, 0, 34))
 		d.TextXAlignment = Enum.TextXAlignment.Left
-		d.TextColor3 = PALETTE.dim
+		d.TextColor3 = Color3.new(1, 1, 1)
 		local b = button(row, ("R$ %d"):format(price), UDim2.new(0.33, 0, 0, 46), UDim2.new(0.65, 0, 0, 8), Color3.fromRGB(60, 200, 110))
 		table.insert(ui.shopEntries, { kind = kind, key = key, button = b })
 	end
@@ -298,10 +312,11 @@ function UIBuilder.build(player: Player)
 	codeBox.Size = UDim2.new(1, -20, 0, 52)
 	codeBox.Position = UDim2.new(0, 10, 0, 60)
 	codeBox.BackgroundColor3 = PALETTE.bg
-	codeBox.Font = Enum.Font.GothamBold
+	codeBox.Font = Enum.Font.Cartoon
+	codeBox.TextStrokeTransparency = 0
 	codeBox.PlaceholderText = "ENTER CODE"
 	codeBox.Text = ""
-	codeBox.TextColor3 = PALETTE.text
+	codeBox.TextColor3 = Color3.new(1, 1, 1)
 	codeBox.TextScaled = true
 	codeBox.ClearTextOnFocus = false
 	codeBox.Parent = codesPanel
@@ -311,19 +326,21 @@ function UIBuilder.build(player: Player)
 	ui.codeSubmit = button(codesPanel, "REDEEM", UDim2.new(1, -20, 0, 48), UDim2.new(0, 10, 0, 120), PALETTE.accent2)
 
 	ui.codeStatus = label(codesPanel, "Follow the group for new codes!", UDim2.new(1, -20, 0, 40), UDim2.new(0, 10, 0, 178))
-	ui.codeStatus.TextColor3 = PALETTE.dim
+	ui.codeStatus.TextColor3 = Color3.new(1, 1, 1)
 
 	-- ---------------------------------------------------- transient layers
 	ui.toastLabel = label(gui, "", UDim2.new(0, 300, 0, 40), UDim2.new(0.5, -150, 0, 90))
 	ui.toastLabel.TextTransparency = 1
+	ui.toastLabel.TextStrokeTransparency = 1
 
 	ui.bannerLabel = label(gui, "", UDim2.new(0, 420, 0, 60), UDim2.new(0.5, -210, 0.3, 0))
 	ui.bannerLabel.TextTransparency = 1
-	ui.bannerLabel.TextColor3 = PALETTE.accent2
+	ui.bannerLabel.TextStrokeTransparency = 1
+	ui.bannerLabel.TextColor3 = Color3.new(1, 1, 1)
 
 	ui.announceLabel = label(gui, "", UDim2.new(1, -20, 0, 30), UDim2.new(0, 10, 0, 86))
 	ui.announceLabel.TextTransparency = 1
-	ui.announceLabel.TextColor3 = Color3.fromRGB(255, 220, 120)
+	ui.announceLabel.TextColor3 = Color3.new(1, 1, 1)
 
 	ui.popLayer = Instance.new("Frame")
 	ui.popLayer.Size = UDim2.new(1, 0, 1, 0)
@@ -341,14 +358,16 @@ function UIBuilder.popText(ui, text: string)
 	l.Size = UDim2.new(0, 120, 0, 30)
 	l.Position = UDim2.new(1, -95 + math.random(-40, 40), 1, -320 + math.random(-20, 20))
 	l.AnchorPoint = Vector2.new(0.5, 0.5)
-	l.Font = Enum.Font.GothamBold
+	l.Font = Enum.Font.Cartoon
+	l.TextStrokeTransparency = 0
 	l.Text = text
-	l.TextColor3 = Color3.fromRGB(180, 255, 180)
+	l.TextColor3 = Color3.new(1, 1, 1)
 	l.TextScaled = true
 	l.Parent = ui.popLayer
 	TweenService:Create(l, TweenInfo.new(0.7), {
 		Position = l.Position - UDim2.new(0, 0, 0.08, 0),
 		TextTransparency = 1,
+		TextStrokeTransparency = 1,
 	}):Play()
 	task.delay(0.75, function() l:Destroy() end)
 end
@@ -356,18 +375,20 @@ end
 function UIBuilder.toast(ui, text: string)
 	ui.toastLabel.Text = text
 	ui.toastLabel.TextTransparency = 0
-	TweenService:Create(ui.toastLabel, TweenInfo.new(1.6), { TextTransparency = 1 }):Play()
+	ui.toastLabel.TextStrokeTransparency = 0
+	TweenService:Create(ui.toastLabel, TweenInfo.new(1.6), { TextTransparency = 1, TextStrokeTransparency = 1 }):Play()
 end
 
 function UIBuilder.bigBanner(ui, text: string)
 	ui.bannerLabel.Text = text
 	ui.bannerLabel.TextTransparency = 0
+	ui.bannerLabel.TextStrokeTransparency = 0
 	ui.bannerLabel.Size = UDim2.new(0, 300, 0, 50)
 	TweenService:Create(ui.bannerLabel, TweenInfo.new(0.3, Enum.EasingStyle.Back, Enum.EasingDirection.Out), {
 		Size = UDim2.new(0, 420, 0, 60),
 	}):Play()
 	task.delay(1.4, function()
-		TweenService:Create(ui.bannerLabel, TweenInfo.new(0.6), { TextTransparency = 1 }):Play()
+		TweenService:Create(ui.bannerLabel, TweenInfo.new(0.6), { TextTransparency = 1, TextStrokeTransparency = 1 }):Play()
 	end)
 end
 
@@ -375,7 +396,7 @@ function UIBuilder.announce(ui, text: string)
 	ui.announceLabel.Text = text
 	ui.announceLabel.TextTransparency = 0
 	task.delay(3, function()
-		TweenService:Create(ui.announceLabel, TweenInfo.new(1), { TextTransparency = 1 }):Play()
+		TweenService:Create(ui.announceLabel, TweenInfo.new(1), { TextTransparency = 1, TextStrokeTransparency = 1 }):Play()
 	end)
 end
 
@@ -394,7 +415,7 @@ end
 function UIBuilder.hatchReveal(ui, petDef)
 	local r = GameConfig.Rarities[petDef.rarity]
 	UIBuilder.bigBanner(ui, ("%s  [%s]"):format(petDef.name, petDef.rarity))
-	ui.bannerLabel.TextColor3 = r.colour
+	ui.bannerLabel.TextColor3 = Color3.new(1, 1, 1)
 end
 
 function UIBuilder.offlinePopup(ui, amount: number, seconds: number)
@@ -418,8 +439,9 @@ function UIBuilder.renderPets(ui, pets, equipped, onClick)
 			card.Size = UDim2.new(0, 96, 0, 96)
 			card.BackgroundColor3 = Color3.fromRGB(30, 24, 48)
 			card.Text = ("%s\n+%.0f%%\n%s"):format(def.name, def.mult * 100, if equippedSet[owned.uid] then "EQUIPADA" else "")
-			card.Font = Enum.Font.GothamBold
-			card.TextColor3 = Color3.fromRGB(255, 255, 255)
+			card.Font = Enum.Font.Cartoon
+	card.TextStrokeTransparency = 0
+			card.TextColor3 = Color3.new(1, 1, 1)
 			card.TextSize = 13
 			card.TextWrapped = true
 			card.Parent = ui.petScroll
@@ -438,9 +460,10 @@ function UIBuilder.renderLeaderboard(ui, top)
 		local l = Instance.new("TextLabel")
 		l.Size = UDim2.new(1, 0, 0, 26)
 		l.BackgroundTransparency = 1
-		l.Font = Enum.Font.Gotham
+		l.Font = Enum.Font.Cartoon
+	l.TextStrokeTransparency = 0
 		l.TextSize = 15
-		l.TextColor3 = Color3.fromRGB(255, 255, 255)
+		l.TextColor3 = Color3.new(1, 1, 1)
 		l.TextXAlignment = Enum.TextXAlignment.Left
 		l.Text = ("#%d  %s  —  %d rebirths"):format(entry.rank, entry.name, entry.value)
 		l.Parent = ui.boardScroll

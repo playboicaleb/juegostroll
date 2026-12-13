@@ -46,15 +46,57 @@ local pendingClicks = 0
 local ui = UIBuilder.build(player)
 local dagamaraShop = require(script.Parent:WaitForChild("DagamaraShop")).new(ui.gui, Net, Format)
 
+local targetMarker: Part?
+local targetIndex: number?
+for index, entry in ui.districtButtons do
+	entry.Activated:Connect(function()
+		if targetMarker then targetMarker:Destroy(); targetMarker = nil end
+		if targetIndex == index then
+			targetIndex = nil
+			ui.guidePanel.Visible = false
+			return
+		end
+		targetIndex = index
+		local district = GameConfig.AldoDistricts[index]
+		local marker = Instance.new("Part")
+		marker.Name = "Ruta marcada"
+		marker.Anchored = true
+		marker.CanCollide = false
+		marker.CanTouch = false
+		marker.CanQuery = false
+		marker.Transparency = 1
+		marker.Position = district.position + Vector3.new(0, 11, 0)
+		local billboard = Instance.new("BillboardGui")
+		billboard.Size = UDim2.fromOffset(210, 48)
+		billboard.AlwaysOnTop = true
+		billboard.MaxDistance = 400
+		billboard.Parent = marker
+		local text = Instance.new("TextLabel")
+		text.BackgroundColor3 = district.color:Lerp(Color3.fromRGB(30, 25, 45), 0.6)
+		text.BackgroundTransparency = 0.15
+		text.Font = Enum.Font.Cartoon
+		text.Text = "▼ " .. district.name
+		text.TextScaled = true
+		text.TextColor3 = Color3.new(1, 1, 1)
+		text.TextStrokeTransparency = 0
+		text.Size = UDim2.fromScale(1, 1)
+		text.Parent = billboard
+		marker.Parent = workspace
+		targetMarker = marker
+		ui.guidePanel.Visible = false
+	end)
+end
+
 local focusLabel = Instance.new("TextLabel")
 focusLabel.Name = "ConcentracionNinja"
 focusLabel.Size = UDim2.fromOffset(204, 25)
 focusLabel.Position = UDim2.fromOffset(12, 73)
 focusLabel.BackgroundColor3 = Color3.fromRGB(32, 43, 51)
 focusLabel.BackgroundTransparency = 0.15
-focusLabel.TextColor3 = Color3.fromRGB(112, 255, 220)
+focusLabel.TextColor3 = Color3.new(1, 1, 1)
 focusLabel.TextSize = 15
-focusLabel.Font = Enum.Font.GothamBold
+focusLabel.Font = Enum.Font.Cartoon
+focusLabel.TextStrokeTransparency = 0
 focusLabel.Parent = ui.gui
 
 local function refreshFocus()
@@ -66,40 +108,6 @@ end
 player:GetAttributeChangedSignal("NinjaFocus"):Connect(refreshFocus)
 player:GetAttributeChangedSignal("NinjaCapacity"):Connect(refreshFocus)
 refreshFocus()
-
-local extraJump = false
-local airborneAt = 0
-local jumpConnection: RBXScriptConnection?
-local function watchJump(character: Model)
-	if jumpConnection then jumpConnection:Disconnect() end
-	local humanoid = character:WaitForChild("Humanoid") :: Humanoid
-	extraJump = false
-	airborneAt = 0
-	jumpConnection = humanoid.StateChanged:Connect(function(_, state)
-		if state == Enum.HumanoidStateType.Jumping and not extraJump then
-			airborneAt = os.clock()
-		elseif state == Enum.HumanoidStateType.Landed then
-			extraJump = false
-			airborneAt = 0
-		end
-	end)
-end
-
-player.CharacterAdded:Connect(watchJump)
-if player.Character then task.spawn(watchJump, player.Character) end
-UserInputService.JumpRequest:Connect(function()
-	local character = player.Character
-	local humanoid = character and character:FindFirstChildOfClass("Humanoid")
-	local root = character and character:FindFirstChild("HumanoidRootPart") :: BasePart?
-	if not humanoid or not root or extraJump or airborneAt == 0 or os.clock() - airborneAt < 0.18 then return end
-	if humanoid.FloorMaterial ~= Enum.Material.Air or humanoid.Health <= 0 then return end
-	local state = humanoid:GetState()
-	if state ~= Enum.HumanoidStateType.Freefall and state ~= Enum.HumanoidStateType.Jumping then return end
-	extraJump = true
-	humanoid:ChangeState(Enum.HumanoidStateType.Jumping)
-	local velocity = root.AssemblyLinearVelocity
-	root.AssemblyLinearVelocity = Vector3.new(velocity.X, 49, velocity.Z)
-end)
 
 -- ============================================================ helpers
 local function refreshTopBar()
@@ -196,9 +204,16 @@ local function onTap()
 	end)
 end
 
-ui.vatButton.MouseButton1Down:Connect(onTap)
+ui.vatButton.MouseButton1Down:Connect(function()
+	if not dagamaraShop.Visible then onTap() end
+end)
+UserInputService.TouchTapInWorld:Connect(function(_, processed)
+	if not processed and not dagamaraShop.Visible and not GuiService.MenuIsOpen then
+		onTap()
+	end
+end)
 
--- Jump input stays with Roblox so the same double jump works on each device.
+-- Leave the default jump controls to Roblox.
 UserInputService.InputBegan:Connect(function(input, processed)
 	if processed or dagamaraShop.Visible then return end
 	local character = player.Character

@@ -92,7 +92,8 @@ function UI.label(props: LabelProps): TextLabel
 	l.Position = props.position or UDim2.new()
 	l.Font = props.font or Theme.Font.heading
 	l.Text = props.text
-	l.TextColor3 = props.colour or Theme.Colour.text
+	l.TextColor3 = Color3.new(1, 1, 1)
+	l.TextStrokeTransparency = 0
 	l.TextXAlignment = props.align or Enum.TextXAlignment.Center
 	if props.scaled ~= false then
 		l.TextScaled = true
@@ -123,7 +124,8 @@ function UI.button(props: ButtonProps): TextButton
 	b.BackgroundColor3 = props.colour or Theme.Colour.surfaceHi
 	b.Font = Theme.Font.heading
 	b.Text = props.text
-	b.TextColor3 = props.textColour or Theme.Colour.text
+	b.TextColor3 = Color3.new(1, 1, 1)
+	b.TextStrokeTransparency = 0
 	b.TextScaled = true
 	b.AutoButtonColor = false
 	b.Parent = props.parent

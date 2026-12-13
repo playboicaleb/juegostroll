@@ -11,6 +11,7 @@
 
 local Workspace = game:GetService("Workspace")
 local Lighting = game:GetService("Lighting")
+local GameConfig = require(game:GetService("ReplicatedStorage"):WaitForChild("Modules").GameConfig)
 local ImportedModels = require(script.Parent.ImportedModels)
 
 local SEED = 1337
@@ -188,7 +189,7 @@ local function graffiti(wall: BasePart, face: Enum.NormalId)
 	label.Position = UDim2.fromScale(0, rng:NextNumber(0.1, 0.45))
 	label.Rotation = rng:NextNumber(-8, 8)
 	label.Text = pick(GRAFFITI)
-	label.Font = Enum.Font.PermanentMarker
+	label.Font = Enum.Font.Cartoon
 	label.TextScaled = true
 	label.TextColor3 = pick({
 		Color3.fromRGB(20, 20, 20),
@@ -306,6 +307,10 @@ for _, side in { -1, 1 } do
 		while z < STREET_LENGTH / 2 - 8 do
 			local width = rng:NextNumber(10, 16)
 			local depth = rng:NextNumber(12, TERRACE_DEPTH - 3)
+			if row == 0 and (math.abs(z + width / 2 + 112) < 25 or math.abs(z + width / 2 - 57) < 25) then
+				z += width
+				continue
+			end
 			if rng:NextNumber() < 0.1 then
 				-- an alley with stairs going up the hill
 				if row < TERRACES - 1 then
@@ -536,9 +541,10 @@ do
 		label.Size = UDim2.fromScale(1, 1)
 		label.BackgroundTransparency = 1
 		label.Text = "BIENVENIDO A LA SIESTA"
-		label.Font = Enum.Font.PermanentMarker
+		label.Font = Enum.Font.Cartoon
 		label.TextScaled = true
-		label.TextColor3 = Color3.fromRGB(170, 25, 25)
+		label.TextColor3 = Color3.new(1, 1, 1)
+		label.TextStrokeTransparency = 0
 		label.Parent = gui
 		gui.Parent = board
 	end
@@ -585,17 +591,60 @@ local function placeImported(assetId, name, width, positions)
 	end)
 end
 
-placeImported(1264048193, "Banco de La Siesta", 4.5, {
-	{ Vector3.new(-15, 0.6, -112), math.pi / 2 },
-	{ Vector3.new(15, 0.6, -50), -math.pi / 2 },
-})
-placeImported(18701312028, "Casa de la avenida", 17, {
-	{ Vector3.new(-20, 0, 171), math.pi },
-})
-placeImported(14002813051, "Casa del fondo", 21, {
-	{ Vector3.new(20, 0, 172), math.pi },
-	{ Vector3.new(24, 0, -176), 0 },
-})
+local benches = {}
+local houses = {}
+for index, district in GameConfig.AldoDistricts do
+	local center = district.position
+	local side = if center.X < 0 then -1 else 1
+	local plaza = Instance.new("Model")
+	plaza.Name = district.name
+	plaza.Parent = map
+	local paving = Color3.fromRGB(105, 105, 123)
+	part({ Parent = plaza, Name = "Plaza de adoquines", Position = center - Vector3.new(0, 0.38, 0),
+		Size = Vector3.new(26, 0.45, 37), Material = Enum.Material.Cobblestone, Color = paving })
+	part({ Parent = plaza, Name = "Paso de la calle", Position = Vector3.new(side * 15.2, 0.4, center.Z),
+		Size = Vector3.new(7, 0.14, 10), Material = Enum.Material.Cobblestone, Color = paving })
+	for _, direction in { -1, 1 } do
+		local cornerPos = center + Vector3.new(-side * 10.7, 0, direction * 7)
+		part({ Parent = plaza, Name = "Pilar", Position = cornerPos + Vector3.new(0, 2.55, 0),
+			Size = Vector3.new(0.8, 5, 0.8), Material = Enum.Material.Brick, Color = district.color })
+		local lamp = part({ Parent = plaza, Name = "Farol", Position = cornerPos + Vector3.new(0, 5.3, 0),
+			Size = Vector3.new(1.15, 0.8, 1.15), Material = Enum.Material.Neon, Color = district.color })
+		local glow = Instance.new("PointLight")
+		glow.Color = district.color
+		glow.Brightness = 1.35
+		glow.Range = 14
+		glow.Parent = lamp
+		local planter = center + Vector3.new(side * 10, 0, direction * 13)
+		part({ Parent = plaza, Name = "Macetero", Position = planter + Vector3.new(0, 0.42, 0),
+			Size = Vector3.new(3.5, 0.84, 4), Material = Enum.Material.Brick, Color = district.color })
+		part({ Parent = plaza, Name = "Arbusto", Position = planter + Vector3.new(0, 1.4, 0),
+			Size = Vector3.new(3, 2.6, 3.2), Shape = Enum.PartType.Ball, Material = Enum.Material.Grass,
+			Color = Color3.fromRGB(79, 143, 100), CanCollide = false })
+	end
+	local board = part({ Parent = plaza, Name = "Cartel de zona", Position = center + Vector3.new(-side * 10.7, 6.3, 0),
+		Size = Vector3.new(13.8, 3.1, 0.55), Orientation = Vector3.new(0, 90, 0),
+		Material = Enum.Material.WoodPlanks, Color = district.color, CanCollide = false })
+	for _, face in { Enum.NormalId.Front, Enum.NormalId.Back } do
+		local gui = Instance.new("SurfaceGui")
+		gui.Face = face
+		gui.Parent = board
+		local label = Instance.new("TextLabel")
+		label.Size = UDim2.fromScale(1, 1)
+		label.BackgroundTransparency = 1
+		label.Font = Enum.Font.Cartoon
+		label.TextColor3 = Color3.new(1, 1, 1)
+		label.TextStrokeTransparency = 0
+		label.TextScaled = true
+		label.Text = ("%d · %s"):format(index, district.name:upper())
+		label.Parent = gui
+	end
+	table.insert(benches, { center + Vector3.new(side * 11, 0, 7), side * math.pi / 2 })
+	table.insert(houses, { center + Vector3.new(side * 9, 0, -15), -side * math.pi / 2 })
+end
+placeImported(1264048193, "Banco de La Siesta", 5.5, benches)
+placeImported(18701312028, "Casa de la avenida", 10.5, { houses[1], houses[3] })
+placeImported(14002813051, "Casa del fondo", 10.5, { houses[2], houses[4] })
 
 -- ============================================================ STREET MODELS
 do
@@ -671,10 +720,30 @@ do
 	label.Size = UDim2.fromScale(1, 1)
 	label.BackgroundTransparency = 1
 	label.Text = "EL BOMBO · 10 RENACIMIENTOS + ROMPEBOMBOS"
-	label.TextColor3 = Color3.fromRGB(255, 193, 110)
-	label.Font = Enum.Font.GothamBlack
+	label.TextColor3 = Color3.new(1, 1, 1)
+	label.TextStrokeTransparency = 0
+	label.Font = Enum.Font.Cartoon
 	label.TextScaled = true
 	label.Parent = gui
+end
+
+-- Smaller zinc-roof homes face the street in the gaps between the courts.
+for _, side in { -1, 1 } do
+	for _, z in { -149, -79, -26, 7, 24 } do
+		local base = Vector3.new(side * 18.2, 0.45, z)
+		local color = pick(WALL_COLORS)
+		part({ Name = "Casa de zinc", Position = base + Vector3.new(0, 2.6, 0),
+			Size = Vector3.new(3.8, 5.2, 5.8), Material = Enum.Material.Brick, Color = color })
+		part({ Name = "Techo de zinc", CFrame = CFrame.new(base + Vector3.new(0, 5.35, 0))
+			* CFrame.Angles(0, 0, math.rad(side * 8)), Size = Vector3.new(4.8, 0.24, 6.5),
+			Material = Enum.Material.CorrugatedSteel, Color = pick(ROOF_COLORS) })
+		local front = base + Vector3.new(-side * 1.94, 0, 0)
+		part({ Name = "Puerta de tablones", Position = front + Vector3.new(0, 1.65, 1.05),
+			Size = Vector3.new(0.17, 3.3, 1.45), Material = Enum.Material.WoodPlanks, Color = Color3.fromRGB(86, 60, 49) })
+		part({ Name = "Ventana iluminada", Position = front + Vector3.new(0, 2.67, -1.02),
+			Size = Vector3.new(0.2, 1.45, 1.29), Material = Enum.Material.Neon,
+			Color = Color3.fromRGB(227, 170, 111), CanCollide = false })
+	end
 end
 
 -- ============================================================ SPAWN
@@ -693,13 +762,13 @@ for _, side in { -1, 1 } do
 	part({
 		Name = "Limite",
 		Size = Vector3.new(2, 200, STREET_LENGTH + 120),
-		Position = Vector3.new(side * (STREET_WIDTH / 2 + SIDEWALK + TERRACES * TERRACE_DEPTH + 38), 100, 0),
+		Position = Vector3.new(side * 49, 100, 0),
 		Transparency = 1,
 	})
 	part({
 		Name = "Limite",
 		Size = Vector3.new(STREET_WIDTH + 2 * (SIDEWALK + TERRACES * TERRACE_DEPTH) + 80, 200, 2),
-		Position = Vector3.new(0, 100, side * (STREET_LENGTH / 2 + 58)),
+		Position = Vector3.new(0, 100, side * 178),
 		Transparency = 1,
 	})
 end
@@ -708,14 +777,14 @@ end
 local sky = Instance.new("Sky")
 sky.Name = "Cielo de La Siesta"
 sky.Parent = Lighting
-Lighting.ClockTime = 16.8
+Lighting.ClockTime = 15.6
 Lighting.Brightness = 2.4
 Lighting.OutdoorAmbient = Color3.fromRGB(139, 138, 158)
 local air = Instance.new("Atmosphere")
 air.Color = Color3.fromRGB(214, 224, 248)
 air.Decay = Color3.fromRGB(245, 166, 126)
 air.Density = 0.26
-air.Haze = 1.1
+air.Haze = 0.65
 air.Glare = 0.1
 air.Parent = Lighting
 local clouds = Instance.new("Clouds")
@@ -724,28 +793,40 @@ clouds.Density = 0.58
 clouds.Color = Color3.fromRGB(255, 229, 203)
 clouds.Parent = Workspace.Terrain
 
+-- Playable edge close enough to frame each square and the ends of the lane.
 local ridge = Random.new(801)
-local terrain = Workspace.Terrain
-terrain:SetMaterialColor(Enum.Material.Rock, Color3.fromRGB(99, 94, 107))
-terrain:SetMaterialColor(Enum.Material.Slate, Color3.fromRGB(126, 110, 123))
-terrain:SetMaterialColor(Enum.Material.Grass, Color3.fromRGB(89, 123, 80))
-for _, side in { -1, 1 } do
-	for z = -202, 202, 21 do
-		local x = side * ridge:NextNumber(135, 147)
-		local height = ridge:NextNumber(3, 14)
-		local radius = ridge:NextNumber(12, 21)
-		terrain:FillBall(Vector3.new(x, height, z), radius, Enum.Material.Rock)
-		if ridge:NextNumber() > 0.27 then
-			terrain:FillBall(Vector3.new(x, height + radius * 0.66, z), radius * 0.52, Enum.Material.Grass)
-		end
+local stones = Instance.new("Model")
+stones.Name = "Borde de piedra de La Siesta"
+stones.Parent = map
+local stoneColors = {
+	Color3.fromRGB(114, 109, 130), Color3.fromRGB(140, 128, 137), Color3.fromRGB(92, 93, 112),
+}
+local function stoneWall(x, z, height)
+	local width = ridge:NextNumber(10.5, 14)
+	local depth = ridge:NextNumber(7, 10)
+	local rotation = math.rad(ridge:NextNumber(-24, 24))
+	local rock = part({ Parent = stones, Name = "Roca grande", Size = Vector3.new(width, height, depth),
+		CFrame = CFrame.new(x, height / 2 - 0.25, z) * CFrame.Angles(0, rotation, math.rad(ridge:NextNumber(-12, 12))),
+		Material = Enum.Material.Rock, Color = stoneColors[ridge:NextInteger(1, #stoneColors)] })
+	local cap = Instance.new("WedgePart")
+	cap.Name = "Cresta de piedra"
+	cap.Anchored = true
+	cap.Size = Vector3.new(width * 0.82, height * 0.61, depth * 0.85)
+	cap.CFrame = rock.CFrame * CFrame.new(0, height * 0.63, 0) * CFrame.Angles(0, math.pi, 0)
+	cap.Material = Enum.Material.Slate
+	cap.Color = rock.Color:Lerp(Color3.fromRGB(208, 174, 163), 0.22)
+	cap.Parent = stones
+	if ridge:NextNumber() > 0.4 then
+		part({ Parent = stones, Name = "Musgo", Size = Vector3.new(width * 0.65, 1.1, depth * 0.52),
+			CFrame = rock.CFrame * CFrame.new(0, height * 0.48, -depth * 0.26), Shape = Enum.PartType.Ball,
+			Material = Enum.Material.Grass, Color = Color3.fromRGB(98, 147, 111), CanCollide = false })
 	end
-	for x = -125, 125, 20 do
-		local z = side * ridge:NextNumber(200, 212)
-		local radius = ridge:NextNumber(11, 19)
-		local height = ridge:NextNumber(2, 9)
-		terrain:FillBall(Vector3.new(x, height, z), radius, Enum.Material.Slate)
-		if ridge:NextNumber() > 0.55 then
-			terrain:FillBall(Vector3.new(x, height + radius * 0.6, z), radius * 0.44, Enum.Material.Grass)
-		end
+end
+for _, side in { -1, 1 } do
+	for z = -164, 164, 9 do
+		stoneWall(side * ridge:NextNumber(43.5, 46), z, ridge:NextNumber(4, 8.5))
+	end
+	for x = -44, 44, 8 do
+		stoneWall(x, side * ridge:NextNumber(172, 176), ridge:NextNumber(5, 9.5))
 	end
 end

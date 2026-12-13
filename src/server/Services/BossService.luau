@@ -10,9 +10,7 @@
 ]]
 
 local Players = game:GetService("Players")
-local ServerStorage = game:GetService("ServerStorage")
 local ImportedModels = require(script.Parent.Parent.ImportedModels)
-local WeaponModels = ServerStorage:WaitForChild("WeaponModels")
 local Workspace = game:GetService("Workspace")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
@@ -31,17 +29,17 @@ local BOSS_HEALTH = 29500
 local BOSS_REQUIRED_REBIRTHS = 10
 local BOSS_SCALE = 4
 local BOSS_HOME = Vector3.new(0, 4, 120)
-local BOSS_AGGRO_RANGE = 90 -- how far from home he chases players
+local BOSS_AGGRO_RANGE = 38 -- how far from home he chases players
 local BOSS_HIT_RANGE = 14
 local BOSS_DAMAGE = 25
 local BOSS_ATTACK_COOLDOWN = 1.7
 local BOSS_RESPAWN = 60
 
 local WEAPONS = {
-	{ name = "Espada de la Siesta", model = "Sword", length = 3.5, cost = 0, damage = 75, focus = 1, capacity = 30 },
-	{ name = "Sable Chancletazo", model = "Estoc", length = 4.4, cost = 6000, damage = 145, focus = 3, capacity = 90 },
-	{ name = "Mandoble Ya Voy", model = "Mace", length = 4.5, cost = 85000, damage = 260, focus = 7, capacity = 210 },
-	{ name = "Rompebombos", model = "Greatsword", length = 5.5, cost = 2500000, damage = 425, focus = 15, capacity = 450 },
+	{ name = "Espada de la Siesta", mesh = 483368738, texture = 483368752, originalHeight = 957.6954, length = 3.5, cost = 0, damage = 75, focus = 1, capacity = 30 },
+	{ name = "Sable Chancletazo", mesh = 497833725, texture = 497833727, originalHeight = 4.9808874, length = 4.4, cost = 6000, damage = 145, focus = 3, capacity = 90 },
+	{ name = "Mandoble Ya Voy", mesh = 494650965, texture = 494650969, originalHeight = 4.014943, length = 4.5, cost = 85000, damage = 260, focus = 7, capacity = 210 },
+	{ name = "Rompebombos", mesh = 497301002, texture = 497301004, originalHeight = 5.615202, length = 5.5, cost = 2500000, damage = 425, focus = 15, capacity = 450 },
 }
 local SWORD_COOLDOWN = 0.45
 local SWORD_RANGE = 12 -- extra on top of the boss's size
@@ -167,8 +165,10 @@ local function makeBubble(head: BasePart): TextLabel
 	label.Size = UDim2.fromScale(1, 1)
 	label.BackgroundColor3 = Color3.fromRGB(255, 255, 255)
 	label.BackgroundTransparency = 0.1
-	label.TextColor3 = Color3.fromRGB(20, 20, 20)
-	label.Font = Enum.Font.GothamBold
+	label.TextColor3 = Color3.new(1, 1, 1)
+	label.TextStrokeTransparency = 0
+	label.BackgroundColor3 = Color3.fromRGB(43, 34, 59)
+	label.Font = Enum.Font.Cartoon
 	label.TextScaled = true
 	label.TextWrapped = true
 	local corner = Instance.new("UICorner")
@@ -288,9 +288,10 @@ local function buildZaira()
 	t.Size = UDim2.fromScale(1, 1)
 	t.BackgroundTransparency = 1
 	t.Text = "COMIDA DE ZAIRA"
-	t.Font = Enum.Font.PermanentMarker
+	t.Font = Enum.Font.Cartoon
 	t.TextScaled = true
-	t.TextColor3 = Color3.fromRGB(180, 30, 30)
+	t.TextColor3 = Color3.new(1, 1, 1)
+	t.TextStrokeTransparency = 0
 	t.Parent = sg
 	sg.Parent = sign
 	local sg2 = sg:Clone()
@@ -463,7 +464,8 @@ function spawnBoss()
 				local char = player.Character
 				local hrp = char and char:FindFirstChild("HumanoidRootPart") :: BasePart?
 				local phum = char and char:FindFirstChildOfClass("Humanoid")
-				if hrp and phum and phum.Health > 0 and (hrp.Position - BOSS_HOME).Magnitude < BOSS_AGGRO_RANGE then
+				if hrp and phum and phum.Health > 0 and hrp.Position.Z > 91 and math.abs(hrp.Position.X) < 15
+					and (hrp.Position - BOSS_HOME).Magnitude < BOSS_AGGRO_RANGE then
 					local d = (hrp.Position - root.Position).Magnitude
 					if d < best then
 						best = d
@@ -522,16 +524,26 @@ local function makeSword(weapon): Tool
 	tool.Name = weapon.name
 	tool.ToolTip = ("%d daño base · +%d concentración por tajo"):format(weapon.damage, weapon.focus)
 	tool.CanBeDropped = false
-	local handle = WeaponModels:FindFirstChild(weapon.model):Clone()
+	local handle = Instance.new("Part")
 	handle.Name = "Handle"
-	handle.Size *= weapon.length / handle.Size.Y
-	handle.Anchored = false
+	handle.Size = Vector3.new(0.3, weapon.length, 0.3)
+	handle.Color = Color3.fromRGB(218, 221, 232)
+	handle.Material = Enum.Material.Metal
 	handle.CanCollide = false
 	handle.CanTouch = false
 	handle.CanQuery = false
 	handle.Massless = true
 	handle.Parent = tool
-	tool.GripPos = Vector3.new(0, -handle.Size.Y * 0.33, 0)
+	tool.GripPos = Vector3.new(0, -weapon.length * 0.33, 0)
+	-- The old store .rbxm uses legacy MeshID fields that disappear during build.
+	-- Use the public geometry and texture directly so the visual survives Rojo.
+	local mesh = Instance.new("SpecialMesh")
+	mesh.MeshType = Enum.MeshType.FileMesh
+	mesh.MeshId = "rbxassetid://" .. weapon.mesh
+	mesh.TextureId = "rbxassetid://" .. weapon.texture
+	local scale = weapon.length / weapon.originalHeight
+	mesh.Scale = Vector3.new(scale, scale, scale)
+	mesh.Parent = handle
 	return tool
 end
 
@@ -632,19 +644,26 @@ function BossService.resetCombat(player: Player)
 	giveSword(player)
 end
 
-local function sign(parent: Instance, text: string, offset: Vector3)
+local function sign(parent: Instance, copy: string, offset: Vector3, large: boolean?)
 	local gui = Instance.new("BillboardGui")
-	gui.Size = UDim2.fromOffset(260, 52)
+	gui.Size = if large then UDim2.fromOffset(360, 88) else UDim2.fromOffset(260, 62)
 	gui.StudsOffsetWorldSpace = offset
-	gui.MaxDistance = 70
+	gui.MaxDistance = if large then 120 else 60
+	gui.AlwaysOnTop = true
 	local label = Instance.new("TextLabel")
 	label.Size = UDim2.fromScale(1, 1)
-	label.BackgroundColor3 = Color3.fromRGB(29, 21, 36)
-	label.BackgroundTransparency = 0.16
-	label.TextColor3 = Color3.fromRGB(255, 225, 151)
-	label.Font = Enum.Font.GothamBold
+	label.BackgroundTransparency = 1
+	label.TextStrokeColor3 = Color3.new(0, 0, 0)
+	label.TextStrokeTransparency = 0
+	label.TextColor3 = Color3.new(1, 1, 1)
+	label.Font = Enum.Font.Cartoon
 	label.TextScaled = true
-	label.Text = text
+	label.TextWrapped = true
+	label.Text = copy
+	local outline = Instance.new("UIStroke")
+	outline.Color = Color3.new(0, 0, 0)
+	outline.Thickness = if large then 3 else 2
+	outline.Parent = label
 	label.Parent = gui
 	gui.Parent = parent
 end
@@ -664,6 +683,7 @@ local function nearShop(player, anchor)
 end
 
 local function addShopClerk(anchor, position, title, tagline, catalog, buy)
+	sign(anchor, title:upper() .. "\nDAGAMARA", Vector3.new(0, if title == "Armería" then 2.6 else 5, 0), true)
 	local shop = { anchor = anchor, title = title, tagline = tagline, catalog = catalog, buy = buy }
 	task.spawn(function()
 		local clerk = makeAvatar("Dagamara", DAGAMARA_COLORS)
@@ -689,7 +709,6 @@ local function buildArmory()
 	sign(guide, "ARMERÍA · SIGUE LA CALLE", Vector3.new(0, 3.2, 0))
 	local roof = block({ Parent = shop, Name = "Toldo", Position = Vector3.new(8, 7, shopZ),
 		Size = Vector3.new(7, 0.4, 14), Color = Color3.fromRGB(122, 62, 196), Material = Enum.Material.Metal })
-	sign(roof, "ARMERÍA LA SIESTA", Vector3.new(0, 1.75, 0))
 	for _, z in { shopZ - 6, shopZ + 6 } do
 		block({ Parent = shop, Name = "Soporte", Position = Vector3.new(11, 3.5, z),
 			Size = Vector3.new(0.4, 7, 0.4), Color = Color3.fromRGB(47, 37, 60), Material = Enum.Material.Metal })
@@ -748,7 +767,6 @@ end
 local function buildExchange()
 	local counter = block({ Name = "Canje ninja", Position = Vector3.new(-8, 1.3, -79),
 		Size = Vector3.new(5, 2.2, 3), Color = Color3.fromRGB(37, 75, 87), Material = Enum.Material.WoodPlanks })
-	sign(counter, "CANJE NINJA · 1 CONCENTRACIÓN = 5 BOMBO", Vector3.new(0, 3, 0))
 	addShopClerk(counter, Vector3.new(-10.5, 0.4, -76), "Canje ninja",
 		"Cada punto de concentración vale 5 Bombo.", function(player)
 			local focus = focusByPlayer[player] or 0
@@ -763,44 +781,12 @@ local function buildExchange()
 		end)
 end
 
-local function buildRooftop()
-	local route = Instance.new("Model")
-	route.Name = "Ruta de la azotea"
-	route.Parent = npcFolder
-	for index, height in { 3.8, 10, 16.5 } do
-		local position = Vector3.new(-10.8, height, -67 + index * 7)
-		local platform = block({ Parent = route, Name = "Cornisa", Position = position,
-			Size = Vector3.new(4, 0.65, 4), Material = Enum.Material.DiamondPlate, Color = Color3.fromRGB(46, 61, 70) })
-		local edge = block({ Parent = route, Name = "Borde de salto", Position = position + Vector3.new(0, 0.35, 1.9),
-			Size = Vector3.new(4, 0.08, 0.16), Material = Enum.Material.Neon,
-			Color = Color3.fromRGB(59, 228, 208), CanCollide = false })
-		if index == 1 then sign(edge, "AZOTEA · DOBLE SALTO", Vector3.new(0, 2.3, 0)) end
-		if index == 3 then
-			local chest = prompt(platform, "Recoger", "Recompensa de la azotea", Enum.KeyCode.E)
-			chest.MaxActivationDistance = 5
-			chest.Triggered:Connect(function(player)
-				local data = Data.get(player)
-				local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
-				if not data or not root or (root.Position - position).Magnitude > 6 then return end
-				if data.stats.ninjaRooftop == 1 then
-					Net.fireClient("Notify", player, "Ya recogiste la recompensa de la azotea.")
-					return
-				end
-				data.stats.ninjaRooftop = 1
-				Economy.addGoo(player, 600)
-				Net.fireClient("Notify", player, "¡Llegaste a la azotea! +600 Bombo")
-			end)
-		end
-	end
-end
-
 local function buildPetCrate()
 	local crate = block({ Name = "Cajas de mascotas", Position = Vector3.new(8, 1.7, -105),
 		Size = Vector3.new(4, 2.5, 3.3), Material = Enum.Material.WoodPlanks, Color = Color3.fromRGB(109, 68, 45) })
 	local lid = block({ Name = "Tapa de la caja", Position = crate.Position + Vector3.new(0, 1.31, 0),
 		Size = Vector3.new(4.3, 0.28, 3.6), Material = Enum.Material.Metal, Color = Color3.fromRGB(213, 156, 58) })
 	local closed = lid.CFrame
-	sign(crate, "CAJAS · 75K BOMBO · 3 RENACIMIENTOS", Vector3.new(0, 2.6, 0))
 	addShopClerk(crate, Vector3.new(10.7, 0.4, -108), "Cajas de mascotas",
 		"Peces 88% · Ronnie 11% · 🐷🍎 1%", function(_, profile)
 			local rows = {}
@@ -827,8 +813,7 @@ end
 local function buildRanks()
 	local stand = block({ Name = "Rangos del barrio", Position = Vector3.new(9, 1.5, -55),
 		Size = Vector3.new(5, 2.2, 3), Color = Color3.fromRGB(62, 44, 98), Material = Enum.Material.Slate })
-	sign(stand, "RANGOS DEL BARRIO · CHACAL 2×", Vector3.new(0, 3, 0))
-	addShopClerk(stand, Vector3.new(11.2, 0.4, -52), "Rangos del barrio",
+	addShopClerk(stand, Vector3.new(6.9, 0.4, -52), "Tienda de rangos",
 		"Los rangos aumentan tus ingresos hasta el próximo renacimiento.", function(_, profile)
 			local current = profile.stats.streetRank or 0
 			local rows = {}
@@ -860,15 +845,9 @@ local function buildRanks()
 end
 
 local function buildRivals()
-	local classic = Color3.fromRGB(245, 205, 48)
-	local ranks = {
-		{ name = "Aldo", health = 150, reward = 140, damage = 6, skin = classic,
-			shirt = Color3.fromRGB(13, 105, 172), pants = Color3.fromRGB(75, 151, 75), z = -95 },
-		{ name = "Aldo del Callejón", health = 290, reward = 330, damage = 9, skin = Color3.fromRGB(178, 123, 91),
-			shirt = Color3.fromRGB(196, 61, 56), pants = Color3.fromRGB(42, 66, 108), z = -36 },
-		{ name = "Aldo de la Esquina", health = 520, reward = 700, damage = 14, skin = Color3.fromRGB(230, 176, 128),
-			shirt = Color3.fromRGB(35, 139, 109), pants = Color3.fromRGB(58, 49, 66), z = 40 },
-	}
+	local names = { "Aldo", "Aldo del Tanque", "Aldo del Mercado", "Aldo Pesao" }
+	local skins = { Color3.fromRGB(245, 205, 48), Color3.fromRGB(178, 123, 91),
+		Color3.fromRGB(230, 176, 128), Color3.fromRGB(151, 101, 71) }
 	local function spawnRival(rank, position)
 		local model = makeAvatar(rank.name, rank)
 		if not model then
@@ -897,9 +876,13 @@ local function buildRivals()
 			task.delay(8, spawnRival, rank, position)
 		end)
 	end
-	for _, rank in ranks do
-		for _, side in { -1, 1 } do
-			task.spawn(spawnRival, rank, Vector3.new(side * 8, 0.45, rank.z + side * 4))
+	for number, district in GameConfig.AldoDistricts do
+		local rank = {
+			name = names[number], health = district.health, reward = district.reward, damage = district.damage,
+			skin = skins[number], shirt = district.color, pants = Color3.fromRGB(49, 61, 91),
+		}
+		for _, offset in { Vector3.new(-3, 0, -7), Vector3.new(2, 0, 0), Vector3.new(-3, 0, 7) } do
+			task.spawn(spawnRival, rank, district.position + offset)
 		end
 	end
 end
@@ -926,7 +909,6 @@ function BossService:start()
 	buildArmory()
 	buildRivals()
 	buildExchange()
-	buildRooftop()
 	buildRanks()
 	buildPetCrate()
 	task.spawn(function()

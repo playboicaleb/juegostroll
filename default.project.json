@@ -30,13 +30,6 @@
         "$path": "src/client"
       }
     },
-    "ServerStorage": {
-      "$className": "ServerStorage",
-      "WeaponModels": {
-        "$path": "src/models"
-      }
-    },
-
     "Workspace": {
       "$className": "Workspace",
       "$properties": {
