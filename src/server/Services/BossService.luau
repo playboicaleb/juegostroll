@@ -864,6 +864,12 @@ local function buildRanks()
 	end)
 end
 
+local launchTauro
+function BossService.startTauro()
+	if not launchTauro then return false, "Cargando los Chacales. Intenta de nuevo en unos segundos." end
+	return launchTauro()
+end
+
 local function buildRivals()
 	local names = { "Aldo", "Aldo del Tanque", "Aldo del Mercado", "Aldo Pesao" }
 	local skins = { Color3.fromRGB(245, 205, 48), Color3.fromRGB(178, 123, 91),
@@ -975,15 +981,30 @@ local function buildRivals()
 			template = makeAvatar(rank.name,rank)
 			if not template then task.wait(15) end
 		until template
-		while true do
-			task.wait(math.max(0,nextStart-os.clock()))
-			nextStart = os.clock() + Siesta.delay(rng:NextInteger(1,10))
+		local activeUntil = 0
+		-- Reserve the full minute before spawning, even if two admins request it together.
+		launchTauro = function()
+			local now = os.clock()
+			if now < activeUntil then
+				return false, ("Tauro ya está activo · quedan %d s"):format(math.ceil(activeUntil - now))
+			end
+			activeUntil = now + 60
+			nextStart = now + Siesta.delay(rng:NextInteger(1,10))
 			local wave = table.clone(rank)
-			wave.expires = os.clock()+60
+			wave.expires = activeUntil
 			Workspace:SetAttribute("TauroUntil",Workspace:GetServerTimeNow()+60)
 			Net.fireAll("Announce","¡Chacales de Tauro! Avenida del Mercado · 60 s")
 			for i,z in {27,43,59,75} do
 				spawnRival(wave,district,template,Vector3.new(if i%2==0 then 6 else -6,.6,z))
+			end
+			return true
+		end
+		while true do
+			task.wait(math.max(0,nextStart-os.clock()))
+			-- A manual launch may have moved the deadline while we were asleep.
+			if os.clock() >= nextStart then
+				local ok, err = pcall(launchTauro)
+				if not ok then warn("Tauro", err) end
 			end
 		end
 	end)

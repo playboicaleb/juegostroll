@@ -136,6 +136,11 @@ local function treasureDrop()
 end
 
 local events = {
+	tauro = { cooldown = 1, run = function(player)
+		local started, message = Registry.get("BossService").startTauro()
+		if not started then feedback(player, message); return false end
+		return "Chacales de Tauro en el Mercado · 60 s"
+	end },
 	tournament = { cooldown = 1, run = function(player)
 		return Registry.get("GymService").openSignup(player)
 	end },
@@ -170,7 +175,7 @@ local function runEvent(player, eventName)
 	elseif result == false then
 		readyAt[eventName] = now + 3
 	else
-		feedback(player, "Evento lanzado en este servidor.")
+		feedback(player, if type(result) == "string" then result else "Evento lanzado en este servidor.")
 	end
 end
 
@@ -195,7 +200,7 @@ local function announce(player, input)
 	feedback(player, "Aviso publicado.")
 end
 
-local shortcuts = { gym = "tournament", npc = "gym", doble = "boost", caja = "chest", bombo = "boss" }
+local shortcuts = { tauro = "tauro", gym = "tournament", npc = "gym", doble = "boost", caja = "chest", bombo = "boss" }
 local function runCommand(player, input)
 	if not canHost(player) then return end
 	local text = input:match("^%s*(.-)%s*$")
@@ -211,7 +216,7 @@ local function runCommand(player, input)
 	elseif shortcuts[command] and argument == "" then
 		runEvent(player, shortcuts[command])
 	else
-		feedback(player, "Comandos: ;gym · ;npc · ;aviso mensaje · ;doble · ;caja · ;bombo · ;cmds")
+		feedback(player, "Comandos: ;gym · ;npc · ;tauro · ;aviso mensaje · ;doble · ;caja · ;bombo · ;cmds")
 	end
 end
 

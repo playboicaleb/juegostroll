@@ -100,7 +100,8 @@ local function mount(role)
 	events.BackgroundTransparency = 1
 	events.BorderSizePixel = 0
 	events.ScrollBarThickness = 3
-	events.CanvasSize = UDim2.fromOffset(0, 250)
+	events.CanvasSize = UDim2.new()
+	events.AutomaticCanvasSize = Enum.AutomaticSize.Y
 	events.Active = true
 	events.ScrollingDirection = Enum.ScrollingDirection.Y
 	events.Parent = frame
@@ -136,6 +137,7 @@ local function mount(role)
 	execute.Activated:Connect(submit)
 	command.FocusLost:Connect(function(enterPressed) if enterPressed then submit() end end)
 	for index, event in {
+		{ id = "tauro", title = "Forzar Chacales de Tauro", syntax = ";tauro" },
 		{ id = "gym", title = "Probar con NPC", syntax = ";npc" },
 		{ id = "boost", title = "⚡ Doble Bombo", syntax = ";doble" },
 		{ id = "chest", title = "📦 Caja sorpresa", syntax = ";caja" },
