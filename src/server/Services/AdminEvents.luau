@@ -189,7 +189,7 @@ local events = {
 	end },
 	boost = { cooldown = 210, run = function(player) economy.grantServerBoost(player, 2, 180) end },
 	chest = { cooldown = 90, run = treasureDrop },
-	tauro = { cooldown = 70, run = function(player)
+	tauro = { cooldown = 110, run = function(player)
 		local ok, why = Registry.get("BossService").callTauro()
 		if not ok then
 			feedback(player, why or "No se pudo llamar a los Chacales.")
