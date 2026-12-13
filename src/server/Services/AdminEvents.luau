@@ -104,38 +104,6 @@ local function editAccess(player, action, value)
 	feedback(player, if action == "approve" then "Admin aprobado." else "Acceso revocado.")
 end
 
-local function treasureDrop()
-	local chest = Instance.new("Part")
-	chest.Name = "Caja sorpresa de La Siesta"
-	chest.Size = Vector3.new(3.4, 2.2, 2.4)
-	chest.Position = Vector3.new(0, 1.55, -20)
-	chest.Anchored = true
-	chest.Material = Enum.Material.WoodPlanks
-	chest.Color = Color3.fromRGB(179, 121, 61)
-	chest.Parent = workspace
-
-	local prompt = Instance.new("ProximityPrompt")
-	prompt.ActionText = "Reclamar"
-	prompt.ObjectText = "Caja sorpresa · 2.000 Bombo"
-	prompt.KeyboardKeyCode = Enum.KeyCode.E
-	prompt.GamepadKeyCode = Enum.KeyCode.ButtonX
-	prompt.MaxActivationDistance = 10
-	prompt.Parent = chest
-	local claimed = {}
-	prompt.Triggered:Connect(function(player)
-		local char = player.Character
-		local root = char and char:FindFirstChild("HumanoidRootPart")
-		local hum = char and char:FindFirstChildOfClass("Humanoid")
-		if not chest.Parent or not root or not hum or hum.Health <= 0 or (root.Position - chest.Position).Magnitude > 11
-			or claimed[player.UserId] or not data.get(player) then return end
-		claimed[player.UserId] = true
-		economy.addGoo(player, 2000)
-		Net.fireClient("Notify", player, "Caja sorpresa · +2.000 Bombo")
-	end)
-	task.delay(60, function() chest:Destroy() end)
-	Net.fireAll("Announce", "¡Salió una caja sorpresa en la mitad de la calle! Tienes 60 segundos.")
-end
-
 -- 🌮 Lluvia de tacos (ALL servers, like the music): the admin's server
 -- publishes it with MessagingService and every server sets
 -- workspace.TacoEventStart / TacoEventUntil / TacoEventSong. Clients draw the
@@ -188,7 +156,6 @@ local events = {
 		return Registry.get("GymService").practice(player)
 	end },
 	boost = { cooldown = 210, run = function(player) economy.grantServerBoost(player, 2, 180) end },
-	chest = { cooldown = 90, run = treasureDrop },
 	tauro = { cooldown = 110, run = function(player)
 		local ok, why = Registry.get("BossService").callTauro()
 		if not ok then
@@ -250,7 +217,7 @@ local function announce(player, input)
 	feedback(player, "Aviso publicado.")
 end
 
-local shortcuts = { gym = "tournament", npc = "gym", doble = "boost", caja = "chest", bombo = "boss", tacos = "tacos", tauro = "tauro" }
+local shortcuts = { gym = "tournament", npc = "gym", doble = "boost", bombo = "boss", tacos = "tacos", tauro = "tauro" }
 local function runCommand(player, input)
 	if not canHost(player) then return end
 	local text = input:match("^%s*(.-)%s*$")
@@ -266,7 +233,7 @@ local function runCommand(player, input)
 	elseif shortcuts[command] and argument == "" then
 		runEvent(player, shortcuts[command])
 	else
-		feedback(player, "Comandos: ;gym · ;npc · ;aviso mensaje · ;doble · ;caja · ;bombo · ;tauro · ;tacos · ;cmds")
+		feedback(player, "Comandos: ;gym · ;npc · ;aviso mensaje · ;doble · ;bombo · ;tauro · ;tacos · ;cmds")
 	end
 end
 
