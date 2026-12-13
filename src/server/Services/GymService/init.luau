@@ -184,8 +184,13 @@ end
 -- Both the timer and the authorized admin panel share a single signup window.
 function Service.openSignup(p)
 	local now = clock()
-	if not nextAt or active or signup then
-		if p then Net.fireClient("AdminFeedback",p,"Ya hay una convocatoria o pelea en curso.") end
+	if signup then
+		-- Retrying from the panel never resets the timer or opens a second round.
+		if p then send(p,"invite",signup.deadline) end
+		return false
+	end
+	if not nextAt or active then
+		if p then Net.fireClient("AdminFeedback",p,if active then "Hay una pelea en curso." else "El gimnasio no está listo.") end
 		return false
 	end
 	nextAt = now + Rules.period
@@ -209,11 +214,17 @@ function Service.practice(p)
 	return begin({[p]=true},true)
 end
 
+local function updateWaiting()
+	local count = 0
+	for _ in signup.entries do count += 1 end
+	for p in signup.entries do send(p,"waiting",signup.deadline,count) end
+end
+
 function Service:onPlayerAdded(p)
 	if signup then send(p,"invite",signup.deadline) end
 end
 function Service:onPlayerRemoving(p)
-	if signup then signup.entries[p]=nil end
+	if signup and signup.entries[p] then signup.entries[p]=nil; updateWaiting() end
 	if active then
 		for _,f in active.roster do
 			if f.player==p then eliminate(f); f.player=nil end
@@ -228,9 +239,7 @@ function Service:start()
 	Net.onServer("GymJoin",function(p,answer)
 		if signup and clock()<signup.deadline then
 			signup.entries[p] = if answer=="yes" then true else nil
-			if answer=="yes" then
-				Net.fireClient("Notify",p,"Inscripción confirmada en Gym de St Mary.")
-			end
+			updateWaiting()
 		end
 	end)
 	Net.onServer("GymStrike",function(p)

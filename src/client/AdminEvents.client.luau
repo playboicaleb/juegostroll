@@ -81,7 +81,7 @@ local function mount(role)
 	size.MaxSize = Vector2.new(450, 510)
 	size.Parent = frame
 
-	UI.label({ parent = frame, text = "Cabina de La Siesta", size = UDim2.new(1, -68, 0, 30),
+	local heading = UI.label({ parent = frame, text = "Cabina de La Siesta", size = UDim2.new(1, -68, 0, 30),
 		position = UDim2.fromOffset(14, 10), align = Enum.TextXAlignment.Left })
 	local close = UI.button({ parent = frame, text = "×", size = UDim2.fromOffset(42, 42),
 		position = UDim2.new(1, -52, 0, 8) })
@@ -100,11 +100,30 @@ local function mount(role)
 	events.BackgroundTransparency = 1
 	events.BorderSizePixel = 0
 	events.ScrollBarThickness = 3
-	events.CanvasSize = UDim2.fromOffset(0, 300)
+	events.CanvasSize = UDim2.fromOffset(0, 250)
 	events.Active = true
 	events.ScrollingDirection = Enum.ScrollingDirection.Y
 	events.Parent = frame
 
+	-- A fixed touch target avoids competing with vertical scrolling on phones.
+	local startGym = UI.button({parent=frame,text="Iniciar Gym de St Mary",position=UDim2.fromOffset(14,5),
+		size=UDim2.new(1,-78,0,44),colour=Color3.fromRGB(30,110,157)})
+	events:GetPropertyChangedSignal("Visible"):Connect(function()
+		startGym.Visible = events.Visible
+		heading.Visible = not events.Visible
+	end)
+	heading.Visible = false
+	startGym.Activated:Connect(function()
+		local pending = "Solicitando convocatoria…"
+		local status = feedback
+		status.Text = pending
+		Net.fireServer("AdminEvent","tournament")
+		task.delay(5,function()
+			if status.Parent and frame.Visible and events.Visible and status.Text==pending then
+				status.Text = "Sin respuesta. Vuelve a tocar Iniciar o escribe ;gym."
+			end
+		end)
+	end)
 	local command = inputBox(events, "Escribe tu aviso o ;cmds", 0.74, UDim2.fromOffset(0, 0))
 	local execute = UI.button({ parent = events, text = "Enviar", position = UDim2.new(0.76, 0, 0, 0),
 		size = UDim2.new(0.24, 0, 0, 44), colour = Color3.fromRGB(86, 67, 137) })
@@ -117,7 +136,6 @@ local function mount(role)
 	execute.Activated:Connect(submit)
 	command.FocusLost:Connect(function(enterPressed) if enterPressed then submit() end end)
 	for index, event in {
-		{ id = "tournament", title = "Iniciar Gym de St Mary", syntax = ";gym" },
 		{ id = "gym", title = "Probar con NPC", syntax = ";npc" },
 		{ id = "boost", title = "⚡ Doble Bombo", syntax = ";doble" },
 		{ id = "chest", title = "📦 Caja sorpresa", syntax = ";caja" },

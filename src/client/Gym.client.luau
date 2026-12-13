@@ -1,8 +1,8 @@
 local player = game:GetService("Players").LocalPlayer
 local modules = game:GetService("ReplicatedStorage"):WaitForChild("Modules")
-local Net = require(modules.Net)
-local Format = require(modules.Format)
-local UI = require(script.Parent.UI)
+local Net = require(modules:WaitForChild("Net"))
+local Format = require(modules:WaitForChild("Format"))
+local UI = require(script.Parent:WaitForChild("UI"))
 local controls = game:GetService("ContextActionService")
 local gui = Instance.new("ScreenGui")
 gui.Name,gui.DisplayOrder,gui.ResetOnSpawn = "Gym de St Mary",9,false
@@ -40,6 +40,9 @@ local function dismiss(answer)
 end
 yes.Activated:Connect(function() dismiss("yes") end)
 no.Activated:Connect(function() dismiss("no") end)
+local waiting = panel(325,46,.24)
+local waitingText = label(waiting,"",UDim2.fromOffset(8,8),UDim2.new(1,-16,1,-16),gold)
+local entrants = 0
 local hud = panel(315,58,.18)
 local status = label(hud,"",UDim2.fromOffset(6,5),UDim2.new(1,-12,0,24),gold)
 local tip = label(hud,"",UDim2.fromOffset(8,31),UDim2.new(1,-16,0,20))
@@ -72,15 +75,22 @@ local function tickHud()
 		title.Text = ("Gym de St Mary · %d s"):format(seconds)
 		if seconds==0 then dismiss(nil) end
 	end
+	if waiting.Visible then
+		waitingText.Text = ("Gym de St Mary · %d inscritos · %d s"):format(entrants,seconds)
+		if seconds==0 then waiting.Visible=false end
+	end
 	if hud.Visible then status.Text = ("%s  ·  %d s  ·  ♥ %d"):format(if practice then "Prueba" else "Gym de St Mary",seconds,hp) end
 	if board.Visible and now>ending then board.Visible=false end
 end
 Net.onClient("GymState",function(kind,a,b)
 	if kind=="invite" then
-		board.Visible = false
+		waiting.Visible,board.Visible = false,false
 		deadline,invite.Visible = a,true
 		if input:GetLastInputType().Name:match("^Gamepad") then selection.SelectedObject=yes end
+	elseif kind=="waiting" then
+		deadline,entrants,waiting.Visible = a,b,true
 	elseif kind=="close" then
+		waiting.Visible = false
 		dismiss(nil)
 	elseif kind=="cancel" then
 		game:GetService("StarterGui"):SetCore("SendNotification",{Title="Gym de St Mary",Text="Faltan participantes. Sin premio."})
