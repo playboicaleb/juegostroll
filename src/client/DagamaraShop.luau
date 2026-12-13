@@ -26,7 +26,8 @@ local function text(parent, value, size, position, font, color)
 	return label
 end
 
-function DagamaraShop.new(gui, net, format, player, state)
+-- `actions[id]` runs on the client for offers marked `client = true`.
+function DagamaraShop.new(gui, net, format, player, state, actions)
 	local cream = Color3.fromRGB(255, 234, 204)
 	local gray = Color3.fromRGB(199, 192, 204)
 	local frame = Instance.new("Frame")
@@ -140,7 +141,15 @@ function DagamaraShop.new(gui, net, format, player, state)
 			if offer.enabled then
 				first = first or action
 				if wanted == offer.id then preferred = action end
-				action.Activated:Connect(function() net.fireServer("DagamaraBuy", name, offer.id) end)
+				action.Activated:Connect(function()
+					if offer.client then
+						local run = actions and actions[offer.id]
+						dismiss()
+						if run then run() end
+					else
+						net.fireServer("DagamaraBuy", name, offer.id)
+					end
+				end)
 			end
 		end
 

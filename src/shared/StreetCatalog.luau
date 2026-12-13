@@ -35,6 +35,9 @@ function Catalog.get(title, player, balance, rebirths, petCount)
 				detail = ("%d renacimientos"):format(GameConfig.BoxRebirths),
 				action = if full then "Sin espacio" else Format.number(cost) .. " Bombo", enabled = not full and rebirths >= GameConfig.BoxRebirths and balance >= cost })
 		end
+		-- Handled on the client (DagamaraShop `actions`): opens Mascotas in Evolucionar mode.
+		table.insert(rows, { id = "combine", title = "🔀 Combinar mascotas", detail = "3 iguales sin equipar → 1 más fuerte",
+			action = "Combinar", enabled = true, client = true })
 		return "Peces 88% · Ronnie 11% · 🐷🍎 1%", rows
 	elseif title == "Tienda de rangos" then
 		local current = player:GetAttribute("ShopRank") or 0

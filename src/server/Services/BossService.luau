@@ -393,15 +393,6 @@ local function buildDagamara()
 	talk.Triggered:Connect(function(player)
 		say(bubble, DAGAMARA_LINES[math.random(#DAGAMARA_LINES)])
 	end)
-
-	-- F / △: combine pets. The client opens the Mascotas panel in "Evolucionar"
-	-- mode (ClientMain listens for prompts with the DagamaraPets attribute).
-	local pets = prompt(root, "Combinar mascotas", "Dagamara (mamá de Paolo)", Enum.KeyCode.F)
-	pets.UIOffset = Vector2.new(0, 60)
-	pets:SetAttribute("DagamaraPets", true)
-	pets.Triggered:Connect(function(player)
-		say(bubble, ("Tráeme 3 mascotas iguales, %s, que yo te las junto en una más fuerte."):format(player.DisplayName))
-	end)
 end
 
 -- ============================================================ BOSS
@@ -604,6 +595,14 @@ function spawnBoss()
 end
 
 -- ============================================================ SWORD
+local startTauroWave: (() -> boolean)? = nil
+-- Admin panel: call the Chacales de Tauro now (this server).
+function BossService.callTauro(): (boolean, string?)
+	if not startTauroWave then return false, "Los Chacales todavía están cargando. Prueba en unos segundos." end
+	if not startTauroWave() then return false, "Los Chacales de Tauro ya están en la avenida." end
+	return true
+end
+
 function BossService.spawnEventBoss()
 	return spawnBoss()
 end
@@ -984,9 +983,9 @@ local function buildRivals()
 			template = makeAvatar(rank.name,rank)
 			if not template then task.wait(15) end
 		until template
-		while true do
-			task.wait(math.max(0,nextStart-os.clock()))
-			nextStart = os.clock() + Siesta.delay(rng:NextInteger(1,10))
+		-- Also used by the admin panel (AdminEvents "tauro"). False if a wave is on.
+		startTauroWave = function()
+			if (Workspace:GetAttribute("TauroUntil") or 0) > Workspace:GetServerTimeNow() then return false end
 			local wave = table.clone(rank)
 			wave.expires = os.clock()+60
 			Workspace:SetAttribute("TauroUntil",Workspace:GetServerTimeNow()+60)
@@ -994,6 +993,12 @@ local function buildRivals()
 			for i,z in {27,43,59,75} do
 				spawnRival(wave,district,template,Vector3.new(if i%2==0 then 6 else -6,.6,z))
 			end
+			return true
+		end
+		while true do
+			task.wait(math.max(0,nextStart-os.clock()))
+			nextStart = os.clock() + Siesta.delay(rng:NextInteger(1,10))
+			startTauroWave()
 		end
 	end)
 	for number, district in GameConfig.AldoDistricts do
