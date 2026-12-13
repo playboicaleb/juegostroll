@@ -27,7 +27,7 @@ export type Achievement = {
 local Achievements: { Achievement } = {
 	-- onboarding: these fire in the first minute and teach the loop
 	{ id = "first_tap", name = "First Contact", desc = "Tap the vat once", stat = "totalClicks", goal = 1, crystals = 25 },
-	{ id = "first_upgrade", name = "Getting Started", desc = "Buy your first upgrade", stat = "upgradesBought", goal = 1, crystals = 50 },
+	{ id = "first_upgrade", name = "Getting Started", desc = "Compra tu primer rango", stat = "upgradesBought", goal = 1, crystals = 50 },
 	{ id = "first_zone", name = "Expanding", desc = "Unlock a second zone", stat = "zonesUnlocked", goal = 2, crystals = 100 },
 
 	-- tap ladder

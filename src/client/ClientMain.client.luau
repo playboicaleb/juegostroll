@@ -38,7 +38,7 @@ AudioEngine.init()
 local state = {
 	goo = 0, crystals = 0, rebirths = 0, zone = 1,
 	clickPower = 1, autoIncome = 0, mult = 1,
-	upgrades = {}, pets = {}, equipped = {}, passes = {},
+	rank = 0, pets = {}, equipped = {}, passes = {},
 }
 
 local displayedGoo = 0 -- smoothed for the counter animation
@@ -122,26 +122,36 @@ local function refreshTopBar()
 	ui.rateLabel.Text = ("+%s/s  •  x%.1f"):format(Format.number(state.autoIncome), state.mult)
 end
 
-local function refreshUpgrades()
-	for _, def in GameConfig.Upgrades do
-		local row = ui.upgradeRows[def.id]
-		if row then
-			local level = state.upgrades[def.id] or 0
-			local cost = GameConfig.upgradeCost(def.id, level)
-			row.title.Text = ("%s  Lv.%d"):format(def.name, level)
-			row.button.Text = Format.number(cost)
-			local affordable = state.goo >= cost
-			row.button.BackgroundColor3 = affordable
-				and Color3.fromRGB(60, 200, 110)
-				or Color3.fromRGB(90, 90, 100)
-			row.button.AutoButtonColor = affordable
-		end
+local function refreshRanks()
+	local currentLevel = GameConfig.streetRankLevel(state.rank)
+	local currentRank = GameConfig.StreetRanks[state.rank]
+	ui.rankSummary.Text = ("%s  ·  %d/%d rangos"):format(
+		if currentRank then currentRank.name else "Sin rango", currentLevel, #GameConfig.StreetRankOrder)
+	for level, id in GameConfig.StreetRankOrder do
+		local row = ui.rankRows[id]
+		local def = GameConfig.StreetRanks[id]
+		local nextRank = level == currentLevel + 1
+		local affordable = nextRank and state.rebirths >= def.rebirths and state.goo >= def.cost
+		row.button.Text = if level == currentLevel then "Actual" elseif level < currentLevel then "Superado"
+			elseif not nextRank then "Bloqueado" elseif state.rebirths < def.rebirths then ("%d renacim."):format(def.rebirths)
+			else Format.number(def.cost) .. " Bombo"
+		row.frame.BackgroundColor3 = if level == currentLevel then Color3.fromRGB(39, 70, 60)
+			elseif nextRank then Color3.fromRGB(44, 43, 75) else Color3.fromRGB(24, 18, 40)
+		row.button.BackgroundColor3 = if affordable then Color3.fromRGB(48, 144, 100) else Color3.fromRGB(82, 76, 97)
+		row.button.AutoButtonColor = affordable
+		row.button.Active = affordable
 	end
 	local cost = GameConfig.rebirthCost(state.rebirths)
-	ui.rebirthButton.Text = ("REBIRTH  (%s)"):format(Format.number(cost))
-	ui.rebirthButton.BackgroundColor3 = state.goo >= cost
-		and Color3.fromRGB(255, 150, 40) or Color3.fromRGB(90, 90, 100)
+	ui.rebirthButton.Text = ("Renacer · %s Bombo"):format(Format.number(cost))
+	ui.rebirthButton.BackgroundColor3 = if state.goo >= cost then Color3.fromRGB(200, 113, 46) else Color3.fromRGB(90, 90, 100)
 end
+
+player:GetAttributeChangedSignal("ShopRank"):Connect(function()
+	state.rank = player:GetAttribute("ShopRank") or 0
+	refreshRanks()
+end)
+state.rank = player:GetAttribute("ShopRank") or 0
+refreshRanks()
 
 local petTemplates = ReplicatedStorage:FindFirstChild("PetModels")
 local followers: { Model } = {}
@@ -246,16 +256,16 @@ task.spawn(function()
 end)
 
 -- ============================================================ buttons
-for _, def in GameConfig.Upgrades do
-	local row = ui.upgradeRows[def.id]
-	if row then
-		row.button.MouseButton1Click:Connect(function()
-			Net.fireServer("BuyUpgrade", def.id, ui.buyAmount.value)
-		end)
-	end
+for _, id in GameConfig.StreetRankOrder do
+	ui.rankRows[id].button.Activated:Connect(function()
+		local rank = GameConfig.StreetRanks[id]
+		if id == GameConfig.nextStreetRank(state.rank) and state.rebirths >= rank.rebirths and state.goo >= rank.cost then
+			Net.fireServer("BuyRank", id)
+		end
+	end)
 end
 
-ui.rebirthButton.MouseButton1Click:Connect(function()
+ui.rebirthButton.Activated:Connect(function()
 	Net.fireServer("Rebirth")
 end)
 
@@ -301,7 +311,7 @@ Net.onClient("InitialData", function(data)
 		AudioEngine.applySettings(data.settings)
 	end
 	displayedGoo = data.goo
-	refreshTopBar(); refreshUpgrades(); refreshPets()
+	refreshTopBar(); refreshRanks(); refreshPets()
 	if data.daily and data.daily.canClaim then
 		UIBuilder.pulse(ui.dailyButton)
 	end
@@ -323,22 +333,24 @@ Net.onClient("StateSync", function(s)
 	if math.abs(displayedGoo - s.goo) > math.max(10, s.goo * 0.02) then
 		displayedGoo = s.goo
 	end
-	refreshUpgrades()
+	refreshRanks()
 end)
 
-Net.onClient("UpgradeBought", function(id, level, spent)
-	state.upgrades[id] = level
-	displayedGoo -= spent
-	refreshUpgrades(); refreshTopBar()
-	UIBuilder.toast(ui, "Upgraded!")
+Net.onClient("RankBought", function(id, balance)
+	state.rank = id
+	state.goo = balance
+	displayedGoo = balance
+	refreshRanks(); refreshTopBar(); refreshDagamaraShop()
+	UIBuilder.toast(ui, "Nuevo rango · " .. GameConfig.StreetRanks[id].name)
 	AudioEngine.playPurchase()
 end)
 
 Net.onClient("Rebirthed", function(rebirths, crystals)
 	state.rebirths = rebirths
-	state.upgrades = {}
+	state.rank = 0
+	state.goo = 0
 	displayedGoo = 0
-	refreshUpgrades(); refreshTopBar()
+	refreshRanks(); refreshTopBar()
 	UIBuilder.bigBanner(ui, ("REBIRTH %d!  +%s 💎"):format(rebirths, Format.number(crystals)))
 end)
 
@@ -381,7 +393,7 @@ Net.onClient("AldoReward", function(name, amount, balance)
 	state.goo = balance
 	displayedGoo = balance
 	refreshTopBar()
-	refreshUpgrades()
+	refreshRanks()
 	refreshDagamaraShop()
 	UIBuilder.popText(ui, "+" .. Format.number(amount))
 	UIBuilder.toast(ui, ("%s vencido · +%s Bombo"):format(name, Format.number(amount)))

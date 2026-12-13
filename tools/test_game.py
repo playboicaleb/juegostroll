@@ -32,10 +32,12 @@ def test_game_config():
     assert total_weight == 10000, f"Pet rarity weights sum to {total_weight}, expected 10000"
     print(f"  + PASS: Pet rarity odds sum to 10,000 (100%): {weights}")
 
-    # Check upgrade definitions
-    upgrades = re.findall(r'id\s*=\s*"(\w+)"', text)
-    assert len(upgrades) >= 5, f"Expected at least 5 upgrades, found {len(upgrades)}"
-    print(f"  + PASS: Found {len(upgrades)} upgrade definitions: {upgrades[:5]}")
+    # Rank IDs remain stable across saves; ordering is explicit.
+    order = re.search(r"StreetRankOrder\s*=\s*\{([^}]+)\}", text)
+    assert order, "Street rank order is missing"
+    ranks = re.findall(r"\d+", order.group(1))
+    assert len(ranks) == len(set(ranks)) and {"1", "2", "3"} <= set(ranks)
+    print(f"  + PASS: {len(ranks)} street ranks with stable legacy IDs")
 
     # Check offline efficiency cap
     max_offline_hrs = re.search(r'MaxOfflineHours\s*=\s*(\d+)', text)
@@ -68,7 +70,7 @@ def test_balance_sim():
     sim_script = ROOT / "tools" / "balance_sim.py"
     res = subprocess.run([sys.executable, str(sim_script), "--hours", "6", "--check"], capture_output=True, text=True)
     assert res.returncode == 0, f"Balance simulation failed:\n{res.stdout}\n{res.stderr}"
-    print("  + PASS: Balance simulation passed all target metrics (4 rebirths in 6h)")
+    print("  + PASS: Rank balance simulation passed all target metrics")
 
 
 def test_site_manifest_sync():

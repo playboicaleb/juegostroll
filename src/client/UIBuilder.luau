@@ -90,7 +90,7 @@ function UIBuilder.build(player: Player)
 	updateScale()
 	workspace.CurrentCamera:GetPropertyChangedSignal("ViewportSize"):Connect(updateScale)
 
-	local ui: any = { gui = gui, upgradeRows = {}, buyAmount = { value = 1 } }
+	local ui: any = { gui = gui, rankRows = {} }
 
 	-- ---------------------------------------------------- top bar
 	local top = Instance.new("Frame")
@@ -156,26 +156,26 @@ function UIBuilder.build(player: Player)
 		local title = label(p, name, UDim2.new(1, -60, 0, 36), UDim2.new(0, 12, 0, 8))
 		title.TextXAlignment = Enum.TextXAlignment.Left
 		local close = button(p, "X", UDim2.new(0, 40, 0, 40), UDim2.new(1, -48, 0, 6), Color3.fromRGB(200, 60, 60))
-		close.MouseButton1Click:Connect(function() p.Visible = false end)
+		close.Activated:Connect(function() p.Visible = false end)
 		panels[name] = p
 		return p
 	end
 
 	local function navButton(text: string, panelName: string)
 		local b = button(nav, text, UDim2.new(0, 74, 0, 56), UDim2.new(), PALETTE.panel)
-		b.MouseButton1Click:Connect(function()
+		b.Activated:Connect(function()
 			for n, p in panels do p.Visible = (n == panelName) and not p.Visible end
 		end)
 		return b
 	end
 
-	local upgradesPanel = makePanel("Upgrades")
+	local ranksPanel = makePanel("Rangos")
 	local petsPanel = makePanel("Mascotas")
 	local shopPanel = makePanel("Shop")
 	local boardPanel = makePanel("Top Players")
 	local codesPanel = makePanel("Codes")
 
-	navButton("⬆️", "Upgrades")
+	navButton("⬆️", "Rangos")
 	navButton("📦", "Mascotas")
 	navButton("🛒", "Shop")
 	navButton("🏆", "Top Players")
@@ -183,45 +183,48 @@ function UIBuilder.build(player: Player)
 
 	ui.dailyButton = button(nav, "🎁", UDim2.new(0, 74, 0, 56), UDim2.new(), PALETTE.accent2)
 
-	-- ---------------------------------------------------- upgrades panel
-	local upScroll = Instance.new("ScrollingFrame")
-	upScroll.Size = UDim2.new(1, -20, 1, -110)
-	upScroll.Position = UDim2.new(0, 10, 0, 52)
-	upScroll.BackgroundTransparency = 1
-	upScroll.ScrollBarThickness = 4
-	upScroll.AutomaticCanvasSize = Enum.AutomaticSize.Y
-	upScroll.CanvasSize = UDim2.new()
-	upScroll.Parent = upgradesPanel
-	local upLayout = Instance.new("UIListLayout")
-	upLayout.Padding = UDim.new(0, 8)
-	upLayout.Parent = upScroll
+	-- ---------------------------------------------------- ranks panel
+	ui.rankSummary = label(ranksPanel, "Sin rango", UDim2.new(1, -24, 0, 24), UDim2.fromOffset(12, 51))
+	ui.rankSummary.TextXAlignment = Enum.TextXAlignment.Left
+	local rankScroll = Instance.new("ScrollingFrame")
+	rankScroll.Size = UDim2.new(1, -20, 1, -163)
+	rankScroll.Position = UDim2.fromOffset(10, 82)
+	rankScroll.BackgroundTransparency = 1
+	rankScroll.ScrollBarThickness = 4
+	rankScroll.AutomaticCanvasSize = Enum.AutomaticSize.Y
+	rankScroll.CanvasSize = UDim2.new()
+	rankScroll.Parent = ranksPanel
+	local rankLayout = Instance.new("UIListLayout")
+	rankLayout.Padding = UDim.new(0, 8)
+	rankLayout.Parent = rankScroll
 
-	for _, def in GameConfig.Upgrades do
+	for level, id in GameConfig.StreetRankOrder do
+		local def = GameConfig.StreetRanks[id]
 		local row = Instance.new("Frame")
-		row.Size = UDim2.new(1, 0, 0, 56)
+		row.LayoutOrder = level
+		row.Size = UDim2.new(1, -5, 0, 67)
 		row.BackgroundColor3 = PALETTE.bg
-		row.Parent = upScroll
+		row.Parent = rankScroll
 		corner(row)
-		local t = label(row, def.name, UDim2.new(0.55, 0, 0, 26), UDim2.new(0, 10, 0, 6))
-		t.TextXAlignment = Enum.TextXAlignment.Left
-		local sub = label(row, ("+%d tap  +%d/s"):format(def.addClick, def.addAuto), UDim2.new(0.55, 0, 0, 18), UDim2.new(0, 10, 0, 32))
-		sub.TextXAlignment = Enum.TextXAlignment.Left
-		sub.TextColor3 = PALETTE.dim
-		local b = button(row, "0", UDim2.new(0.38, 0, 0, 44), UDim2.new(0.6, 0, 0, 6), Color3.fromRGB(60, 200, 110))
-		ui.upgradeRows[def.id] = { frame = row, title = t, button = b }
+		local name = label(row, def.name, UDim2.new(0.62, -10, 0, 23), UDim2.fromOffset(8, 5))
+		name.TextXAlignment = Enum.TextXAlignment.Left
+		local bonus = label(row, ("%.2gx Bombo · +%d vida · +%d%% daño"):format(
+			def.mult, def.health, math.round((def.damage - 1) * 100)), UDim2.new(0.62, -10, 0, 19), UDim2.fromOffset(8, 28))
+		bonus.TextXAlignment = Enum.TextXAlignment.Left
+		bonus.TextColor3 = PALETTE.dim
+		local income = label(row, ("+%d por toque · +%d/s base"):format(def.click, def.passive),
+			UDim2.new(0.62, -10, 0, 16), UDim2.fromOffset(8, 47))
+		income.TextXAlignment = Enum.TextXAlignment.Left
+		income.TextColor3 = PALETTE.dim
+		local buy = button(row, Format.number(def.cost), UDim2.new(0.35, -2, 0, 46), UDim2.new(0.64, 0, 0, 10),
+			Color3.fromRGB(90, 90, 100))
+		buy.TextWrapped = true
+		ui.rankRows[id] = { frame = row, button = buy }
 	end
 
-	-- buy-amount toggle: x1 / x10 / MAX. Fewer taps = more purchases.
-	local amounts = { 1, 10, 100 }
-	local amtIndex = 1
-	local amtBtn = button(upgradesPanel, "Buy x1", UDim2.new(0.45, 0, 0, 44), UDim2.new(0, 10, 1, -52), Color3.fromRGB(70, 90, 160))
-	amtBtn.MouseButton1Click:Connect(function()
-		amtIndex = (amtIndex % #amounts) + 1
-		ui.buyAmount.value = amounts[amtIndex]
-		amtBtn.Text = "Buy x" .. amounts[amtIndex]
-	end)
-
-	ui.rebirthButton = button(upgradesPanel, "REBIRTH", UDim2.new(0.48, 0, 0, 44), UDim2.new(0.5, 0, 1, -52), PALETTE.accent2)
+	ui.rebirthButton = button(ranksPanel, "Renacer", UDim2.new(1, -24, 0, 45), UDim2.new(0, 12, 1, -51), PALETTE.accent2)
+	label(ranksPanel, "Al renacer pierdes Bombo, rango y armas. Conservas tus mascotas.",
+		UDim2.new(1, -24, 0, 23), UDim2.new(0, 12, 1, -78)).TextColor3 = PALETTE.dim
 
 	-- ---------------------------------------------------- pets panel
 	local petScroll = Instance.new("ScrollingFrame")

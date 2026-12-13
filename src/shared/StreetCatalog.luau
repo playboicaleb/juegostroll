@@ -43,13 +43,15 @@ function Catalog.get(title, player, balance, rebirths)
 		return "Peces 88% · Ronnie 11% · 🐷🍎 1%", rows
 	elseif title == "Tienda de rangos" then
 		local current = player:GetAttribute("ShopRank") or 0
-		for id, rank in GameConfig.StreetRanks do
-			rows[id] = { id = id, title = ("%s · %d×"):format(rank.name, rank.mult),
-				detail = ("%d renacimientos · +%d vida"):format(rank.rebirths, rank.health),
-				action = if current >= id then "Adquirido" else Format.number(rank.cost) .. " Bombo",
-				enabled = id == current + 1 and rebirths >= rank.rebirths and balance >= rank.cost }
+		local currentLevel = GameConfig.streetRankLevel(current)
+		for level, id in GameConfig.StreetRankOrder do
+			local rank = GameConfig.StreetRanks[id]
+			rows[level] = { id = id, title = ("%s · %.2gx"):format(rank.name, rank.mult),
+				detail = ("%d renacimientos · +%d vida · +%d%% daño"):format(rank.rebirths, rank.health, math.round((rank.damage - 1) * 100)),
+				action = if level <= currentLevel then "Adquirido" else Format.number(rank.cost) .. " Bombo",
+				enabled = level == currentLevel + 1 and rebirths >= rank.rebirths and balance >= rank.cost }
 		end
-		return "Tu rango dura hasta el próximo renacimiento.", rows
+		return "Sube de rango para ganar más Bombo, vida y daño.", rows
 	end
 	return nil, nil
 end

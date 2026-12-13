@@ -11,7 +11,7 @@ local readyAt = {}
 local economy
 local data
 
-local OWNER_ID = 402034317 -- Calepi19
+local OWNER_ID = require(Modules.GameConfig).EventOwnerUserId
 local accessStore = DataStoreService:GetDataStore("StreetEventAccess_v1")
 local ACCESS_KEY = "approved"
 local freshRead = Instance.new("DataStoreGetOptions")
@@ -179,7 +179,13 @@ end
 local shortcuts = { doble = "boost", caja = "chest", bombo = "boss" }
 local function runCommand(player, input)
 	if not canHost(player) then return end
-	local command, argument = input:match("^%s*[;/]([%a]+)%s*(.-)%s*$")
+	local text = input:match("^%s*(.-)%s*$")
+	if text == "" then return end
+	if not text:match("^[;/]") then
+		announce(player, text)
+		return
+	end
+	local command, argument = text:match("^[;/]([%a]+)%s*(.-)%s*$")
 	command = if command then command:lower() else ""
 	if command == "aviso" then
 		announce(player, argument)
@@ -198,6 +204,8 @@ function AdminEvents:start()
 	end)
 	Net.onServer("AdminCommand", runCommand)
 	Net.onServer("AdminAccess", editAccess)
+	Players.PlayerAdded:Connect(setRole)
+	for _, player in Players:GetPlayers() do setRole(player) end
 	task.spawn(function()
 		while true do
 			readAccess()
@@ -206,8 +214,5 @@ function AdminEvents:start()
 	end)
 end
 
-function AdminEvents:onPlayerAdded(player)
-	setRole(player)
-end
 
 return AdminEvents

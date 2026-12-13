@@ -19,6 +19,7 @@ local RunService = game:GetService("RunService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local t = require(script.Parent.Validate)
+local GameConfig = require(script.Parent.GameConfig)
 
 local Net = {}
 
@@ -37,12 +38,12 @@ export type RemoteDef = {
 local REMOTES: { [string]: RemoteDef } = {
 	-- ---- client -> server (all validated + rate limited)
 	Click = { direction = "ClientToServer", args = { t.integer(1, 100) }, cooldown = 0.1 },
-	BuyUpgrade = { direction = "ClientToServer", args = { t.stringMax(32), t.integer(1, 100) }, cooldown = 0.05 },
+	BuyRank = { direction = "ClientToServer", args = { t.integer(1, #GameConfig.StreetRankOrder) }, cooldown = 0.25 },
 	Rebirth = { direction = "ClientToServer", cooldown = 1 },
 	AdminEvent = { direction = "ClientToServer", args = { t.stringMax(25) }, cooldown = 0.65 },
 	AdminCommand = { direction = "ClientToServer", args = { t.stringMax(210) }, cooldown = 0.65 },
-	AdminAccess = { direction = "ClientToServer", args = { t.stringMax(12), t.stringMax(24) }, cooldown = 0.75 },
-	DagamaraBuy = { direction = "ClientToServer", args = { t.stringMax(40), t.integer(1, 10) }, cooldown = 0.25 },
+	AdminAccess = { direction = "ClientToServer", args = { t.oneOf({ "list", "approve", "revoke" }), function(value) return typeof(value) == "string" and #value <= 24 end }, cooldown = 0.75 },
+	DagamaraBuy = { direction = "ClientToServer", args = { t.stringMax(40), t.integer(1, math.max(10, #GameConfig.StreetRankOrder)) }, cooldown = 0.25 },
 	EquipPet = { direction = "ClientToServer", args = { t.stringMax(64) }, cooldown = 0.1 },
 	ClaimDaily = { direction = "ClientToServer", cooldown = 1 },
 	RedeemCode = { direction = "ClientToServer", args = { t.stringMax(32) }, cooldown = 1 },
@@ -57,7 +58,7 @@ local REMOTES: { [string]: RemoteDef } = {
 	InitialData = { direction = "ServerToClient" },
 	DagamaraCatalog = { direction = "ServerToClient" },
 	StateSync = { direction = "ServerToClient" },
-	UpgradeBought = { direction = "ServerToClient" },
+	RankBought = { direction = "ServerToClient" },
 	Rebirthed = { direction = "ServerToClient" },
 	HatchResult = { direction = "ServerToClient" },
 	EquipUpdate = { direction = "ServerToClient" },

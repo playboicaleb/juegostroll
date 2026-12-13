@@ -12,6 +12,7 @@ local GameConfig = {}
 -- ============================================================ CORE ECONOMY
 GameConfig.Title = "Juegos Troll Simulator"
 GameConfig.CurrencyName = "Bombo"
+GameConfig.EventOwnerUserId = 402034317 -- Calepi19
 GameConfig.BaseClickPower = 2
 GameConfig.AutoTickRate = 1 -- seconds between passive income ticks
 GameConfig.MaxOfflineHours = 8 -- cap so nobody returns to an absurd number
@@ -22,9 +23,7 @@ GameConfig.OfflineEfficiency = 0.5 -- offline earns 50% of online rate
 GameConfig.MaxClicksPerSecond = 20
 GameConfig.ClickBatchWindow = 0.2 -- client batches taps and sends every 0.2s
 
--- ============================================================ UPGRADES
--- cost = baseCost * (growth ^ level).  Growth of ~1.15 is the genre standard:
--- fast early wins, meaningful late-game walls that sell boosts.
+-- Historical prices for the one-time refund of retired upgrades.
 GameConfig.Upgrades = {
 	{ id = "click",   name = "Audífonos sin batería",   baseCost = 10,   growth = 1.15, addClick = 1,  addAuto = 0,   maxLevel = 500 },
 	{ id = "auto",    name = "Cargador prestado",       baseCost = 100,  growth = 1.18, addClick = 0,  addAuto = 1,   maxLevel = 500 },
@@ -49,8 +48,6 @@ GameConfig.Zones = {
 -- Cost curve and reward curve. Multiplier is (1 + rebirths * 0.5) so the
 -- second rebirth feels great and the tenth still matters.
 GameConfig.Rebirth = {
-	-- Tuned via tools/balance_sim.py: 1e5 put the first rebirth at ~33 min,
-	-- past the point most players churn. 5e4 lands it at ~22 min.
 	baseCost = 5e4,
 	growth = 4.5,
 	multPerRebirth = 0.5,
@@ -94,11 +91,31 @@ GameConfig.BoxPets = {
 
 GameConfig.HealthPerRebirth = 10
 
+-- IDs 1–3 keep their old meaning in saved profiles.
+GameConfig.StreetRankOrder = { 4, 5, 1, 6, 2, 9, 7, 10, 11, 12, 13, 3, 8 }
 GameConfig.StreetRanks = {
-	{ name = "Chacal", mult = 2, health = 25, cost = 250000, rebirths = 2 },
-	{ name = "Pesao del Bloque", mult = 3, health = 60, cost = 12000000, rebirths = 6 },
-	{ name = "Leyenda del Barrio", mult = 5, health = 110, cost = 450000000, rebirths = 10 },
+	[4] = { name = "Vecino", mult = 1.15, health = 5, cost = 120, rebirths = 0, click = 1, passive = 0, damage = 1.05 },
+	[5] = { name = "Chamaco de la Esquina", mult = 1.35, health = 12, cost = 700, rebirths = 0, click = 3, passive = 1, damage = 1.10 },
+	[1] = { name = "Chacal", mult = 2, health = 25, cost = 6500, rebirths = 0, click = 7, passive = 4, damage = 1.18 },
+	[6] = { name = "Guardián de la Cuadra", mult = 2.5, health = 40, cost = 45000, rebirths = 1, click = 16, passive = 9, damage = 1.28 },
+	[2] = { name = "Pesao del Bloque", mult = 3, health = 60, cost = 350000, rebirths = 3, click = 32, passive = 20, damage = 1.40 },
+	[9] = { name = "El de la Esquina", mult = 3.5, health = 72, cost = 1500000, rebirths = 4, click = 85, passive = 60, damage = 1.48 },
+	[7] = { name = "Patrón del Barrio", mult = 4, health = 85, cost = 6000000, rebirths = 5, click = 180, passive = 140, damage = 1.55 },
+	[10] = { name = "Duro de La Siesta", mult = 4.3, health = 91, cost = 25000000, rebirths = 6, click = 520, passive = 390, damage = 1.60 },
+	[11] = { name = "Jefe de la Cuadra", mult = 4.6, health = 97, cost = 100000000, rebirths = 7, click = 1450, passive = 970, damage = 1.64 },
+	[12] = { name = "El del Mando", mult = 4.8, health = 102, cost = 300000000, rebirths = 8, click = 3700, passive = 2400, damage = 1.68 },
+	[13] = { name = "Vieja Escuela", mult = 4.9, health = 106, cost = 1400000000, rebirths = 9, click = 8500, passive = 5000, damage = 1.72 },
+	[3] = { name = "Leyenda del Barrio", mult = 5, health = 110, cost = 6000000000, rebirths = 10, click = 11000, passive = 7000, damage = 1.75 },
+	[8] = { name = "Dueño de La Siesta", mult = 7, health = 155, cost = 45000000000, rebirths = 12, click = 20000, passive = 14000, damage = 2 },
 }
+
+function GameConfig.streetRankLevel(id: number?): number
+	return table.find(GameConfig.StreetRankOrder, id or 0) or 0
+end
+
+function GameConfig.nextStreetRank(id: number?): number?
+	return GameConfig.StreetRankOrder[GameConfig.streetRankLevel(id) + 1]
+end
 
 GameConfig.Pets = {
 	{ id = "paolo_fish", name = "Peces muertos de Paolo", rarity = "Common", mult = 0.06, icon = "" },

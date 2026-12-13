@@ -25,6 +25,17 @@ local serverBoost = { mult = 1, expires = 0 }
 
 function EconomyService:onPlayerAdded(player: Player)
 	EconomyService.setupPlayer(player)
+	local data = DataManager.get(player)
+	if not data or data.stats.retiredUpgradesRefunded then return end
+	local refund = 0
+	for _, upgrade in GameConfig.Upgrades do
+		local levels = math.clamp(math.floor(data.upgrades[upgrade.id] or 0), 0, upgrade.maxLevel)
+		for level = 0, levels - 1 do
+			refund += GameConfig.upgradeCost(upgrade.id, level)
+		end
+	end
+	data.goo += refund
+	data.stats.retiredUpgradesRefunded = 1
 end
 
 function EconomyService:onPlayerRemoving(player: Player)
@@ -96,20 +107,15 @@ end
 function EconomyService.getClickPower(player: Player): number
 	local data = DataManager.get(player)
 	if not data then return 0 end
-	local base = GameConfig.BaseClickPower
-	for _, u in GameConfig.Upgrades do
-		base += (data.upgrades[u.id] or 0) * u.addClick
-	end
-	return base * EconomyService.getMultiplier(player)
+	local rank = GameConfig.StreetRanks[data.stats.streetRank or 0]
+	return (GameConfig.BaseClickPower + (if rank then rank.click else 0)) * EconomyService.getMultiplier(player)
 end
 
 function EconomyService.getAutoIncome(player: Player): number
 	local data = DataManager.get(player)
 	if not data then return 0 end
-	local auto = 0
-	for _, u in GameConfig.Upgrades do
-		auto += (data.upgrades[u.id] or 0) * u.addAuto
-	end
+	local rank = GameConfig.StreetRanks[data.stats.streetRank or 0]
+	local auto = if rank then rank.passive else 0
 	if EconomyService.hasPass and EconomyService.hasPass(player, "AutoClicker") then
 		auto += GameConfig.Gamepasses.AutoClicker.cps * GameConfig.BaseClickPower
 	end
@@ -176,35 +182,21 @@ function EconomyService.handleClicks(player: Player, count: any)
 	if ach then ach:bump(player, "totalClicks", granted) end
 end
 
--- ---------------------------------------------------------- upgrades
-function EconomyService.buyUpgrade(player: Player, upgradeId: any, requestedAmount: any)
+-- ---------------------------------------------------------- street ranks
+function EconomyService.buyRank(player: Player, id: number)
 	local data = DataManager.get(player)
-	if not data then return end
-	if typeof(upgradeId) ~= "string" then return end
+	if not data or GameConfig.nextStreetRank(data.stats.streetRank) ~= id then return end
+	local rank = GameConfig.StreetRanks[id]
+	if data.rebirths < rank.rebirths or data.goo < rank.cost then return end
 
-	local def = GameConfig.getUpgrade(upgradeId)
-	if not def then return end -- unknown id => forged remote
-
-	local amount = if typeof(requestedAmount) == "number" then math.clamp(math.floor(requestedAmount), 1, 100) else 1
-	local level = data.upgrades[upgradeId] or 0
-	local bought, spent = 0, 0
-
-	for _ = 1, amount do
-		if level >= def.maxLevel then break end
-		local cost = GameConfig.upgradeCost(upgradeId, level)
-		if data.goo < cost then break end
-		data.goo -= cost
-		level += 1
-		bought += 1
-		spent += cost
-	end
-
-	if bought > 0 then
-		data.upgrades[upgradeId] = level
-		Net.fireClient("UpgradeBought", player, upgradeId, level, spent)
-		local ach = Registry.tryGet("AchievementService")
-		if ach then ach:bump(player, "upgradesBought", bought) end
-	end
+	data.goo -= rank.cost
+	data.stats.streetRank = id
+	player:SetAttribute("ShopRank", id)
+	local bossService = Registry.tryGet("BossService")
+	if bossService then bossService.refreshCombatHealth(player) end
+	Net.fireClient("RankBought", player, id, data.goo)
+	local ach = Registry.tryGet("AchievementService")
+	if ach then ach:bump(player, "upgradesBought", 1) end
 end
 
 -- ---------------------------------------------------------- rebirth
@@ -218,6 +210,7 @@ function EconomyService.rebirth(player: Player)
 	data.goo = 0
 	data.upgrades = {}
 	data.stats.streetRank = nil
+	player:SetAttribute("ShopRank", 0)
 	data.stats.bomboWeaponOwned = nil
 	data.stats.bomboWeapon = nil
 	data.rebirths += 1
@@ -273,7 +266,7 @@ end
 -- ---------------------------------------------------------- loops
 function EconomyService:start()
 	Net.onServer("Click", function(player, count) EconomyService.handleClicks(player, count) end)
-	Net.onServer("BuyUpgrade", function(player, id, amount) EconomyService.buyUpgrade(player, id, amount) end)
+	Net.onServer("BuyRank", EconomyService.buyRank)
 	Net.onServer("Rebirth", function(player) EconomyService.rebirth(player) end)
 
 	-- ONE loop for every player. Never one loop per player — that is how idle

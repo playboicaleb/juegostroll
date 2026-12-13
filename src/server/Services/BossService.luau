@@ -124,7 +124,7 @@ local function animateWalk(hum: Humanoid)
 	end)
 end
 
-local function applyCombatHealth(player: Player)
+function BossService.refreshCombatHealth(player: Player)
 	local profile = Data.get(player)
 	local hum = player.Character and player.Character:FindFirstChildOfClass("Humanoid")
 	if not profile or not hum or hum.Health <= 0 then return end
@@ -636,7 +636,8 @@ local function onSwing(player: Player, tool: Tool, weapon)
 	animateStrike(char, "Right", math.rad(75), 0.09)
 	local profile = Data.get(player)
 	if not profile or weapon ~= (WEAPONS[profile.stats.bomboWeapon or 1] or WEAPONS[1]) then return end
-	local hitDamage = math.floor(weapon.damage * (1 + 0.12 * profile.rebirths))
+	local rank = GameConfig.StreetRanks[profile.stats.streetRank or 0]
+	local hitDamage = math.floor(weapon.damage * (1 + 0.12 * profile.rebirths) * (if rank then rank.damage else 1))
 
 	local hrp = char:FindFirstChild("HumanoidRootPart")
 	if not hrp then return end
@@ -700,7 +701,7 @@ end
 function BossService.resetCombat(player: Player)
 	local profile = Data.get(player)
 	if profile then syncShop(player, profile) end
-	applyCombatHealth(player)
+	BossService.refreshCombatHealth(player)
 	focusByPlayer[player] = 0
 	player:SetAttribute("NinjaFocus", 0)
 	giveSword(player)
@@ -838,14 +839,9 @@ end
 local function buildRanks()
 	local stand = block({ Name = "Rangos del barrio", Position = Vector3.new(15.5, 1.7, -50),
 		Size = Vector3.new(5, 2.2, 3), Color = Color3.fromRGB(62, 44, 98), Material = Enum.Material.Slate })
-	addShopClerk(stand, Vector3.new(15.2, 0.6, -46), "Tienda de rangos", function(player, profile, id)
-			local rank = GameConfig.StreetRanks[id]
-			if not rank or id ~= (profile.stats.streetRank or 0) + 1
-				or profile.rebirths < rank.rebirths or profile.goo < rank.cost then return end
-			profile.goo -= rank.cost
-			profile.stats.streetRank = id
-			applyCombatHealth(player)
-		end)
+	addShopClerk(stand, Vector3.new(15.2, 0.6, -46), "Tienda de rangos", function(player, _, id)
+		Economy.buyRank(player, id)
+	end)
 	local gate = block({ Name = "Salida de La Siesta", Position = Vector3.new(0, 4, 153),
 		Size = Vector3.new(19, 8, 1.1), Color = Color3.fromRGB(29, 45, 57), Material = Enum.Material.DiamondPlate })
 	sign(gate, "Salida de La Siesta", Vector3.new(0, 5.6, 0))
@@ -853,7 +849,7 @@ local function buildRanks()
 		local data = Data.get(player)
 		if not data then return end
 		local wins = data.stats.bomboWins or 0
-		local ready = data.rebirths >= 12 and wins >= 3 and (data.stats.streetRank or 0) >= 3
+		local ready = data.rebirths >= 12 and wins >= 3 and GameConfig.streetRankLevel(data.stats.streetRank) >= GameConfig.streetRankLevel(3)
 		Net.fireClient("Notify", player, if ready then "Requisitos completos. El siguiente mapa abrirá en otra actualización."
 			else ("%d/12 renacimientos · %d/3 victorias contra El Bombo · Rango Leyenda del Barrio"):format(data.rebirths, wins))
 	end)
@@ -987,7 +983,7 @@ function BossService:onPlayerAdded(player: Player)
 	if profile then syncShop(player, profile) end
 	local function prepareCharacter(character)
 		if character:WaitForChild("Humanoid", 8) and player.Character == character then
-			applyCombatHealth(player)
+			BossService.refreshCombatHealth(player)
 			giveSword(player)
 		end
 	end

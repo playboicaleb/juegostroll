@@ -3,7 +3,9 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local ContextActionService = game:GetService("ContextActionService")
 local GuiService = game:GetService("GuiService")
 local UserInputService = game:GetService("UserInputService")
-local Net = require(ReplicatedStorage:WaitForChild("Modules").Net)
+local Modules = ReplicatedStorage:WaitForChild("Modules")
+local Net = require(Modules.Net)
+local ownerId = require(Modules.GameConfig).EventOwnerUserId
 local UI = require(script.Parent:WaitForChild("UI"))
 local player = Players.LocalPlayer
 
@@ -79,7 +81,7 @@ local function mount(role)
 	events.ScrollingDirection = Enum.ScrollingDirection.Y
 	events.Parent = frame
 
-	local command = inputBox(events, "Escribe ;aviso texto o ;cmds", 0.74, UDim2.fromOffset(0, 0))
+	local command = inputBox(events, "Escribe tu aviso o ;cmds", 0.74, UDim2.fromOffset(0, 0))
 	local execute = UI.button({ parent = events, text = "Enviar", position = UDim2.new(0.76, 0, 0, 0),
 		size = UDim2.new(0.24, 0, 0, 44), colour = Color3.fromRGB(86, 67, 137) })
 	local function submit()
@@ -182,15 +184,15 @@ local function mount(role)
 	closePanel = function() setVisible(false) end
 	toggle.Activated:Connect(function() setVisible(not frame.Visible) end)
 	close.Activated:Connect(closePanel)
-	ContextActionService:BindAction("ToggleStreetAdmin", function(_, inputState)
+	ContextActionService:BindActionAtPriority("ToggleStreetAdmin", function(_, inputState)
 		if UserInputService:GetFocusedTextBox() then return Enum.ContextActionResult.Pass end
 		if inputState == Enum.UserInputState.Begin then setVisible(not frame.Visible) end
 		return Enum.ContextActionResult.Sink
-	end, false, Enum.KeyCode.F8, Enum.KeyCode.DPadUp)
+	end, false, Enum.ContextActionPriority.High.Value, Enum.KeyCode.F8, Enum.KeyCode.DPadUp)
 end
 
 local function updateRole()
-	local role = player:GetAttribute("StreetAdminRole")
+	local role = if player.UserId == ownerId then "owner" else player:GetAttribute("StreetAdminRole")
 	if currentRole == role then return end
 	currentRole = role
 	if gui then
@@ -202,6 +204,8 @@ local function updateRole()
 	if role == "owner" or role == "admin" then mount(role) end
 end
 
+player:GetAttributeChangedSignal("StreetAdminRole"):Connect(updateRole)
+updateRole()
 Net.onClient("AdminFeedback", function(message)
 	if feedback then feedback.Text = message end
 end)
@@ -210,5 +214,3 @@ Net.onClient("AdminAccessList", function(users)
 	accessList = users
 	if renderAccess then renderAccess(users) end
 end)
-player:GetAttributeChangedSignal("StreetAdminRole"):Connect(updateRole)
-updateRole()

@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-Balance simulator for Slime Factory Tycoon.
+Balance simulator for the Paolo Simulator rank ladder.
 
 Parses src/shared/GameConfig.luau directly (no duplicate source of truth) and
 simulates a player session to answer the questions that actually decide whether
@@ -44,18 +44,14 @@ def _num(raw: str) -> float:
 
 
 @dataclass
-class Upgrade:
-    id: str
+class Rank:
+    id: int
     name: str
-    base_cost: float
-    growth: float
-    add_click: float
-    add_auto: float
-    max_level: int
-    level: int = 0
-
-    def cost(self) -> float:
-        return math.floor(self.base_cost * (self.growth**self.level))
+    cost: float
+    rebirths: int
+    mult: float
+    click: float
+    passive: float
 
 
 @dataclass
@@ -68,7 +64,7 @@ class Zone:
 
 @dataclass
 class Config:
-    upgrades: list[Upgrade] = field(default_factory=list)
+    ranks: list[Rank] = field(default_factory=list)
     zones: list[Zone] = field(default_factory=list)
     base_click: float = 1.0
     rebirth_base: float = 1e5
@@ -86,23 +82,20 @@ def parse_config(path: Path) -> Config:
     if m:
         cfg.base_click = _num(m.group(1))
 
-    for m in re.finditer(
-        r'\{\s*id\s*=\s*"(\w+)"\s*,\s*name\s*=\s*"([^"]+)"\s*,\s*baseCost\s*=\s*([\d.eE+-]+)\s*,'
-        r"\s*growth\s*=\s*([\d.eE+-]+)\s*,\s*addClick\s*=\s*([\d.eE+-]+)\s*,"
-        r"\s*addAuto\s*=\s*([\d.eE+-]+)\s*,\s*maxLevel\s*=\s*(\d+)",
-        text,
+    order = re.search(r"StreetRankOrder\s*=\s*\{([^}]+)\}", text)
+    rank_defs = {}
+    for match in re.finditer(
+        r'\[(\d+)\]\s*=\s*\{\s*name\s*=\s*"([^"]+)"\s*,([^}]+)\}', text
     ):
-        cfg.upgrades.append(
-            Upgrade(
-                id=m.group(1),
-                name=m.group(2),
-                base_cost=_num(m.group(3)),
-                growth=_num(m.group(4)),
-                add_click=_num(m.group(5)),
-                add_auto=_num(m.group(6)),
-                max_level=int(m.group(7)),
+        rank_id, name, definition = match.groups()
+        fields = dict(re.findall(r"(\w+)\s*=\s*([\d.eE+-]+)", definition))
+        if {"cost", "rebirths", "mult", "click", "passive"} <= fields.keys():
+            rank_defs[int(rank_id)] = Rank(
+                int(rank_id), name, _num(fields["cost"]), int(fields["rebirths"]),
+                _num(fields["mult"]), _num(fields["click"]), _num(fields["passive"]),
             )
-        )
+    if order:
+        cfg.ranks = [rank_defs[int(rank_id)] for rank_id in re.findall(r"\d+", order.group(1))]
 
     for m in re.finditer(
         r'\{\s*id\s*=\s*(\d+)\s*,\s*name\s*=\s*"([^"]+)"\s*,'
@@ -135,9 +128,7 @@ def fmt(v: float) -> str:
 
 
 def simulate(cfg: Config, hours: float, extra_mult: float, cps: float, verbose: bool) -> dict:
-    """Greedy-but-sane player model: buys the upgrade with the best
-    income-per-goo ratio whenever affordable. Real players are worse than this,
-    so treat results as a best case."""
+    """Model a player buying successive ranks and renouncing when affordable."""
     dt = 1.0
     steps = int(hours * 3600 / dt)
 
@@ -145,23 +136,29 @@ def simulate(cfg: Config, hours: float, extra_mult: float, cps: float, verbose: 
     lifetime = 0.0
     zone_idx = 0
     rebirths = 0
-    for u in cfg.upgrades:
-        u.level = 0
+    rank_level = 0
 
     events: list[dict] = []
     milestones: dict[str, float] = {}
     last_progress_t = 0.0
     max_stall = 0.0
 
+    def current_rank() -> Rank | None:
+        return cfg.ranks[rank_level - 1] if rank_level else None
+
     def multiplier() -> float:
-        z = cfg.zones[zone_idx].mult if cfg.zones else 1.0
-        return (1 + rebirths * cfg.mult_per_rebirth) * z * extra_mult
+        zone_mult = cfg.zones[zone_idx].mult
+        rank = current_rank()
+        rank_mult = rank.mult if rank else 1.0
+        return (1 + rebirths * cfg.mult_per_rebirth) * zone_mult * rank_mult * extra_mult
 
     def click_power() -> float:
-        return (cfg.base_click + sum(u.level * u.add_click for u in cfg.upgrades)) * multiplier()
+        rank = current_rank()
+        return (cfg.base_click + (rank.click if rank else 0.0)) * multiplier()
 
     def auto_income() -> float:
-        return sum(u.level * u.add_auto for u in cfg.upgrades) * multiplier()
+        rank = current_rank()
+        return (rank.passive if rank else 0.0) * multiplier()
 
     for step in range(steps):
         t = step * dt
@@ -178,33 +175,28 @@ def simulate(cfg: Config, hours: float, extra_mult: float, cps: float, verbose: 
                 events.append({"t_min": round(t / 60, 2), "event": f"Unlocked {cfg.zones[zone_idx].name}"})
             last_progress_t = t
 
-        # buy best-value upgrade
-        bought = True
-        while bought:
-            bought = False
-            best, best_ratio = None, 0.0
-            for u in cfg.upgrades:
-                if u.level >= u.max_level:
-                    continue
-                c = u.cost()
-                if c <= goo and c > 0:
-                    gain = u.add_auto + u.add_click * cps
-                    ratio = gain / c
-                    if ratio > best_ratio:
-                        best, best_ratio = u, ratio
-            if best:
-                goo -= best.cost()
-                best.level += 1
-                bought = True
-                last_progress_t = t
+        rc = math.floor(cfg.rebirth_base * (cfg.rebirth_growth**rebirths))
+        # Players can only purchase the next rank. Skip purchases that cost
+        # more than renouncing or offer no time advantage for this cycle.
+        if rank_level < len(cfg.ranks):
+            candidate = cfg.ranks[rank_level]
+            income_now = income / dt
+            if goo < rc and rebirths >= candidate.rebirths and goo >= candidate.cost and income_now > 0:
+                zone_mult = cfg.zones[zone_idx].mult
+                income_next = ((cfg.base_click + candidate.click) * cps + candidate.passive)
+                income_next *= (1 + rebirths * cfg.mult_per_rebirth) * zone_mult * candidate.mult * extra_mult
+                if (rc - goo + candidate.cost) / income_next < (rc - goo) / income_now:
+                    goo -= candidate.cost
+                    rank_level += 1
+                    last_progress_t = t
+                    if rebirths == 0:
+                        events.append({"t_min": round(t / 60, 2), "event": f"Rango: {candidate.name}"})
 
         # rebirth when affordable
-        rc = cfg.rebirth_base * (cfg.rebirth_growth**rebirths)
         if goo >= rc:
             rebirths += 1
             goo = 0.0
-            for u in cfg.upgrades:
-                u.level = 0
+            rank_level = 0
             key = f"rebirth{rebirths}"
             if rebirths <= 5:
                 milestones[key] = t / 60
@@ -253,7 +245,7 @@ def check_health(result: dict) -> list[str]:
 
 
 def main() -> int:
-    ap = argparse.ArgumentParser(description="Simulate Slime Factory Tycoon progression.")
+    ap = argparse.ArgumentParser(description="Simulate Paolo Simulator progression.")
     ap.add_argument("--hours", type=float, default=6.0)
     ap.add_argument("--mult", type=float, default=1.0, help="extra multiplier, e.g. 2 for the 2x Goo pass")
     ap.add_argument("--cps", type=float, default=3.0, help="average taps per second (3 = casual)")
@@ -266,8 +258,8 @@ def main() -> int:
         return 2
 
     cfg = parse_config(CONFIG_PATH)
-    if not cfg.upgrades or not cfg.zones:
-        print("error: failed to parse upgrades/zones from GameConfig.luau", file=sys.stderr)
+    if not cfg.ranks or not cfg.zones:
+        print("error: failed to parse ranks/zones from GameConfig.luau", file=sys.stderr)
         return 2
 
     free = simulate(cfg, args.hours, args.mult, args.cps, False)
@@ -278,7 +270,7 @@ def main() -> int:
         print("=" * 62)
         print(f"  BALANCE SIM  --  {args.hours}h session, {args.cps} taps/s, {args.mult}x mult")
         print("=" * 62)
-        print(f"  parsed: {len(cfg.upgrades)} upgrades, {len(cfg.zones)} zones")
+        print(f"  parsed: {len(cfg.ranks)} ranks, {len(cfg.zones)} zones")
         print(f"  rebirths reached : {free['rebirths']}")
         print(f"  lifetime goo     : {free['lifetime_goo']}")
         print(f"  final zone       : {free['final_zone']}")
