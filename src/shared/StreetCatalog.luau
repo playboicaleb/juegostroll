@@ -2,7 +2,7 @@ local GameConfig = require(script.Parent.GameConfig)
 local Format = require(script.Parent.Format)
 local Catalog = {}
 
-Catalog.BossRequiredRebirths = 10
+Catalog.BossRequiredRebirths = 6
 Catalog.Weapons = {
 	{ name = "Espada de la Siesta", mesh = 483368738, texture = 483368752, originalHeight = 957.6954, length = 3.5, cost = 0, damage = 75, focus = 1, capacity = 30 },
 	{ name = "Sable Chancletazo", mesh = 497833725, texture = 497833727, originalHeight = 4.9808874, length = 4.4, cost = 6000, damage = 145, focus = 3, capacity = 90 },
@@ -20,7 +20,7 @@ function Catalog.get(title, player, balance, rebirths, petCount)
 			local purchased = bit32.band(owned, bit32.lshift(1, id - 1)) ~= 0
 			rows[id] = {
 				id = id, title = weapon.name,
-				detail = ("%d daño base%s"):format(weapon.damage, if locked then " · 10 renacimientos" else ""),
+				detail = ("%d daño base%s"):format(weapon.damage, if locked then (" · %d renacimientos"):format(Catalog.BossRequiredRebirths) else ""),
 				action = if locked then "Bloqueada" elseif current == id then "Equipada"
 					elseif purchased then "Equipar" else Format.number(weapon.cost) .. " Bombo",
 				enabled = not locked and current ~= id and (purchased or balance >= weapon.cost),

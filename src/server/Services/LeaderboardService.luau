@@ -36,22 +36,43 @@ local function readBoard(store, key)
 			return Players:GetNameFromUserIdAsync(tonumber(entry.key) or 0)
 		end)
 		if nameOk then name = resolved end
-		table.insert(entries, { rank = rank, name = name, value = entry.value })
+		table.insert(entries, { id = tonumber(entry.key), rank = rank, name = name, value = entry.value })
 	end
 	cachedTop[key] = entries
 end
 
 function LeaderboardService.getTop()
-	return cachedTop
+	-- Include live profiles even before the first global write or during a DataStore outage.
+	local live, entries = {}, {}
+	for _, player in Players:GetPlayers() do
+		local data = DataManager.get(player)
+		if data then
+			live[player.UserId] = true
+			table.insert(entries, { id = player.UserId, name = player.Name, value = data.rebirths })
+		end
+	end
+	for _, entry in cachedTop.rebirths do
+		if not live[entry.id] then table.insert(entries, table.clone(entry)) end
+	end
+	table.sort(entries, function(a,b)
+		if a.value == b.value then return a.name < b.name end
+		return a.value > b.value
+	end)
+	while #entries > TOP_N do table.remove(entries) end
+	for rank, entry in entries do entry.rank = rank end
+	return { rebirths = entries, goo = cachedTop.goo, global = #cachedTop.rebirths > 0 }
 end
 
 function LeaderboardService:start()
+	Net.onServer("RequestLeaderboard", function(player)
+		Net.fireClient("LeaderboardUpdate", player, LeaderboardService.getTop())
+	end)
 	task.spawn(function()
 		while true do
 			readBoard(rebirthBoard, "rebirths")
+			Net.fireAll("LeaderboardUpdate", LeaderboardService.getTop())
 			task.wait(1)
 			readBoard(gooBoard, "goo")
-			Net.fireAll("LeaderboardUpdate", cachedTop)
 			task.wait(READ_INTERVAL)
 		end
 	end)

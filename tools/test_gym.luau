@@ -16,6 +16,13 @@ end
 assert(rules.reward(2,1,1,false) == 100000)
 assert(rules.reward(4,2,1,false) == 150000)
 assert(rules.reward(4,3,1,false) == 75000)
+-- The farm rate already contains the multiplier. Never multiply it twice.
+for _,rate in {40, 1000, 1500000} do
+	local win = rules.reward(2,1,3,false,rate)
+	assert(win == 300000 + 300*rate and win > rules.period*rate)
+	assert(rules.reward(3,1,3,false,rate) > win)
+	assert(rules.reward(2,1,3,true,rate) == 0)
+end
 local order = {
 	{out=1,kills=4,hp=0},
 	{out=math.huge,kills=1,hp=75},
