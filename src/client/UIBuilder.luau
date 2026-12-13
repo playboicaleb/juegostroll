@@ -100,6 +100,20 @@ function UIBuilder.build(player: Player)
 	top.BackgroundTransparency = 0.1
 	top.Parent = gui
 	corner(top)
+	ui.topBar = top
+	if game:GetService("UserInputService").TouchEnabled then
+		local function fitTop()
+			-- Reserve physical pixels for Roblox's menu, chat and mic.
+			local narrow = gui.AbsoluteSize.X < 440
+			local left = if narrow then 10 else math.ceil(184 / scale.Scale)
+			local y = if narrow then math.ceil(62 / scale.Scale) else 10
+			top.Position = UDim2.fromOffset(left, y)
+			top.Size = UDim2.new(1, -left - 10, 0, 70)
+		end
+		fitTop()
+		gui:GetPropertyChangedSignal("AbsoluteSize"):Connect(fitTop)
+		scale:GetPropertyChangedSignal("Scale"):Connect(fitTop)
+	end
 
 	ui.gooLabel = label(top, "0 " .. GameConfig.CurrencyName, UDim2.new(0.5, -10, 0, 34), UDim2.new(0, 12, 0, 6))
 	ui.gooLabel.TextXAlignment = Enum.TextXAlignment.Left

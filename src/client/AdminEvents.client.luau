@@ -53,7 +53,18 @@ local function mount(role)
 	local frame = Instance.new("Frame")
 	frame.AnchorPoint = Vector2.new(1, 0.5)
 	frame.Position = UDim2.new(1, -14, 0.52, 0)
-	frame.Size = UDim2.new(0.89, 0, 0.77, 0)
+	local function fitPanel()
+		-- Keep the right thumb area free for farming in landscape.
+		if UserInputService.TouchEnabled then
+			toggle.Position = if gui.AbsoluteSize.X < 440
+				then UDim2.new(1, -130, 0, 114)
+				else UDim2.new(1, -270, 0, 62)
+		end
+		local short = gui.AbsoluteSize.Y < 400
+		frame.Size = UDim2.new(0.89, 0, if short then 0.93 else 0.77, 0)
+	end
+	fitPanel()
+	gui:GetPropertyChangedSignal("AbsoluteSize"):Connect(fitPanel)
 	frame.BackgroundColor3 = Color3.fromRGB(35, 34, 51)
 	frame.Visible = false
 	frame.Parent = gui
@@ -117,7 +128,13 @@ local function mount(role)
 	local access
 
 	-- ---------------------------------------------------- 🎵 Música (playlist for all servers)
-	local music = Instance.new("Frame")
+	-- Scroll the controls and tracks together on short landscape screens.
+	local music = Instance.new("ScrollingFrame")
+	music.ScrollingDirection = Enum.ScrollingDirection.Y
+	music.ScrollBarThickness = 4
+	music.BorderSizePixel = 0
+	music.CanvasSize = UDim2.new()
+	music.AutomaticCanvasSize = Enum.AutomaticSize.Y
 	music.Size = events.Size
 	music.Position = events.Position
 	music.BackgroundTransparency = 1
@@ -145,12 +162,11 @@ local function mount(role)
 		position = UDim2.new(0.30, 0, 0, 52), align = Enum.TextXAlignment.Left, scaled = false, textSize = 15 })
 	nowLabel.RichText = false
 	nowLabel.TextWrapped = true
-	local songs = Instance.new("ScrollingFrame")
-	songs.Size = UDim2.new(1, 0, 1, -98)
+	local songs = Instance.new("Frame")
+	songs.Size = UDim2.new(1, 0, 0, 0)
+	songs.AutomaticSize = Enum.AutomaticSize.Y
 	songs.Position = UDim2.fromOffset(0, 98)
-	songs.CanvasSize = UDim2.new()
-	songs.AutomaticCanvasSize = Enum.AutomaticSize.Y
-	songs.ScrollBarThickness = 4
+	songs.BorderSizePixel = 0
 	songs.BackgroundTransparency = 1
 	songs.Parent = music
 	local songLayout = Instance.new("UIListLayout")
@@ -262,6 +278,7 @@ local function mount(role)
 
 	local function setVisible(value)
 		frame.Visible = value
+		if UserInputService.TouchEnabled then toggle.Visible = not value end
 		if not value then command:ReleaseFocus() end
 		if string.match(UserInputService:GetLastInputType().Name, "^Gamepad") then
 			GuiService.SelectedObject = if value then eventsTab else nil
