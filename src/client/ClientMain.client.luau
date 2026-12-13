@@ -45,7 +45,8 @@ local displayedGoo = 0 -- smoothed for the counter animation
 local pendingClicks = 0
 
 local ui = UIBuilder.build(player)
-local dagamaraShop, openDagamaraShop, refreshDagamaraShop = require(script.Parent:WaitForChild("DagamaraShop")).new(ui.gui, Net, Format, player, state)
+local shopActions = {} -- filled in below (combine pets)
+local dagamaraShop, openDagamaraShop, refreshDagamaraShop = require(script.Parent:WaitForChild("DagamaraShop")).new(ui.gui, Net, Format, player, state, shopActions)
 
 -- The admin overlay is a separate ScreenGui above the catalog.
 local function syncMenuVisibility()
@@ -345,16 +346,14 @@ Net.onClient("PetInventory",function(pets,equipped)
 	AudioEngine.playPurchase()
 end)
 
--- Dagamara (by the spawn) also combines pets: her F / △ prompt opens the
--- Mascotas panel straight in "Evolucionar" mode.
-ProximityPromptService.PromptTriggered:Connect(function(petsPrompt, who)
-	if who ~= player or not petsPrompt:GetAttribute("DagamaraPets") then return end
-	if dagamaraShop.Visible then return end
+-- Dagamara of the pet shop ("Cajas de mascotas") has a "Combinar mascotas"
+-- row: it opens the Mascotas panel straight in "Evolucionar" mode.
+shopActions.combine = function()
 	for _, panel in ui.panels do panel.Visible = false end
 	ui.panels.Mascotas.Visible = true
 	if petMode ~= "evolve" then startEvolve() end
 	ui.petHint.Text = "Dagamara: elige 3 iguales sin equipar"
-end)
+end
 
 -- ============================================================ tap handling
 -- Every tap is instant on screen; we send the COUNT every 0.2s. One remote call

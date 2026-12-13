@@ -100,7 +100,7 @@ local function mount(role)
 	events.BackgroundTransparency = 1
 	events.BorderSizePixel = 0
 	events.ScrollBarThickness = 3
-	events.CanvasSize = UDim2.fromOffset(0, 300)
+	events.CanvasSize = UDim2.fromOffset(0, 350)
 	events.Active = true
 	events.ScrollingDirection = Enum.ScrollingDirection.Y
 	events.Parent = frame
@@ -140,6 +140,7 @@ local function mount(role)
 		{ id = "boost", title = "⚡ Doble Bombo", syntax = ";doble" },
 		{ id = "chest", title = "📦 Caja sorpresa", syntax = ";caja" },
 		{ id = "boss", title = "🥁 Llamar a El Bombo", syntax = ";bombo" },
+		{ id = "tauro", title = "🐺 Chacales de Tauro", syntax = ";tauro" },
 		{ id = "tacos", title = "🌮 Lluvia de tacos", syntax = ";tacos" },
 	} do
 		local button = UI.button({ parent = events, text = event.title, size = UDim2.new(0.67, 0, 0, 43),

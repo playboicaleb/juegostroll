@@ -189,6 +189,13 @@ local events = {
 	end },
 	boost = { cooldown = 210, run = function(player) economy.grantServerBoost(player, 2, 180) end },
 	chest = { cooldown = 90, run = treasureDrop },
+	tauro = { cooldown = 70, run = function(player)
+		local ok, why = Registry.get("BossService").callTauro()
+		if not ok then
+			feedback(player, why or "No se pudo llamar a los Chacales.")
+			return false
+		end
+	end },
 	tacos = { cooldown = require(Modules.GameConfig).TacoEvent.seconds + 5, run = tacoRain },
 	boss = { cooldown = 120, run = function(player)
 		if not Registry.get("BossService").spawnEventBoss() then
@@ -243,7 +250,7 @@ local function announce(player, input)
 	feedback(player, "Aviso publicado.")
 end
 
-local shortcuts = { gym = "tournament", npc = "gym", doble = "boost", caja = "chest", bombo = "boss", tacos = "tacos" }
+local shortcuts = { gym = "tournament", npc = "gym", doble = "boost", caja = "chest", bombo = "boss", tacos = "tacos", tauro = "tauro" }
 local function runCommand(player, input)
 	if not canHost(player) then return end
 	local text = input:match("^%s*(.-)%s*$")
@@ -259,7 +266,7 @@ local function runCommand(player, input)
 	elseif shortcuts[command] and argument == "" then
 		runEvent(player, shortcuts[command])
 	else
-		feedback(player, "Comandos: ;gym · ;npc · ;aviso mensaje · ;doble · ;caja · ;bombo · ;tacos · ;cmds")
+		feedback(player, "Comandos: ;gym · ;npc · ;aviso mensaje · ;doble · ;caja · ;bombo · ;tauro · ;tacos · ;cmds")
 	end
 end
 
