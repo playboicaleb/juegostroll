@@ -80,6 +80,12 @@ GameConfig.GamepassPetSlots = 5 -- extra
 -- Admin event "Tacos" (Cabina → ⚡ Comandos → 🌮 Lluvia de tacos, or ;tacos).
 -- While it lasts, new pets have `traitChance` of getting the "taco" trait
 -- (multiplier in SiestaRules.TraitMult). Songs are tried in order until one loads.
+-- "🗺️ Mapas" panel (MapService). `spawn` is the name of the part to land on.
+GameConfig.Maps = {
+	{ id = "siesta", name = "La Siesta", spawn = "Spawn", open = true },
+	{ id = "stmary", name = "St Mary", spawn = "", open = false },
+}
+
 -- Pets obtained while the Chacales de Tauro are out (workspace.TauroUntil)
 -- have this chance of the "toro" trait (🐂, multiplier in SiestaRules).
 GameConfig.ToroTraitChance = 0.35

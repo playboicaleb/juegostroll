@@ -155,7 +155,7 @@ function UIBuilder.build(player: Player)
 		local vp = workspace.CurrentCamera.ViewportSize
 		local y = if vp.X < 440 then 82 + math.ceil(62 / scale.Scale) else 96
 		nav.Position = UDim2.fromOffset(10,y)
-		navScale.Scale = math.clamp((vp.Y / scale.Scale - y - 12) / 448, .55, 1)
+		navScale.Scale = math.clamp((vp.Y / scale.Scale - y - 12) / 512, .5, 1)
 	end
 	fitNav()
 	scale:GetPropertyChangedSignal("Scale"):Connect(fitNav)
@@ -211,10 +211,22 @@ function UIBuilder.build(player: Player)
 
 	ui.tradePanel = makePanel("Trades")
 	ui.tradeButton = navButton("🔄", "Trades")
+
+	-- ---------------------------------------------------- maps panel
+	local mapsPanel = makePanel("Mapas")
+	navButton("🗺️", "Mapas")
+	ui.mapButtons = {}
+	for index, map in GameConfig.Maps do
+		local b = button(mapsPanel, if map.open then map.name else map.name .. "\nPRÓXIMAMENTE",
+			UDim2.new(1, -24, 0, 70), UDim2.fromOffset(12, 56 + (index - 1) * 82),
+			if map.open then Color3.fromRGB(48, 144, 100) else Color3.fromRGB(82, 76, 97))
+		b.AutoButtonColor = map.open
+		ui.mapButtons[map.id] = b
+	end
 	ui.dailyButton = button(nav, "🎁", UDim2.new(0, 74, 0, 56), UDim2.new(), PALETTE.accent2)
 
 	ui.dailyButton.Visible = false
-	ui.dailyButton.LayoutOrder = 8
+	ui.dailyButton.LayoutOrder = 9
 	-- ---------------------------------------------------- ranks panel
 	ui.rankSummary = label(ranksPanel, "Sin rango", UDim2.new(1, -24, 0, 24), UDim2.fromOffset(12, 51))
 	ui.rankSummary.TextXAlignment = Enum.TextXAlignment.Left

@@ -460,6 +460,13 @@ for _, id in GameConfig.StreetRankOrder do
 	end)
 end
 
+for id, b in ui.mapButtons do
+	b.Activated:Connect(function()
+		Net.fireServer("TravelMap", id)
+		ui.panels.Mapas.Visible = false
+	end)
+end
+
 ui.rebirthButton.Activated:Connect(function()
 	Net.fireServer("Rebirth")
 end)
