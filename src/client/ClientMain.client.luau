@@ -172,6 +172,21 @@ local function refreshFollowers()
 						glow.FillColor = glow.OutlineColor
 						glow.Parent = follower
 					end
+					if owned.trait == "taco" then
+						local _, size = follower:GetBoundingBox()
+						local tag = Instance.new("BillboardGui")
+						tag.Name = "TraitTaco"
+						tag.Size = UDim2.fromScale(1.6, 1.6)
+						tag.StudsOffsetWorldSpace = Vector3.new(0, size.Y / 2 + 1, 0)
+						tag.LightInfluence = 0
+						tag.Parent = follower
+						local emoji = Instance.new("TextLabel")
+						emoji.Size = UDim2.fromScale(1, 1)
+						emoji.BackgroundTransparency = 1
+						emoji.Text = "🌮"
+						emoji.TextScaled = true
+						emoji.Parent = tag
+					end
 					table.insert(followers, follower)
 				end
 				break
@@ -204,7 +219,7 @@ RunService.RenderStepped:Connect(function(dt)
 	end
 end)
 
-local trade, evolving, selected
+local trade, petMode, selected
 local function renderTrade()
 	if ui.tradePanel.Visible then
 		UIBuilder.renderTrade(ui,state,trade,function(...)
@@ -221,40 +236,78 @@ Net.onClient("TradeState",function(s)
 	renderTrade()
 end)
 
-local function refreshPets()
+-- Pet panel modes: nil (tap = equip), "evolve" (3 → 1) or "discard".
+-- Tap a pet to choose it, then the same button says "Confirmar".
+local refreshPets
+local function onPetTapped(uid)
+	if not petMode then
+		Net.fireServer("EquipPet", uid)
+		return
+	end
+	local pet = require(Modules.SiestaRules).find(state,uid)
+	if not pet then UIBuilder.toast(ui,"Desequípala primero."); return end
+	local def = GameConfig.getPet(pet.id)
+	if not def then return end
+	if petMode == "evolve" and (pet.stage or 0) >= 2 then UIBuilder.toast(ui,"Nivel máximo."); return end
+	selected = uid
+	refreshPets()
+	if petMode == "evolve" then
+		ui.petHint.Text = def.name.." · 3 → 1 · Nv. "..((pet.stage or 0)+2)
+		ui.evolve.Text = "Confirmar"
+	else
+		ui.petHint.Text = "¿Descartar "..def.name.."? No se recupera"
+		ui.discard.Text = "Confirmar"
+	end
+end
+
+refreshPets = function()
 	renderTrade()
-	UIBuilder.renderPets(ui, state.pets, state.equipped, function(uid)
-		if evolving then
-			local pet = require(Modules.SiestaRules).find(state,uid)
-			if not pet then UIBuilder.toast(ui,"Desequípala primero."); return end
-			if (pet.stage or 0) >= 2 then UIBuilder.toast(ui,"Nivel máximo."); return end
-			selected = uid
-			ui.petHint.Text = GameConfig.getPet(pet.id).name.." · 3 → 1 · Nv. "..((pet.stage or 0)+2)
-			ui.evolve.Text = "Confirmar"
-		else
-			Net.fireServer("EquipPet", uid)
-		end
-	end)
+	UIBuilder.renderPets(ui, state.pets, state.equipped, onPetTapped, selected)
 	refreshFollowers()
 end
 
-local function resetEvolution()
-	evolving, selected = false,nil
+local function resetPetMode()
+	petMode, selected = nil,nil
 	ui.evolve.Text = "Evolucionar"
+	ui.discard.Text = "Descartar"
 	refreshPets()
 end
-ui.panels.Mascotas:GetPropertyChangedSignal("Visible"):Connect(resetEvolution)
-ui.evolve.Activated:Connect(function()
-	if selected then Net.fireServer("PetAction","evolve",selected,"-") end
-	if evolving then resetEvolution(); return end
-	evolving = true
-	ui.evolve.Text = "Cancelar"
-	ui.petHint.Text = "Elige 3 iguales sin equipar · Toca una"
+local function pressPetMode(mode, button, hint)
+	if petMode == mode then
+		if selected then Net.fireServer("PetAction",mode,selected,"-") end
+		resetPetMode()
+		return
+	end
+	resetPetMode()
+	petMode = mode
+	button.Text = "Cancelar"
+	ui.petHint.Text = hint
+end
+local function startEvolve()
+	pressPetMode("evolve", ui.evolve, "Elige 3 iguales sin equipar · Toca una")
+end
+ui.panels.Mascotas:GetPropertyChangedSignal("Visible"):Connect(function()
+	if not ui.panels.Mascotas.Visible then resetPetMode() end
+end)
+ui.evolve.Activated:Connect(startEvolve)
+ui.discard.Activated:Connect(function()
+	pressPetMode("discard", ui.discard, "Toca la mascota que quieres descartar")
 end)
 Net.onClient("PetInventory",function(pets,equipped)
 	state.pets,state.equipped = pets,equipped
-	resetEvolution()
+	resetPetMode()
 	AudioEngine.playPurchase()
+end)
+
+-- Dagamara (by the spawn) also combines pets: her F / △ prompt opens the
+-- Mascotas panel straight in "Evolucionar" mode.
+ProximityPromptService.PromptTriggered:Connect(function(petsPrompt, who)
+	if who ~= player or not petsPrompt:GetAttribute("DagamaraPets") then return end
+	if dagamaraShop.Visible then return end
+	for _, panel in ui.panels do panel.Visible = false end
+	ui.panels.Mascotas.Visible = true
+	if petMode ~= "evolve" then startEvolve() end
+	ui.petHint.Text = "Dagamara: elige 3 iguales sin equipar"
 end)
 
 -- ============================================================ tap handling

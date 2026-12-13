@@ -49,7 +49,7 @@ local REMOTES: { [string]: RemoteDef } = {
 	MusicAction = { direction = "ClientToServer", args = { t.oneOf({ "add", "remove", "play", "stop" }), t.optional(t.stringMax(30)), t.optional(t.stringMax(60)) }, cooldown = 0.5 },
 	AdminAccess = { direction = "ClientToServer", args = { t.oneOf({ "list", "approve", "revoke" }), function(value) return typeof(value) == "string" and #value <= 24 end }, cooldown = 0.75 },
 	DagamaraBuy = { direction = "ClientToServer", args = { t.stringMax(40), t.integer(1, math.max(10, #GameConfig.StreetRankOrder)) }, cooldown = 0.25 },
-	PetAction = { direction = "ClientToServer", args = { t.oneOf({"invite","accept","cancel","offer","confirm","evolve"}), t.stringMax(64), t.stringMax(64) }, cooldown = 0.18 },
+	PetAction = { direction = "ClientToServer", args = { t.oneOf({"invite","accept","cancel","offer","confirm","evolve","discard"}), t.stringMax(64), t.stringMax(64) }, cooldown = 0.18 },
 	TradeState = { direction = "ServerToClient" },
 	PetInventory = { direction = "ServerToClient" },
 	Impact = { direction = "ServerToClient" },

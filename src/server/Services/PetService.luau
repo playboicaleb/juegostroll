@@ -93,6 +93,18 @@ function PetService.cleanupPlayer(player: Player)
 	cooldowns[player] = nil
 end
 
+-- During the admin "Tacos" event (AdminEvents sets the attribute), new pets
+-- can come with the "taco" trait. Old saved pets simply have no `trait` field.
+local function newPet(id: string)
+	local owned: any = { id = id, uid = HttpService:GenerateGUID(false) }
+	local untilAt = workspace:GetAttribute("TacoEventUntil")
+	if typeof(untilAt) == "number" and workspace:GetServerTimeNow() < untilAt
+		and rng:NextNumber() < GameConfig.TacoEvent.traitChance then
+		owned.trait = "taco"
+	end
+	return owned
+end
+
 local function rollPetId(): string
 	local roll = rng:NextInteger(1, 10000)
 	for _, entry in GameConfig.BoxPets do
@@ -131,7 +143,7 @@ function PetService.hatch(player: Player, count: any)
 	for _ = 1, amount do
 		if data.goo < GameConfig.EggCost then break end
 		data.goo -= GameConfig.EggCost
-		local owned = { id = rollPetId(), uid = HttpService:GenerateGUID(false) }
+		local owned = newPet(rollPetId())
 		table.insert(data.pets, owned)
 		table.insert(results, owned)
 	end
@@ -155,8 +167,15 @@ function PetService.hatch(player: Player, count: any)
 	for _, owned in results do
 		local def = GameConfig.getPet(owned.id)
 		if def and def.rarity == "Legendary" then
-			Net.fireAll("Announce", ("¡%s consiguió %s!"):format(player.DisplayName, def.name))
+			Net.fireAll("Announce", ("¡%s consiguió %s%s!"):format(player.DisplayName, def.name, if owned.trait == "taco" then " 🌮" else ""))
 		end
+	end
+	local tacos = 0
+	for _, owned in results do
+		if owned.trait == "taco" then tacos += 1 end
+	end
+	if tacos > 0 then
+		Net.fireClient("Notify", player, ("🌮 %d con trait Taco: su bono vale x2"):format(tacos))
 	end
 	return true
 end
@@ -164,7 +183,7 @@ end
 function PetService.grantPet(player: Player, petId: string)
 	local data = DataManager.get(player)
 	if not data or not GameConfig.getPet(petId) or not PetService.hasSpace(player, 1) then return end
-	local owned = { id = petId, uid = HttpService:GenerateGUID(false) }
+	local owned = newPet(petId)
 	table.insert(data.pets, owned)
 	Net.fireClient("HatchResult", player, { owned })
 end

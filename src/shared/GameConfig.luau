@@ -77,6 +77,15 @@ GameConfig.MaxPets = 20
 GameConfig.BasePetSlots = 3
 GameConfig.GamepassPetSlots = 5 -- extra
 
+-- Admin event "Tacos" (Cabina → ⚡ Comandos → 🌮 Lluvia de tacos, or ;tacos).
+-- While it lasts, new pets have `traitChance` of getting the "taco" trait
+-- (multiplier in SiestaRules.TraitMult). Songs are tried in order until one loads.
+GameConfig.TacoEvent = {
+	seconds = 95, -- the song is 1:35
+	traitChance = 0.6,
+	songIds = { 142376088, 737724165 }, -- "It's Raining Tacos" (Parry Gripp's upload first)
+}
+
 GameConfig.Rarities = {
 	Common    = { weight = 6000, colour = Color3.fromRGB(180, 180, 180) },
 	Rare      = { weight = 3000, colour = Color3.fromRGB(70, 150, 255) },

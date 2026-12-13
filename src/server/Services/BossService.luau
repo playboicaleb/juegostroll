@@ -393,6 +393,15 @@ local function buildDagamara()
 	talk.Triggered:Connect(function(player)
 		say(bubble, DAGAMARA_LINES[math.random(#DAGAMARA_LINES)])
 	end)
+
+	-- F / △: combine pets. The client opens the Mascotas panel in "Evolucionar"
+	-- mode (ClientMain listens for prompts with the DagamaraPets attribute).
+	local pets = prompt(root, "Combinar mascotas", "Dagamara (mamá de Paolo)", Enum.KeyCode.F)
+	pets.UIOffset = Vector2.new(0, 60)
+	pets:SetAttribute("DagamaraPets", true)
+	pets.Triggered:Connect(function(player)
+		say(bubble, ("Tráeme 3 mascotas iguales, %s, que yo te las junto en una más fuerte."):format(player.DisplayName))
+	end)
 end
 
 -- ============================================================ BOSS

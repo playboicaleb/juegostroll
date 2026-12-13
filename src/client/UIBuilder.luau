@@ -273,8 +273,9 @@ function UIBuilder.build(player: Player)
 	grid.Parent = petScroll
 	ui.petScroll = petScroll
 
-	local petHint = label(petsPanel, "", UDim2.fromOffset(170, 40), UDim2.new(0, 10, 1, -48))
-	ui.evolve = button(petsPanel, "Evolucionar", UDim2.fromOffset(140,42), UDim2.fromOffset(190,350), Color3.fromRGB(81,65,151))
+	local petHint = label(petsPanel, "", UDim2.fromOffset(118, 40), UDim2.new(0, 10, 1, -48))
+	ui.discard = button(petsPanel, "Descartar", UDim2.fromOffset(92,42), UDim2.fromOffset(134,350), Color3.fromRGB(150,62,80))
+	ui.evolve = button(petsPanel, "Evolucionar", UDim2.fromOffset(104,42), UDim2.fromOffset(230,350), Color3.fromRGB(81,65,151))
 	ui.petHint = petHint
 	petHint.TextColor3 = PALETTE.dim
 
@@ -477,7 +478,9 @@ function UIBuilder.hatchReveal(ui, results, playSound)
 	local icons = {paolo_fish="🐟",ronnie="🐾",apple_pig="🐷🍎"}
 	local counts,summary = {},{}
 	local winner = results[1]
+	local tacos = 0
 	for _,owned in results do
+		if owned.trait == "taco" then tacos += 1 end
 		counts[owned.id] = (counts[owned.id] or 0)+1
 		local def, best = GameConfig.getPet(owned.id), GameConfig.getPet(winner.id)
 		if def and best and def.mult > best.mult then winner = owned end
@@ -485,6 +488,7 @@ function UIBuilder.hatchReveal(ui, results, playSound)
 	for _,pet in GameConfig.Pets do
 		if counts[pet.id] then table.insert(summary,("%s ×%d"):format(icons[pet.id] or pet.name,counts[pet.id])) end
 	end
+	if tacos > 0 then table.insert(summary,("🌮 Taco ×%d"):format(tacos)) end
 	for i=-2,17 do
 		local id = if i==15 then winner.id else GameConfig.BoxPets[(i%3)+1].id
 		local pet = GameConfig.getPet(id)
@@ -515,7 +519,7 @@ function UIBuilder.offlinePopup(ui, amount: number, seconds: number)
 		:format(Format.number(amount), GameConfig.CurrencyName, Format.time(seconds)))
 end
 
-function UIBuilder.renderPets(ui, pets, equipped, onClick)
+function UIBuilder.renderPets(ui, pets, equipped, onClick, selected)
 	ui.petHint.Text = ("%d/%d mascotas · Máx. 3 activas"):format(#pets,GameConfig.MaxPets)
 	for _, c in ui.petScroll:GetChildren() do
 		if c:IsA("GuiObject") then c:Destroy() end
@@ -531,14 +535,16 @@ function UIBuilder.renderPets(ui, pets, equipped, onClick)
 			local card = Instance.new("TextButton")
 			card.Size = UDim2.new(0, 96, 0, 96)
 			card.BackgroundColor3 = Color3.fromRGB(30, 24, 48)
-			card.Text = ("%s\nNv. %d · +%.0f%%\n%s"):format(def.name, (owned.stage or 0)+1, Rules.bonus(owned,def.mult)*100, if equippedSet[owned.uid] then "EQUIPADA" else "")
+			card.Text = ("%s%s\nNv. %d · +%.0f%%\n%s"):format(if owned.trait == "taco" then "🌮 " else "", def.name, (owned.stage or 0)+1, Rules.bonus(owned,def.mult)*100,
+				if selected == owned.uid then "ELEGIDA" elseif equippedSet[owned.uid] then "EQUIPADA" else "")
 			card.Font = Enum.Font.GothamBold
 			card.TextColor3 = Color3.fromRGB(255, 255, 255)
 			card.TextSize = 13
 			card.TextWrapped = true
 			card.Parent = ui.petScroll
 			corner(card, 10)
-			stroke(card, rarity.colour, equippedSet[owned.uid] and 4 or 2)
+			stroke(card, if selected == owned.uid then Color3.new(1, 1, 1) else rarity.colour,
+				if selected == owned.uid or equippedSet[owned.uid] then 4 else 2)
 			card.Activated:Connect(function() onClick(owned.uid) end)
 		end
 	end
@@ -548,7 +554,7 @@ local function petText(pet)
 	if not pet then return "Sin elegir" end
 	local def = GameConfig.getPet(pet.id)
 	if not def then return "Desconocida" end
-	return ("%s · Nv. %d · +%.0f%%"):format(def.name, (pet.stage or 0)+1, Rules.bonus(pet,def.mult)*100)
+	return ("%s%s · Nv. %d · +%.0f%%"):format(if pet.trait == "taco" then "🌮 " else "", def.name, (pet.stage or 0)+1, Rules.bonus(pet,def.mult)*100)
 end
 
 function UIBuilder.renderTrade(ui, state, s, send)

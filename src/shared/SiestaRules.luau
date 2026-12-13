@@ -10,8 +10,19 @@ function Rules.raidReward(multiplier, farmRate)
 	return math.floor(19500 * multiplier + 54 * farmRate)
 end
 
+-- Traits are optional fields on a saved pet. Old pets have none (= x1).
+Rules.TraitMult = { taco = 2 }
+
 function Rules.bonus(pet, base)
-	return base * 2 ^ (pet.stage or 0)
+	return base * 2 ^ (pet.stage or 0) * (Rules.TraitMult[pet.trait] or 1)
+end
+
+-- Removes one unequipped pet. Returns it, or nil.
+function Rules.discard(data, uid)
+	local pet, i = Rules.find(data, uid)
+	if not pet then return nil end
+	table.remove(data.pets, i)
+	return pet
 end
 
 function Rules.find(data, uid)
