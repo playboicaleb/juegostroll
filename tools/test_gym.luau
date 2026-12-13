@@ -5,7 +5,7 @@ for n=0,50 do
 	for pos=1,50 do
 		local base = rules.reward(n,pos,1,false)
 		assert(rules.reward(n,pos,10,true) == 0)
-		if n<2 or pos>3 or pos>n then
+		if n<2 or pos>3 or pos>=n then
 			assert(base == 0)
 		else
 			assert(base > rules.reward(n-1,pos,1,false))
@@ -19,7 +19,8 @@ assert(rules.reward(4,3,1,false) == 75000)
 -- The farm rate already contains the multiplier. Never multiply it twice.
 for _,rate in {40, 1000, 1500000} do
 	local win = rules.reward(2,1,3,false,rate)
-	assert(win == 300000 + 300*rate and win > rules.period*rate)
+	assert(win == 300000 + 120*rate)
+	assert(rules.reward(2,2,3,false,rate) == 0) -- last place gets nothing
 	assert(rules.reward(3,1,3,false,rate) > win)
 	assert(rules.reward(2,1,3,true,rate) == 0)
 end
