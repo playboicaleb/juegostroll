@@ -136,7 +136,7 @@ local function treasureDrop()
 end
 
 local events = {
-	tournament = { cooldown = 30, run = function(player)
+	tournament = { cooldown = 1, run = function(player)
 		return Registry.get("GymService").openSignup(player)
 	end },
 	gym = { cooldown = 10, run = function(player)
@@ -162,7 +162,12 @@ local function runEvent(player, eventName)
 		return
 	end
 	readyAt[eventName] = now + event.cooldown
-	if event.run(player) == false then
+	local ok, result = pcall(event.run, player)
+	if not ok then
+		warn("AdminEvent",eventName,result)
+		feedback(player,"No se pudo iniciar el evento. Intenta de nuevo.")
+		readyAt[eventName] = now + 1
+	elseif result == false then
 		readyAt[eventName] = now + 3
 	else
 		feedback(player, "Evento lanzado en este servidor.")
@@ -214,7 +219,11 @@ function AdminEvents:start()
 	economy = Registry.get("EconomyService")
 	data = Registry.get("DataManager")
 	Net.onServer("AdminEvent", function(player, eventName)
-		if canHost(player) then runEvent(player, eventName) end
+		if canHost(player) then
+			runEvent(player, eventName)
+		else
+			feedback(player,"No se pudo verificar tu permiso de administrador.")
+		end
 	end)
 	Net.onServer("AdminCommand", runCommand)
 	Net.onServer("AdminAccess", editAccess)
