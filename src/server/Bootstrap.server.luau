@@ -83,6 +83,7 @@ local function onPlayerAdded(player: Player)
 	Achievements:setStat(player, "zonesUnlocked", data.zone)
 
 	Net.fireClient("InitialData", player, {
+		leaderboard = Registry.get("LeaderboardService").getTop(),
 		goo = data.goo,
 		crystals = data.crystals,
 		rebirths = data.rebirths,

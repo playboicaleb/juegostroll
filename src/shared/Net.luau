@@ -73,6 +73,7 @@ local REMOTES: { [string]: RemoteDef } = {
 	OfflineEarnings = { direction = "ServerToClient" },
 	ZoneUnlocked = { direction = "ServerToClient" },
 	PurchaseSuccess = { direction = "ServerToClient" },
+	RequestLeaderboard = { direction = "ClientToServer", cooldown = 1 },
 	LeaderboardUpdate = { direction = "ServerToClient" },
 	Announce = { direction = "ServerToClient" },
 	AldoReward = { direction = "ServerToClient" },

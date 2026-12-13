@@ -122,6 +122,11 @@ function EconomyService.getAutoIncome(player: Player): number
 	return auto * EconomyService.getMultiplier(player)
 end
 
+-- Both terms already include the player's current income multiplier.
+function EconomyService.farmPerSecond(player: Player): number
+	return EconomyService.getClickPower(player) * GameConfig.MaxClicksPerSecond + EconomyService.getAutoIncome(player)
+end
+
 function EconomyService.addGoo(player: Player, amount: number)
 	local data = DataManager.get(player)
 	if not data or amount <= 0 then return end

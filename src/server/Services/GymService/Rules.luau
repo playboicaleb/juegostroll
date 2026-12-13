@@ -1,9 +1,11 @@
 local Rules = { period = 240, signup = 30, duration = 120 }
 local prizes = { 1, .5, .25 }
 
-function Rules.reward(count, place, multiplier, practice)
+function Rules.reward(count, place, multiplier, practice, farmRate)
 	if practice or count < 2 or place > count or not prizes[place] then return 0 end
-	return math.floor(100000 * (count - 1) * prizes[place] * multiplier)
+	local base = 100000 * (count - 1) * multiplier
+	local performance = (farmRate or 0) * (300 + 30 * (count - 2))
+	return math.floor((base + performance) * prizes[place])
 end
 
 -- Last standing wins. At timeout, break ties by eliminations then health.

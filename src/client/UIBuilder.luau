@@ -310,6 +310,9 @@ function UIBuilder.build(player: Player)
 	bl.Padding = UDim.new(0, 4)
 	bl.Parent = boardScroll
 	ui.boardScroll = boardScroll
+	boardScroll.Active = true
+	bl.SortOrder = Enum.SortOrder.LayoutOrder
+	label(boardScroll,"Cargando clasificación…",UDim2.new(1,-10,0,25),UDim2.new())
 
 	-- ---------------------------------------------------- codes panel
 	local codeBox = Instance.new("TextBox")
@@ -513,6 +516,9 @@ function UIBuilder.renderLeaderboard(ui, top)
 	for _, c in ui.boardScroll:GetChildren() do
 		if c:IsA("GuiObject") then c:Destroy() end
 	end
+	local caption = if top.global then "Global · Renacimientos" else "Este servidor · Renacimientos"
+	if #top.rebirths == 0 then caption = "Esperando los datos de los jugadores…" end
+	label(ui.boardScroll,caption,UDim2.new(1,-10,0,24),UDim2.new()).TextColor3 = PALETTE.accent
 	for _, entry in (top.rebirths or {}) do
 		local l = Instance.new("TextLabel")
 		l.Size = UDim2.new(1, 0, 0, 26)
@@ -521,7 +527,8 @@ function UIBuilder.renderLeaderboard(ui, top)
 		l.TextSize = 15
 		l.TextColor3 = Color3.fromRGB(255, 255, 255)
 		l.TextXAlignment = Enum.TextXAlignment.Left
-		l.Text = ("#%d  %s  —  %d rebirths"):format(entry.rank, entry.name, entry.value)
+		l.LayoutOrder = entry.rank
+		l.Text = ("#%d  %s  —  %d"):format(entry.rank, entry.name, entry.value)
 		l.Parent = ui.boardScroll
 	end
 end

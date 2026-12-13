@@ -324,6 +324,7 @@ end)
 
 Net.onClient("InitialData", function(data)
 	for k, v in data do state[k] = v end
+	if data.leaderboard then UIBuilder.renderLeaderboard(ui, data.leaderboard) end
 	if data.settings then
 		UI.applySettings(data.settings)
 		AudioEngine.applySettings(data.settings)
@@ -421,6 +422,10 @@ Net.onClient("PurchaseSuccess", function(name)
 	UIBuilder.bigBanner(ui, "Purchase complete — thank you!")
 end)
 
+local board = ui.panels["Top Players"]
+board:GetPropertyChangedSignal("Visible"):Connect(function()
+	if board.Visible then Net.fireServer("RequestLeaderboard") end
+end)
 Net.onClient("LeaderboardUpdate", function(top)
 	UIBuilder.renderLeaderboard(ui, top)
 end)

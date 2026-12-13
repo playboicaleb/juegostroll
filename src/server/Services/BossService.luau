@@ -43,8 +43,7 @@ local SWORD_RANGE = 12 -- extra on top of the boss's size
 -- Reward: a flat pile plus a lot of the player's own income, so it stays huge
 -- whether you just started or have been farming for weeks.
 local REWARD_FLAT = 25000
-local REWARD_CLICKS = 600 -- times your click power
-local REWARD_AUTO_SECONDS = 300 -- times your income per second
+local REWARD_SECONDS = 90
 
 local FOOD_MULT = 2
 local FOOD_SECONDS = 90
@@ -400,12 +399,29 @@ local bossHum: Humanoid? = nil
 local damageBy: { [Player]: number } = {}
 
 local function rewardFor(player: Player): number
-	local click = Economy.getClickPower(player)
-	local auto = Economy.getAutoIncome(player)
-	local profile = Data.get(player)
-	local rebirths = if profile then profile.rebirths else 0
-	local baseScale = math.clamp((rebirths + 2) / 12, 0.15, 1)
-	return math.floor(REWARD_FLAT * baseScale + click * REWARD_CLICKS + auto * REWARD_AUTO_SECONDS)
+	return math.floor(REWARD_FLAT * Economy.getMultiplier(player) + REWARD_SECONDS * Economy.farmPerSecond(player))
+end
+
+local bossHintAt = {}
+local function bossHint(player, message)
+	local now = os.clock()
+	if now < (bossHintAt[player] or 0) then return end
+	bossHintAt[player] = now + 4
+	Net.fireClient("Notify", player, message)
+end
+
+local function hasPartner(player, origin)
+	for _, other in Players:GetPlayers() do
+		if other == player then continue end
+		local data = Data.get(other)
+		local char = other.Character
+		local root = char and char:FindFirstChild("HumanoidRootPart")
+		local hum = char and char:FindFirstChildOfClass("Humanoid")
+		if data and data.rebirths >= 5 and root and hum and hum.Health > 0 and (root.Position-origin).Magnitude <= 24 then
+			return true
+		end
+	end
+	return false
 end
 
 local spawnBoss
@@ -669,6 +685,21 @@ local function onSwing(player: Player, tool: Tool, weapon)
 		gainFocus(player, weapon)
 		return
 	end
+	-- Only the boss uses this progression curve. Aldos remain accessible from spawn.
+	if profile.rebirths < 5 then
+		bossHint(player, "El Bombo requiere 5 renacimientos en equipo o 6 en solitario.")
+		return
+	elseif profile.rebirths == 5 then
+		if not hasPartner(player, broot.Position) then
+			bossHint(player, "Necesitas un compañero con 5 o más renacimientos cerca de El Bombo.")
+			return
+		end
+		hitDamage = math.floor(hitDamage * .62)
+	elseif profile.rebirths == 6 then
+		hitDamage = math.floor(hitDamage * .78)
+	else
+		hitDamage = math.floor(hitDamage * 1.85)
+	end
 	damageBy[player] = (damageBy[player] or 0) + math.min(hum.Health, hitDamage)
 	hum:TakeDamage(hitDamage)
 end
@@ -888,8 +919,10 @@ local function buildRivals()
 			local winner = rival.lastHitter
 			local profile = winner and winner.Parent == Players and Data.get(winner)
 			if profile then
-				Economy.addGoo(winner, rank.reward)
-				Net.fireClient("AldoReward", winner, rank.name, rank.reward, profile.goo)
+				local payout = math.floor(rank.reward * Economy.getMultiplier(winner)
+					+ rank.number * 2 * Economy.farmPerSecond(winner))
+				Economy.addGoo(winner, payout)
+				Net.fireClient("AldoReward", winner, rank.name, payout, profile.goo)
 			end
 		end
 		rivals[model] = rival
@@ -995,6 +1028,7 @@ function BossService:onPlayerRemoving(player: Player)
 	foodCooldown[player] = nil
 	swordCooldown[player] = nil
 	focusByPlayer[player] = nil
+	bossHintAt[player] = nil
 	damageBy[player] = nil
 end
 
