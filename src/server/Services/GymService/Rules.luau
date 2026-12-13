@@ -12,10 +12,12 @@ function Rules.stats(rebirths, rankLevel, tier)
 	return math.round(100*scale), math.round(22*scale) + bonus
 end
 
+-- The last place never gets a prize (letting yourself die must not pay).
+-- `performance` is 120 s of max farming (+15 s per extra fighter).
 function Rules.reward(count, place, multiplier, practice, farmRate)
-	if practice or count < 2 or place > count or not prizes[place] then return 0 end
+	if practice or count < 2 or place >= count or not prizes[place] then return 0 end
 	local base = 100000 * (count - 1) * multiplier
-	local performance = (farmRate or 0) * (300 + 30 * (count - 2))
+	local performance = (farmRate or 0) * (120 + 15 * (count - 2))
 	return math.floor((base + performance) * prizes[place])
 end
 

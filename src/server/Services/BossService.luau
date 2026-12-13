@@ -44,8 +44,14 @@ local SWORD_RANGE = 12 -- extra on top of the boss's size
 
 -- Reward: a flat pile plus a lot of the player's own income, so it stays huge
 -- whether you just started or have been farming for weeks.
-local REWARD_FLAT = 25000
-local REWARD_SECONDS = 90
+local REWARD_FLAT = 75000
+local REWARD_SECONDS = 180
+-- Team fight: every player who hit El Bombo in the last TEAM_WINDOW seconds
+-- counts. Each hit is multiplied by 1 + TEAM_BONUS per extra fighter (max
+-- TEAM_MAX_EXTRA), but the prize is split: 30 % + 70 % × your damage share.
+local TEAM_WINDOW = 15
+local TEAM_BONUS = 0.75
+local TEAM_MAX_EXTRA = 4
 
 local FOOD_MULT = 2
 local FOOD_SECONDS = 90
@@ -70,6 +76,7 @@ local DAGAMARA_LINES = {
 local FOODS = { "Arroz con pollo", "Sancocho", "Patacones", "Hojaldras", "Carimañolas", "Arroz con frijoles" }
 
 local npcFolder: Folder
+local lastBossHit: { [Player]: number } = {}
 local Economy: any
 local Data: any
 local foodCooldown: { [Player]: number } = {}
@@ -400,8 +407,9 @@ local boss: Model? = nil
 local bossHum: Humanoid? = nil
 local damageBy: { [Player]: number } = {}
 
-local function rewardFor(player: Player): number
-	return math.floor(REWARD_FLAT * Economy.getMultiplier(player) + REWARD_SECONDS * Economy.farmPerSecond(player))
+local function rewardFor(player: Player, share: number): number
+	local full = REWARD_FLAT * Economy.getMultiplier(player) + REWARD_SECONDS * Economy.farmPerSecond(player)
+	return math.floor(full * (0.3 + 0.7 * math.clamp(share, 0, 1)))
 end
 
 local bossHintAt = {}
@@ -432,6 +440,9 @@ local bossSpawning = false
 local function onBossDied()
 	local hitters = damageBy
 	damageBy = {}
+	table.clear(lastBossHit)
+	local total = 0
+	for _, dmg in hitters do total += dmg end
 	for player, dmg in hitters do
 		if player.Parent and dmg > 0 then
 			local profile = Data.get(player)
@@ -440,7 +451,7 @@ local function onBossDied()
 				profile.stats.bomboWins = (profile.stats.bomboWins or 0) + 1
 				profile.crystals += if firstWin then 250 else 50
 			end
-			local amount = rewardFor(player)
+			local amount = rewardFor(player, if total > 0 then dmg / total else 1)
 			Economy.addGoo(player, amount)
 			Net.fireClient("Notify", player, ("¡EL BOMBO cayó! +%s Bombo y %d cristales"):format(Format.number(amount), if firstWin then 250 else 50))
 		end
@@ -707,6 +718,13 @@ local function onSwing(player: Player, tool: Tool, weapon)
 	else
 		hitDamage = math.floor(hitDamage * 1.85)
 	end
+	-- Fighting together makes everyone hit much harder.
+	lastBossHit[player] = now
+	local extra = 0
+	for other, at in lastBossHit do
+		if other ~= player and other.Parent == Players and now - at <= TEAM_WINDOW then extra += 1 end
+	end
+	hitDamage = math.floor(hitDamage * (1 + TEAM_BONUS * math.min(extra, TEAM_MAX_EXTRA)))
 	damageBy[player] = (damageBy[player] or 0) + math.min(hum.Health, hitDamage)
 	Net.fireClient("Impact",player,broot,math.min(hum.Health,hitDamage))
 	hum:TakeDamage(hitDamage)
@@ -1136,6 +1154,7 @@ function BossService:onPlayerRemoving(player: Player)
 	lastAldoHit[player] = nil
 	bossHintAt[player] = nil
 	damageBy[player] = nil
+	lastBossHit[player] = nil
 end
 
 return BossService
