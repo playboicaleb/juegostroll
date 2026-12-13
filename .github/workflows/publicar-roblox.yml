@@ -1,0 +1,81 @@
+# Publica el juego en Roblox automáticamente cada vez que se sube un cambio a "main".
+#
+# Necesita (en GitHub > Settings > Secrets and variables > Actions):
+#   Secret   ROBLOX_API_KEY      -> la API key de Open Cloud (permiso universe-places: write)
+# Opcional (si no están, se usan los de abajo):
+#   Variable ROBLOX_PLACE_ID     -> el ID del place que se va a reemplazar
+#   Variable ROBLOX_UNIVERSE_ID  -> el ID de la experiencia (si falta, se busca solo)
+#
+# OJO: cada publicación REEMPLAZA el place entero con lo que hay en este repo.
+# Lo que se construya a mano en Studio y no esté en el repo se pierde.
+# Los datos de los jugadores (DataStores) NO se tocan.
+
+name: Publicar en Roblox
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "src/**"
+      - "default.project.json"
+      - ".github/workflows/publicar-roblox.yml"
+  workflow_dispatch:
+
+concurrency:
+  group: publicar-roblox
+  cancel-in-progress: false
+
+jobs:
+  publicar:
+    runs-on: ubuntu-latest
+    env:
+      ROJO_VERSION: "7.4.4"
+      ROBLOX_API_KEY: ${{ secrets.ROBLOX_API_KEY }}
+      # Paolo Simulator: https://www.roblox.com/games/85317540745984
+      PLACE_ID: ${{ vars.ROBLOX_PLACE_ID || '85317540745984' }}
+      UNIVERSE_ID: ${{ vars.ROBLOX_UNIVERSE_ID }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Revisar configuración
+        id: config
+        run: |
+          if [ -z "$ROBLOX_API_KEY" ]; then
+            echo "::warning::Falta el secreto ROBLOX_API_KEY. Solo se construye el juego, no se publica."
+            echo "listo=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          if [ -z "$UNIVERSE_ID" ]; then
+            UNIVERSE_ID=$(curl -sSf "https://apis.roblox.com/universes/v1/places/${PLACE_ID}/universe" | jq -r '.universeId')
+            if [ -z "$UNIVERSE_ID" ] || [ "$UNIVERSE_ID" = "null" ]; then
+              echo "::error::No se pudo encontrar el Universe ID del place ${PLACE_ID}."
+              exit 1
+            fi
+            echo "UNIVERSE_ID=$UNIVERSE_ID" >> "$GITHUB_ENV"
+          fi
+          echo "Place ${PLACE_ID}, universe ${UNIVERSE_ID}"
+          echo "listo=true" >> "$GITHUB_OUTPUT"
+
+      - name: Instalar Rojo
+        run: |
+          curl -sSL -o rojo.zip "https://github.com/rojo-rbx/rojo/releases/download/v${ROJO_VERSION}/rojo-${ROJO_VERSION}-linux-x86_64.zip"
+          unzip -q rojo.zip -d "$HOME/rojo"
+          echo "$HOME/rojo" >> "$GITHUB_PATH"
+
+      - name: Construir el juego
+        run: rojo build default.project.json --output juego.rbxlx
+
+      - name: Publicar en Roblox
+        if: steps.config.outputs.listo == 'true'
+        run: |
+          status=$(curl -sS -o respuesta.json -w "%{http_code}" -X POST \
+            "https://apis.roblox.com/universes/v1/${UNIVERSE_ID}/places/${PLACE_ID}/versions?versionType=Published" \
+            -H "x-api-key: ${ROBLOX_API_KEY}" \
+            -H "Content-Type: application/xml" \
+            --data-binary @juego.rbxlx)
+          cat respuesta.json; echo
+          if [ "$status" != "200" ]; then
+            echo "::error::Roblox respondió $status. Revisa que la API key tenga universe-places: write para esta experiencia y que los IDs sean correctos."
+            exit 1
+          fi
+          echo "Publicado. Versión: $(cat respuesta.json)"
