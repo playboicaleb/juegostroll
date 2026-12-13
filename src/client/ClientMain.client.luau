@@ -237,61 +237,107 @@ Net.onClient("TradeState",function(s)
 end)
 
 -- Pet panel modes: nil (tap = equip), "evolve" (3 → 1) or "discard".
--- Tap a pet to choose it, then the same button says "Confirmar".
+-- Evolve: tap one pet, then "Confirmar". Discard: tap as many pets as you
+-- want (tap again to unmark), "Todas" marks every unequipped one, then "Borrar N".
 local refreshPets
+local Rules = require(Modules.SiestaRules)
+local marked: { [string]: boolean } = {}
+
+local function markedList()
+	local list = {}
+	for _, owned in state.pets do
+		if marked[owned.uid] and Rules.find(state, owned.uid) then table.insert(list, owned.uid) end
+	end
+	return list
+end
+
+local function updateDiscardButtons()
+	local count = #markedList()
+	ui.discard.Text = if count == 0 then "Cancelar" else ("Borrar %d"):format(count)
+	ui.evolve.Text = "Todas"
+	ui.petHint.Text = if count == 0 then "Toca las que quieres descartar"
+		else ("%d marcadas · toca Borrar"):format(count)
+end
+
 local function onPetTapped(uid)
 	if not petMode then
 		Net.fireServer("EquipPet", uid)
 		return
 	end
-	local pet = require(Modules.SiestaRules).find(state,uid)
+	local pet = Rules.find(state,uid)
 	if not pet then UIBuilder.toast(ui,"Desequípala primero."); return end
 	local def = GameConfig.getPet(pet.id)
 	if not def then return end
-	if petMode == "evolve" and (pet.stage or 0) >= 2 then UIBuilder.toast(ui,"Nivel máximo."); return end
-	selected = uid
-	refreshPets()
 	if petMode == "evolve" then
+		if (pet.stage or 0) >= 2 then UIBuilder.toast(ui,"Nivel máximo."); return end
+		selected = uid
+		refreshPets()
 		ui.petHint.Text = def.name.." · 3 → 1 · Nv. "..((pet.stage or 0)+2)
 		ui.evolve.Text = "Confirmar"
 	else
-		ui.petHint.Text = "¿Descartar "..def.name.."? No se recupera"
-		ui.discard.Text = "Confirmar"
+		marked[uid] = if marked[uid] then nil else true
+		refreshPets()
+		updateDiscardButtons()
 	end
 end
 
 refreshPets = function()
 	renderTrade()
-	UIBuilder.renderPets(ui, state.pets, state.equipped, onPetTapped, selected)
+	if petMode == "discard" then
+		UIBuilder.renderPets(ui, state.pets, state.equipped, onPetTapped, marked, "✖ BORRAR")
+	else
+		UIBuilder.renderPets(ui, state.pets, state.equipped, onPetTapped, if selected then { [selected] = true } else nil)
+	end
 	refreshFollowers()
 end
 
 local function resetPetMode()
 	petMode, selected = nil,nil
+	table.clear(marked)
 	ui.evolve.Text = "Evolucionar"
 	ui.discard.Text = "Descartar"
 	refreshPets()
 end
-local function pressPetMode(mode, button, hint)
-	if petMode == mode then
-		if selected then Net.fireServer("PetAction",mode,selected,"-") end
+local function startEvolve()
+	if petMode == "evolve" then
+		if selected then Net.fireServer("PetAction","evolve",selected,"-") end
 		resetPetMode()
 		return
 	end
 	resetPetMode()
-	petMode = mode
-	button.Text = "Cancelar"
-	ui.petHint.Text = hint
-end
-local function startEvolve()
-	pressPetMode("evolve", ui.evolve, "Elige 3 iguales sin equipar · Toca una")
+	petMode = "evolve"
+	ui.evolve.Text = "Cancelar"
+	ui.petHint.Text = "Elige 3 iguales sin equipar · Toca una"
 end
 ui.panels.Mascotas:GetPropertyChangedSignal("Visible"):Connect(function()
 	if not ui.panels.Mascotas.Visible then resetPetMode() end
 end)
-ui.evolve.Activated:Connect(startEvolve)
+ui.evolve.Activated:Connect(function()
+	if petMode ~= "discard" then startEvolve(); return end
+	-- "Todas": mark every unequipped pet, or unmark all if they already are.
+	local free = {}
+	for _, owned in state.pets do
+		if Rules.find(state, owned.uid) then table.insert(free, owned.uid) end
+	end
+	local all = #free > 0 and #markedList() == #free
+	table.clear(marked)
+	if not all then
+		for _, uid in free do marked[uid] = true end
+	end
+	refreshPets()
+	updateDiscardButtons()
+end)
 ui.discard.Activated:Connect(function()
-	pressPetMode("discard", ui.discard, "Toca la mascota que quieres descartar")
+	if petMode ~= "discard" then
+		resetPetMode()
+		petMode = "discard"
+		refreshPets()
+		updateDiscardButtons()
+		return
+	end
+	local list = markedList()
+	if #list > 0 then Net.fireServer("DiscardPets", list) end
+	resetPetMode()
 end)
 Net.onClient("PetInventory",function(pets,equipped)
 	state.pets,state.equipped = pets,equipped

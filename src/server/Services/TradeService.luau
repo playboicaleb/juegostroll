@@ -106,8 +106,22 @@ local function action(p, verb, arg, token)
 	end
 end
 
+-- Discard several unequipped pets at once (Mascotas → Descartar).
+local function discardMany(p, list)
+	local data = Data.get(p)
+	if not data or Data.trading(p) then return end
+	if sessions[p] then return notify(p, "Termina el trade primero.") end
+	local removed = 0
+	for _, uid in list do
+		if Rules.discard(data, uid) then removed += 1 end
+	end
+	inventory(p)
+	notify(p, if removed == 1 then "1 mascota descartada." else ("%d mascotas descartadas."):format(removed))
+end
+
 function TradeService:start()
 	Net.onServer("PetAction", action)
+	Net.onServer("DiscardPets", discardMany)
 end
 
 function TradeService:onPlayerAdded(p)

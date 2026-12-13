@@ -50,6 +50,15 @@ local REMOTES: { [string]: RemoteDef } = {
 	AdminAccess = { direction = "ClientToServer", args = { t.oneOf({ "list", "approve", "revoke" }), function(value) return typeof(value) == "string" and #value <= 24 end }, cooldown = 0.75 },
 	DagamaraBuy = { direction = "ClientToServer", args = { t.stringMax(40), t.integer(1, math.max(10, #GameConfig.StreetRankOrder)) }, cooldown = 0.25 },
 	PetAction = { direction = "ClientToServer", args = { t.oneOf({"invite","accept","cancel","offer","confirm","evolve","discard"}), t.stringMax(64), t.stringMax(64) }, cooldown = 0.18 },
+	DiscardPets = { direction = "ClientToServer", args = { function(list)
+		if typeof(list) ~= "table" or #list < 1 or #list > GameConfig.MaxPets then return false end
+		local count = 0
+		for key, uid in list do
+			count += 1
+			if typeof(key) ~= "number" or typeof(uid) ~= "string" or #uid > 64 then return false end
+		end
+		return count == #list
+	end }, cooldown = 0.5 },
 	TradeState = { direction = "ServerToClient" },
 	PetInventory = { direction = "ServerToClient" },
 	Impact = { direction = "ServerToClient" },
