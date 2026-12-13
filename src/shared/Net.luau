@@ -39,7 +39,7 @@ local REMOTES: { [string]: RemoteDef } = {
 	Click = { direction = "ClientToServer", args = { t.integer(1, 100) }, cooldown = 0.1 },
 	BuyUpgrade = { direction = "ClientToServer", args = { t.stringMax(32), t.integer(1, 100) }, cooldown = 0.05 },
 	Rebirth = { direction = "ClientToServer", cooldown = 1 },
-	Hatch = { direction = "ClientToServer", args = { t.integer(1, 10) }, cooldown = 0.3 },
+	DagamaraBuy = { direction = "ClientToServer", args = { t.integer(1, 10) }, cooldown = 0.25 },
 	EquipPet = { direction = "ClientToServer", args = { t.stringMax(64) }, cooldown = 0.1 },
 	ClaimDaily = { direction = "ClientToServer", cooldown = 1 },
 	RedeemCode = { direction = "ClientToServer", args = { t.stringMax(32) }, cooldown = 1 },
@@ -50,6 +50,7 @@ local REMOTES: { [string]: RemoteDef } = {
 
 	-- ---- server -> client
 	InitialData = { direction = "ServerToClient" },
+	DagamaraCatalog = { direction = "ServerToClient" },
 	StateSync = { direction = "ServerToClient" },
 	UpgradeBought = { direction = "ServerToClient" },
 	Rebirthed = { direction = "ServerToClient" },

@@ -13,6 +13,8 @@
 ]]
 
 local Players = game:GetService("Players")
+local ContextActionService = game:GetService("ContextActionService")
+local GuiService = game:GetService("GuiService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 local TweenService = game:GetService("TweenService")
@@ -42,6 +44,7 @@ local displayedGoo = 0 -- smoothed for the counter animation
 local pendingClicks = 0
 
 local ui = UIBuilder.build(player)
+local dagamaraShop = require(script.Parent:WaitForChild("DagamaraShop")).new(ui.gui, Net, Format)
 
 local focusLabel = Instance.new("TextLabel")
 focusLabel.Name = "ConcentracionNinja"
@@ -197,12 +200,19 @@ ui.vatButton.MouseButton1Down:Connect(onTap)
 
 -- Jump input stays with Roblox so the same double jump works on each device.
 UserInputService.InputBegan:Connect(function(input, processed)
-	if processed then return end
+	if processed or dagamaraShop.Visible then return end
 	local character = player.Character
 	local armed = character and character:FindFirstChildOfClass("Tool")
 	if input.KeyCode == Enum.KeyCode.Q and not armed then onTap() end
-	if input.KeyCode == Enum.KeyCode.ButtonR2 and not armed then onTap() end
 end)
+
+-- Pass R2 through so the equipped Tool can still attack on the same press.
+ContextActionService:BindActionAtPriority("FarmBomboWithR2", function(_, inputState)
+	if inputState == Enum.UserInputState.Begin and not dagamaraShop.Visible and not GuiService.MenuIsOpen then
+		onTap()
+	end
+	return Enum.ContextActionResult.Pass
+end, false, Enum.ContextActionPriority.High.Value, Enum.KeyCode.ButtonR2)
 
 task.spawn(function()
 	while true do
@@ -226,14 +236,6 @@ end
 
 ui.rebirthButton.MouseButton1Click:Connect(function()
 	Net.fireServer("Rebirth")
-end)
-
-ui.hatchButton.MouseButton1Click:Connect(function()
-	Net.fireServer("Hatch", 1)
-end)
-
-ui.hatch10Button.MouseButton1Click:Connect(function()
-	Net.fireServer("Hatch", 10)
 end)
 
 ui.dailyButton.MouseButton1Click:Connect(function()

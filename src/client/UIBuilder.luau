@@ -225,7 +225,7 @@ function UIBuilder.build(player: Player)
 
 	-- ---------------------------------------------------- pets panel
 	local petScroll = Instance.new("ScrollingFrame")
-	petScroll.Size = UDim2.new(1, -20, 1, -160)
+	petScroll.Size = UDim2.new(1, -20, 1, -105)
 	petScroll.Position = UDim2.new(0, 10, 0, 52)
 	petScroll.BackgroundTransparency = 1
 	petScroll.ScrollBarThickness = 4
@@ -238,10 +238,8 @@ function UIBuilder.build(player: Player)
 	grid.Parent = petScroll
 	ui.petScroll = petScroll
 
-	ui.hatchButton = button(petsPanel, "Caja · 75K Bombo", UDim2.new(0.48, 0, 0, 44), UDim2.new(0, 10, 1, -100), Color3.fromRGB(60, 200, 110))
-	ui.hatch10Button = button(petsPanel, "Cajas ×10", UDim2.new(0.45, 0, 0, 44), UDim2.new(0.52, 0, 1, -100), Color3.fromRGB(70, 90, 160))
-	local odds = label(petsPanel, "3 renacimientos · Peces 88% · Ronnie 11% · 🐷🍎 1%", UDim2.new(1, -20, 0, 36), UDim2.new(0, 10, 1, -48))
-	odds.TextColor3 = PALETTE.dim
+	local petHint = label(petsPanel, "Hasta 3 equipadas · Compra cajas con Dagamara", UDim2.new(1, -20, 0, 36), UDim2.new(0, 10, 1, -48))
+	petHint.TextColor3 = PALETTE.dim
 
 	-- ---------------------------------------------------- shop panel
 	local shopScroll = Instance.new("ScrollingFrame")

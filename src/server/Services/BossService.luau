@@ -83,6 +83,12 @@ local gateNotice: { [Player]: number } = {}
 local rivals = {}
 local focusByPlayer: { [Player]: number } = {}
 local bossModelTemplate: Model?
+local activeShops = {}
+local DAGAMARA_COLORS = {
+	skin = Color3.fromRGB(175, 125, 95),
+	shirt = Color3.fromRGB(175, 160, 120),
+	pants = Color3.fromRGB(120, 105, 95),
+}
 
 -- ============================================================ HELPERS
 local function makeAvatar(name: string, colors: { skin: Color3, shirt: Color3, pants: Color3 }, muscular: boolean?): Model?
@@ -325,11 +331,7 @@ end
 
 local function buildDagamara()
 	local pos = Vector3.new(9, 0.4, -126)
-	local model = makeAvatar("Dagamara", {
-		skin = Color3.fromRGB(175, 125, 95),
-		shirt = Color3.fromRGB(175, 160, 120), -- stained house dress
-		pants = Color3.fromRGB(120, 105, 95),
-	})
+	local model = makeAvatar("Dagamara", DAGAMARA_COLORS)
 	-- her plastic chair
 	block({ Name = "Silla", Size = Vector3.new(3, 0.4, 3), Position = pos + Vector3.new(0, 2, 2.5), Color = Color3.fromRGB(245, 245, 245), Material = Enum.Material.Plastic })
 	block({ Name = "Silla", Size = Vector3.new(3, 3.4, 0.4), Position = pos + Vector3.new(0, 3.9, 4), Color = Color3.fromRGB(245, 245, 245), Material = Enum.Material.Plastic })
@@ -647,6 +649,36 @@ local function sign(parent: Instance, text: string, offset: Vector3)
 	gui.Parent = parent
 end
 
+local function sendCatalog(player, shop, isOpening)
+	local profile = Data.get(player)
+	if profile then
+		Net.fireClient("DagamaraCatalog", shop.title, shop.tagline, shop.catalog(player, profile), profile.goo, isOpening)
+	end
+end
+
+local function nearShop(player, anchor)
+	local character = player.Character
+	local root = character and character:FindFirstChild("HumanoidRootPart")
+	local hum = character and character:FindFirstChildOfClass("Humanoid")
+	return root and hum and hum.Health > 0 and (root.Position - anchor.Position).Magnitude <= 15
+end
+
+local function addShopClerk(anchor, position, title, tagline, catalog, buy)
+	local shop = { anchor = anchor, title = title, tagline = tagline, catalog = catalog, buy = buy }
+	task.spawn(function()
+		local clerk = makeAvatar("Dagamara", DAGAMARA_COLORS)
+		if clerk then
+			placeNpc(clerk, position, Vector3.new(0, position.Y, position.Z))
+			shop.anchor = clerk.HumanoidRootPart
+		end
+		prompt(shop.anchor, "Ver catálogo", "Dagamara · " .. title, Enum.KeyCode.E).Triggered:Connect(function(player)
+			if not nearShop(player, shop.anchor) then return end
+			activeShops[player] = shop
+			sendCatalog(player, shop, true)
+		end)
+	end)
+end
+
 local function buildArmory()
 	local shop = Instance.new("Model")
 	shop.Name = "Armería La Siesta"
@@ -679,51 +711,56 @@ local function buildArmory()
 		display:PivotTo(pedestal.CFrame * CFrame.new(0, 1.85, 0) * CFrame.Angles(0, 0, math.rad(18)))
 		display.Parent = shop
 		sign(pedestal, ("%s\n%d daño · %s Bombo"):format(weapon.name, weapon.damage, Format.number(weapon.cost)), Vector3.new(0, 4.5, 0))
-		local buy = prompt(pedestal, "Comprar / equipar", weapon.name, Enum.KeyCode.E)
-		buy.MaxActivationDistance = 6
-		buy.Triggered:Connect(function(player)
-			local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
-			local profile = Data.get(player)
-			if not profile or not root or (root.Position - pedestal.Position).Magnitude > 8 then return end
-			if tier == #WEAPONS and profile.rebirths < BOSS_REQUIRED_REBIRTHS then
-				Net.fireClient("Notify", player, ("Rompebombos se desbloquea al renacer %d veces."):format(BOSS_REQUIRED_REBIRTHS))
-				return
+	end
+	addShopClerk(roof, Vector3.new(7.3, 0.4, shopZ + 8), "Armería",
+		"¿Con qué vas a pelear hoy?", function(_, profile)
+			local rows = {}
+			local equipped = profile.stats.bomboWeapon or 1
+			local owned = profile.stats.bomboWeaponOwned or 1
+			for tier, weapon in WEAPONS do
+				local locked = tier == #WEAPONS and profile.rebirths < BOSS_REQUIRED_REBIRTHS
+				local purchased = bit32.band(owned, bit32.lshift(1, tier - 1)) ~= 0
+				rows[tier] = {
+					id = tier, title = weapon.name,
+					detail = ("%d daño base%s"):format(weapon.damage,
+						if locked then " · Requiere 10 renacimientos" else ""),
+					action = if locked then "Bloqueada" elseif equipped == tier then "Equipada"
+						elseif purchased then "Equipar" else Format.number(weapon.cost) .. " Bombo",
+					enabled = not locked and equipped ~= tier and (purchased or profile.goo >= weapon.cost),
+				}
 			end
+			return rows
+		end, function(player, profile, tier)
+			local weapon = WEAPONS[tier]
+			if not weapon or (tier == #WEAPONS and profile.rebirths < BOSS_REQUIRED_REBIRTHS) then return end
 			local owned = profile.stats.bomboWeaponOwned or 1
 			local mask = bit32.lshift(1, tier - 1)
 			if bit32.band(owned, mask) == 0 then
-				if profile.goo < weapon.cost then
-					Net.fireClient("Notify", player, ("Necesitas %s Bombo"):format(Format.number(weapon.cost)))
-					return
-				end
+				if profile.goo < weapon.cost then return end
 				profile.goo -= weapon.cost
 				profile.stats.bomboWeaponOwned = bit32.bor(owned, mask)
 			end
 			profile.stats.bomboWeapon = tier
 			giveSword(player)
-			Net.fireClient("Notify", player, ("Equipaste %s · %d de daño"):format(weapon.name, weapon.damage))
 		end)
-	end
 end
 
 local function buildExchange()
 	local counter = block({ Name = "Canje ninja", Position = Vector3.new(-8, 1.3, -79),
 		Size = Vector3.new(5, 2.2, 3), Color = Color3.fromRGB(37, 75, 87), Material = Enum.Material.WoodPlanks })
 	sign(counter, "CANJE NINJA · 1 CONCENTRACIÓN = 5 BOMBO", Vector3.new(0, 3, 0))
-	local exchange = prompt(counter, "Canjear concentración", "Canje ninja", Enum.KeyCode.E)
-	exchange.Triggered:Connect(function(player)
-		local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
-		if not root or not Data.get(player) or (root.Position - counter.Position).Magnitude > 14 then return end
-		local focus = focusByPlayer[player] or 0
-		if focus == 0 then
-			Net.fireClient("Notify", player, "Da tajos al aire con tu arma para ganar concentración.")
-			return
-		end
-		focusByPlayer[player] = 0
-		player:SetAttribute("NinjaFocus", 0)
-		Economy.addGoo(player, focus * 5)
-		Net.fireClient("Notify", player, ("Canje ninja · +%s Bombo"):format(Format.number(focus * 5)))
-	end)
+	addShopClerk(counter, Vector3.new(-10.5, 0.4, -76), "Canje ninja",
+		"Cada punto de concentración vale 5 Bombo.", function(player)
+			local focus = focusByPlayer[player] or 0
+			return { { id = 1, title = "Concentración", detail = Format.number(focus) .. " disponible",
+				action = "+" .. Format.number(focus * 5) .. " Bombo", enabled = focus > 0 } }
+		end, function(player, _, id)
+			local focus = focusByPlayer[player] or 0
+			if id ~= 1 or focus == 0 then return end
+			focusByPlayer[player] = 0
+			player:SetAttribute("NinjaFocus", 0)
+			Economy.addGoo(player, focus * 5)
+		end)
 end
 
 local function buildRooftop()
@@ -764,40 +801,51 @@ local function buildPetCrate()
 		Size = Vector3.new(4.3, 0.28, 3.6), Material = Enum.Material.Metal, Color = Color3.fromRGB(213, 156, 58) })
 	local closed = lid.CFrame
 	sign(crate, "CAJAS · 75K BOMBO · 3 RENACIMIENTOS", Vector3.new(0, 2.6, 0))
-	prompt(crate, "Abrir caja", "Mascotas de La Siesta", Enum.KeyCode.E).Triggered:Connect(function(player)
-		local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
-		if not root or (root.Position - crate.Position).Magnitude > 14 then return end
-		if Registry.get("PetService").hatch(player, 1) then
-			TweenService:Create(lid, TweenInfo.new(0.18), { CFrame = closed * CFrame.new(0, 0.7, 0.4)
-				* CFrame.Angles(math.rad(45), 0, 0) }):Play()
-			task.delay(0.85, function()
-				TweenService:Create(lid, TweenInfo.new(0.24), { CFrame = closed }):Play()
-			end)
-		end
-	end)
+	addShopClerk(crate, Vector3.new(10.7, 0.4, -108), "Cajas de mascotas",
+		"Peces 88% · Ronnie 11% · 🐷🍎 1%", function(_, profile)
+			local rows = {}
+			for _, count in { 1, 10 } do
+				local open = profile.rebirths >= GameConfig.BoxRebirths
+				local cost = count * GameConfig.EggCost
+				table.insert(rows, { id = count, title = if count == 1 then "Una caja" else "Diez cajas",
+					detail = ("Requiere %d renacimientos"):format(GameConfig.BoxRebirths),
+					action = Format.number(cost) .. " Bombo", enabled = open and profile.goo >= cost })
+			end
+			return rows
+		end, function(player, profile, count)
+			if (count ~= 1 and count ~= 10) or profile.goo < count * GameConfig.EggCost then return end
+			if Registry.get("PetService").hatch(player, count) then
+				TweenService:Create(lid, TweenInfo.new(0.18), { CFrame = closed * CFrame.new(0, 0.7, 0.4)
+					* CFrame.Angles(math.rad(45), 0, 0) }):Play()
+				task.delay(0.85, function()
+					TweenService:Create(lid, TweenInfo.new(0.24), { CFrame = closed }):Play()
+				end)
+			end
+		end)
 end
 
 local function buildRanks()
 	local stand = block({ Name = "Rangos del barrio", Position = Vector3.new(9, 1.5, -55),
 		Size = Vector3.new(5, 2.2, 3), Color = Color3.fromRGB(62, 44, 98), Material = Enum.Material.Slate })
 	sign(stand, "RANGOS DEL BARRIO · CHACAL 2×", Vector3.new(0, 3, 0))
-	prompt(stand, "Comprar siguiente rango", "Rangos del barrio", Enum.KeyCode.E).Triggered:Connect(function(player)
-		local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
-		local data = Data.get(player)
-		if not data or not root or (root.Position - stand.Position).Magnitude > 14 then return end
-		local nextRank = (data.stats.streetRank or 0) + 1
-		local rank = GameConfig.StreetRanks[nextRank]
-		if not rank then
-			Net.fireClient("Notify", player, "Ya eres Leyenda del Barrio.")
-		elseif data.rebirths < rank.rebirths or data.goo < rank.cost then
-			Net.fireClient("Notify", player, ("%s · %dx · %s Bombo y %d renacimientos"):format(
-				rank.name, rank.mult, Format.number(rank.cost), rank.rebirths))
-		else
-			data.goo -= rank.cost
-			data.stats.streetRank = nextRank
-			Net.fireClient("Notify", player, ("%s desbloqueado · %dx ingresos hasta renacer"):format(rank.name, rank.mult))
-		end
-	end)
+	addShopClerk(stand, Vector3.new(11.2, 0.4, -52), "Rangos del barrio",
+		"Los rangos aumentan tus ingresos hasta el próximo renacimiento.", function(_, profile)
+			local current = profile.stats.streetRank or 0
+			local rows = {}
+			for id, rank in GameConfig.StreetRanks do
+				rows[id] = { id = id, title = ("%s · %d×"):format(rank.name, rank.mult),
+					detail = ("%d renacimientos"):format(rank.rebirths),
+					action = if current >= id then "Adquirido" else Format.number(rank.cost) .. " Bombo",
+					enabled = id == current + 1 and profile.rebirths >= rank.rebirths and profile.goo >= rank.cost }
+			end
+			return rows
+		end, function(_, profile, id)
+			local rank = GameConfig.StreetRanks[id]
+			if not rank or id ~= (profile.stats.streetRank or 0) + 1
+				or profile.rebirths < rank.rebirths or profile.goo < rank.cost then return end
+			profile.goo -= rank.cost
+			profile.stats.streetRank = id
+		end)
 	local gate = block({ Name = "Salida de La Siesta", Position = Vector3.new(0, 4, 153),
 		Size = Vector3.new(19, 8, 1.1), Color = Color3.fromRGB(29, 45, 57), Material = Enum.Material.DiamondPlate })
 	sign(gate, "SALIDA DE LA SIESTA", Vector3.new(0, 5.6, 0))
@@ -863,6 +911,16 @@ function BossService:start()
 	npcFolder = Instance.new("Folder")
 	npcFolder.Name = "NPCs"
 	npcFolder.Parent = Workspace
+	Net.onServer("DagamaraBuy", function(player, id)
+		local shop = activeShops[player]
+		local data = Data.get(player)
+		if not shop or not data or not nearShop(player, shop.anchor) then
+			activeShops[player] = nil
+			return
+		end
+		shop.buy(player, data, id)
+		sendCatalog(player, shop)
+	end)
 	task.spawn(buildZaira)
 	task.spawn(buildDagamara)
 	buildArmory()
@@ -887,6 +945,7 @@ function BossService:onPlayerAdded(player: Player)
 end
 
 function BossService:onPlayerRemoving(player: Player)
+	activeShops[player] = nil
 	foodCooldown[player] = nil
 	swordCooldown[player] = nil
 	gateNotice[player] = nil

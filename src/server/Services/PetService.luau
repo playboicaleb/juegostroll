@@ -70,7 +70,6 @@ function PetService:start()
 			model.Parent = models
 		end)
 	end
-	Net.onServer("Hatch", function(player, count) PetService.hatch(player, count) end)
 	Net.onServer("EquipPet", function(player, uid) PetService.equip(player, uid) end)
 end
 
