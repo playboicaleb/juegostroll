@@ -100,7 +100,6 @@ function UIBuilder.build(player: Player)
 	top.BackgroundTransparency = 0.1
 	top.Parent = gui
 	corner(top)
-	ui.topBar = top
 	if game:GetService("UserInputService").TouchEnabled then
 		local function fitTop()
 			-- Reserve physical pixels for Roblox's menu, chat and mic.

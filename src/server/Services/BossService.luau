@@ -19,6 +19,7 @@ local Net = require(Modules.Net)
 local Registry = require(Modules.ServiceRegistry)
 local Format = require(Modules.Format)
 local GameConfig = require(Modules.GameConfig)
+local AldoRules = require(Modules.AldoRules)
 local Catalog = require(Modules.StreetCatalog)
 local TweenService = game:GetService("TweenService")
 
@@ -73,7 +74,7 @@ local Data: any
 local foodCooldown: { [Player]: number } = {}
 local swordCooldown: { [Player]: number } = {}
 local rivals = {}
-local focusByPlayer: { [Player]: number } = {}
+local lastAldoHit: { [Player]: number } = {}
 local bossModelTemplate: Model?
 local shopsByTitle = {}
 local DAGAMARA_COLORS = {
@@ -600,7 +601,7 @@ end
 local function makeSword(weapon): Tool
 	local tool = Instance.new("Tool")
 	tool.Name = weapon.name
-	tool.ToolTip = ("%d daño base · +%d concentración por tajo"):format(weapon.damage, weapon.focus)
+	tool.ToolTip = ("%d daño base"):format(weapon.damage)
 	tool.CanBeDropped = false
 	local handle = Instance.new("Part")
 	handle.Name = "Handle"
@@ -623,15 +624,6 @@ local function makeSword(weapon): Tool
 	mesh.Scale = Vector3.new(scale, scale, scale)
 	mesh.Parent = handle
 	return tool
-end
-
-local function gainFocus(player: Player, weapon)
-	local before = focusByPlayer[player] or 0
-	if before >= weapon.capacity then return end
-	local amount = math.min(weapon.capacity, before + weapon.focus)
-	focusByPlayer[player] = amount
-	player:SetAttribute("NinjaFocus", amount)
-	player:SetAttribute("NinjaCapacity", weapon.capacity)
 end
 
 local function onSwing(player: Player, tool: Tool, weapon)
@@ -675,14 +667,12 @@ local function onSwing(player: Player, tool: Tool, weapon)
 
 	local model, hum = boss, bossHum
 	if not model or not hum or hum.Health <= 0 then
-		gainFocus(player, weapon)
 		return
 	end
 	local broot = model:FindFirstChild("HumanoidRootPart")
 	if not broot then return end
 	local flat = (broot.Position - hrp.Position) * Vector3.new(1, 0, 1)
 	if flat.Magnitude > SWORD_RANGE + BOSS_SCALE * 1.5 or math.abs(broot.Position.Y - hrp.Position.Y) > 16 then
-		gainFocus(player, weapon)
 		return
 	end
 	-- Only the boss uses this progression curve. Aldos remain accessible from spawn.
@@ -714,7 +704,6 @@ local function giveSword(player: Player)
 			if old:IsA("Tool") and old:GetAttribute("BomboWeapon") then old:Destroy() end
 		end
 	end
-	player:SetAttribute("NinjaCapacity", weapon.capacity)
 	local tool = makeSword(weapon)
 	tool:SetAttribute("BomboWeapon", true)
 	tool.Activated:Connect(function()
@@ -735,8 +724,6 @@ function BossService.resetCombat(player: Player)
 	local profile = Data.get(player)
 	if profile then syncShop(player, profile) end
 	BossService.refreshCombatHealth(player)
-	focusByPlayer[player] = 0
-	player:SetAttribute("NinjaFocus", 0)
 	giveSword(player)
 end
 
@@ -772,7 +759,7 @@ local function nearShop(player, anchor)
 end
 
 local function addShopClerk(anchor, position, title, buy)
-	local storefront = if title == "Canje ninja" then "Tienda de canje Dagmara" else title .. " · Dagamara"
+	local storefront = title .. " · Dagamara"
 	sign(anchor, storefront, Vector3.new(0, if title == "Armería" then 2.6 else 5, 0), true)
 	local shop = { anchor = anchor, buy = buy }
 	shopsByTitle[title] = shop
@@ -836,18 +823,6 @@ local function buildArmory()
 			end
 			profile.stats.bomboWeapon = tier
 			giveSword(player)
-		end)
-end
-
-local function buildExchange()
-	local counter = block({ Name = "Canje ninja", Position = Vector3.new(-15.6, 1.5, -89),
-		Size = Vector3.new(5, 2.2, 3), Color = Color3.fromRGB(37, 75, 87), Material = Enum.Material.WoodPlanks })
-	addShopClerk(counter, Vector3.new(-15.7, 0.6, -85), "Canje ninja", function(player, _, id)
-			local focus = focusByPlayer[player] or 0
-			if id ~= 1 or focus == 0 then return end
-			focusByPlayer[player] = 0
-			player:SetAttribute("NinjaFocus", 0)
-			Economy.addGoo(player, focus * 5)
 		end)
 end
 
@@ -921,8 +896,8 @@ local function buildRivals()
 			local winner = rival.lastHitter
 			local profile = winner and winner.Parent == Players and Data.get(winner)
 			if profile then
-				local payout = math.floor(rank.reward * Economy.getMultiplier(winner)
-					+ rank.number * 2 * Economy.farmPerSecond(winner))
+				local payout = AldoRules.reward(rank.reward, rank.number,
+					Economy.getMultiplier(winner), Economy.farmPerSecond(winner))
 				Economy.addGoo(winner, payout)
 				Net.fireClient("AldoReward", winner, rank.name, payout, profile.goo)
 			end
@@ -943,7 +918,7 @@ local function buildRivals()
 							local distance = (targetRoot.Position - root.Position).Magnitude
 							if distance < closest then
 								closest = distance
-								target = { root = targetRoot, hum = targetHum }
+								target = { player = player, root = targetRoot, hum = targetHum }
 							end
 						end
 					end
@@ -953,7 +928,17 @@ local function buildRivals()
 					if closest < 4.5 and os.clock() >= nextHit then
 						nextHit = os.clock() + 1.5
 						animateStrike(model, "Right", math.rad(88), 0.13)
-						target.hum:TakeDamage(rank.damage)
+						local player = target.player
+						local profile = Data.get(player)
+						if profile then
+							local now = os.clock()
+							local damage = AldoRules.incoming(rank.damage, profile.rebirths,
+								now - (lastAldoHit[player] or -math.huge))
+							if damage > 0 then
+								lastAldoHit[player] = now
+								target.hum:TakeDamage(damage)
+							end
+						end
 					end
 				else
 					hum:MoveTo(position)
@@ -1004,7 +989,6 @@ function BossService:start()
 	task.spawn(buildDagamara)
 	buildArmory()
 	buildRivals()
-	buildExchange()
 	buildRanks()
 	buildPetCrate()
 	task.spawn(function()
@@ -1029,7 +1013,7 @@ end
 function BossService:onPlayerRemoving(player: Player)
 	foodCooldown[player] = nil
 	swordCooldown[player] = nil
-	focusByPlayer[player] = nil
+	lastAldoHit[player] = nil
 	bossHintAt[player] = nil
 	damageBy[player] = nil
 end
