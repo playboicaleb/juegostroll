@@ -1,5 +1,5 @@
 local rules = require("../src/shared/AldoRules")
-local districts = {{6,165},{12,430},{20,1150},{32,3600}}
+local districts = {{6,165},{12,300},{20,600},{32,1200}}
 for _,d in districts do
 	local previous = d[1]
 	for rebirth=0,20 do
@@ -32,7 +32,7 @@ for _,mult in {1,5.5,47,1000} do
 	local last = 0
 	for tier,d in districts do
 		local payout = rules.reward(d[2],tier,mult,100*mult)
-		assert(payout==math.floor((d[2]+200*tier)*mult) and payout>last)
+		assert(payout==math.floor((d[2]+100*rules.FarmSeconds[tier])*mult) and payout>last)
 		assert(rules.reward(d[2],tier,mult,200*mult)>payout)
 		last=payout
 	end

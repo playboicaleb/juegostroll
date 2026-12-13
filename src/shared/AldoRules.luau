@@ -2,9 +2,11 @@
 local AldoRules = {}
 
 -- farmRate already includes ranks, rebirths, pets and active boosts.
--- Each kill pays 2 s of max farming per district level (district 4 = 8 s).
+-- Seconds of max farming each kill adds, by district. District 1 kept its
+-- old value (Caleb: "el primer aldo está bien"); 2-4 grow slowly on purpose.
+AldoRules.FarmSeconds = { 3, 3.5, 4, 5 }
 function AldoRules.reward(base: number, district: number, multiplier: number, farmRate: number): number
-	return math.floor(base * multiplier + 2 * district * farmRate)
+	return math.floor(base * multiplier + (AldoRules.FarmSeconds[district] or 3) * farmRate)
 end
 
 -- Aldos respawn fast, so killing them nonstop would beat farming by far.
