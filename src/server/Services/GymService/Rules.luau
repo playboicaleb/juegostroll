@@ -1,6 +1,17 @@
 local Rules = { period = 240, signup = 30, duration = 120 }
 local prizes = { 1, .5, .25 }
 
+-- Combat uses its own curve. Income boosts and passes never change a duel.
+-- After rebirth 7 the bonus tapers toward a limit, so veterans cannot one-shot beginners.
+function Rules.stats(rebirths, rankLevel, tier)
+	local r = math.max(0,rebirths)
+	local extra = math.max(0,r-7)
+	local progress = 1 + .16 * math.min(r,7) + .72 * extra / (extra+5)
+	local scale = progress * (1 + .035 * math.clamp(rankLevel,0,13))
+	local bonus = math.clamp(tier,1,4) - 1
+	return math.round(100*scale), math.round(22*scale) + bonus
+end
+
 function Rules.reward(count, place, multiplier, practice, farmRate)
 	if practice or count < 2 or place > count or not prizes[place] then return 0 end
 	local base = 100000 * (count - 1) * multiplier

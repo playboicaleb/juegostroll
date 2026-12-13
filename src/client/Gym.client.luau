@@ -40,18 +40,44 @@ local function dismiss(answer)
 end
 yes.Activated:Connect(function() dismiss("yes") end)
 no.Activated:Connect(function() dismiss("no") end)
-local waiting = panel(325,46,.24)
+local function cornerPanel(width,height)
+	local f = panel(width,height,0)
+	f.AnchorPoint = Vector2.new(1,0)
+	f.Position = UDim2.new(1,-10,0,6)
+	return f
+end
+local waiting = cornerPanel(138,36)
+local function alignWaiting()
+	local camera = workspace.CurrentCamera
+	if not camera then return end
+	local scale = math.clamp(camera.ViewportSize.Y/800,.7,1.4)
+	local narrow = input.TouchEnabled and gui.AbsoluteSize.X < 440
+	local barBottom = if narrow then 62+70*scale else 80*scale
+	local offset = math.max(6,math.ceil(barBottom-selection:GetGuiInset().Y+5))
+	-- Keep the compact timer clear of the admin toggle on tall phones.
+	if narrow and offset+36 >= 114 then offset = 164 end
+	if not input.TouchEnabled and offset+36 >= 88 then offset = 138 end
+	waiting.Position = UDim2.new(1,-10,0,offset)
+end
+gui:GetPropertyChangedSignal("AbsoluteSize"):Connect(alignWaiting)
+alignWaiting()
 local waitingText = label(waiting,"",UDim2.fromOffset(8,8),UDim2.new(1,-16,1,-16),gold)
 local entrants = 0
-local hud = panel(315,58,.18)
-local status = label(hud,"",UDim2.fromOffset(6,5),UDim2.new(1,-12,0,24),gold)
-local tip = label(hud,"",UDim2.fromOffset(8,31),UDim2.new(1,-16,0,20))
+local hud = cornerPanel(205,46)
+local status = label(hud,"",UDim2.fromOffset(6,3),UDim2.new(1,-12,0,20),gold)
+local tip = label(hud,"",UDim2.fromOffset(8,25),UDim2.new(1,-16,0,16))
 local attack = UI.button({parent=gui,text="Golpear",size=UDim2.fromOffset(100,60),position=UDim2.new(1,-125,.5,-20),colour=blue})
 attack.Visible = false
 local function strike()
 	if hud.Visible then Net.fireServer("GymStrike") end
 end
 attack.Activated:Connect(strike)
+input.TouchTapInWorld:Connect(function(_,processed)
+	if not processed and not selection.MenuIsOpen then strike() end
+end)
+input.InputBegan:Connect(function(key,processed)
+	if not processed and key.UserInputType==Enum.UserInputType.MouseButton1 then strike() end
+end)
 local board = panel(460,390,.5)
 board.Size = UDim2.fromScale(.9,.84)
 local heading = label(board,"",UDim2.fromOffset(12,9),UDim2.new(1,-70,0,32),gold)
@@ -76,13 +102,13 @@ local function tickHud()
 		if seconds==0 then dismiss(nil) end
 	end
 	if waiting.Visible then
-		waitingText.Text = ("Gym de St Mary · %d inscritos · %d s"):format(entrants,seconds)
+		waitingText.Text = ("%d %s · %d s"):format(entrants,if entrants==1 then "inscrito" else "inscritos",seconds)
 		if seconds==0 then waiting.Visible=false end
 	end
-	if hud.Visible then status.Text = ("%s  ·  %d s  ·  ♥ %d"):format(if practice then "Prueba" else "Gym de St Mary",seconds,hp) end
+	if hud.Visible then status.Text = ("%s  ·  %d s  ·  ♥ %d"):format(if practice then "Prueba" else "Gym",seconds,hp) end
 	if board.Visible and now>ending then board.Visible=false end
 end
-Net.onClient("GymState",function(kind,a,b)
+Net.onClient("GymState",function(kind,a,b,c)
 	if kind=="invite" then
 		waiting.Visible,board.Visible = false,false
 		deadline,invite.Visible = a,true
@@ -96,16 +122,16 @@ Net.onClient("GymState",function(kind,a,b)
 		game:GetService("StarterGui"):SetCore("SendNotification",{Title="Gym de St Mary",Text="Faltan participantes. Sin premio."})
 	elseif kind=="fight" then
 		board.Visible,invite.Visible = false,false
-		deadline,practice,hp = a,b,100
+		deadline,practice,hp = a,b,c or 100
 		hud.Visible,attack.Visible = true,true
-		tip.Text = "Acércate y pulsa Golpear, F o R2"
+		tip.Text = "Golpear · F · R2"
 		player:SetAttribute("InGym",true)
 		controls:BindActionAtPriority("GymHit",function(_,state)
 			if state==Enum.UserInputState.Begin then strike() end
 			return Enum.ContextActionResult.Sink
 		end,false,Enum.ContextActionPriority.High.Value+10,Enum.KeyCode.F,Enum.KeyCode.ButtonR2)
 	elseif kind=="hit" then
-		tip.Text = ("%s · %d de vida"):format(a,b)
+		tip.Text = ("−%d · %s · ♥ %d"):format(c or 0,a,b)
 	elseif kind=="hurt" then
 		hp = a
 	elseif kind=="miss" then

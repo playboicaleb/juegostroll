@@ -2,6 +2,7 @@ local Players = game:GetService("Players")
 local modules = game:GetService("ReplicatedStorage"):WaitForChild("Modules")
 local Net = require(modules.Net)
 local Registry = require(modules.ServiceRegistry)
+local GameConfig = require(modules.GameConfig)
 local Gym = require(script.Gym)
 local Rules = require(script.Rules)
 local Service = {}
@@ -38,8 +39,8 @@ local function bot()
 end
 
 local function display(f)
-	f.label.Text = ("%s  ·  %d / 100"):format(f.name,f.hp)
-	f.label.TextColor3 = if f.hp > 25 then Color3.fromRGB(255,232,122) else Color3.fromRGB(255,112,98)
+	f.label.Text = ("%s  ·  %d / %d"):format(f.name,f.hp,f.maxHp)
+	f.label.TextColor3 = if f.hp > f.maxHp*.25 then Color3.fromRGB(255,232,122) else Color3.fromRGB(255,112,98)
 end
 
 local function place(f,position)
@@ -50,13 +51,14 @@ local function place(f,position)
 	f.root.AssemblyLinearVelocity = Vector3.zero
 	local tag = Instance.new("BillboardGui")
 	tag.Size,tag.StudsOffset,tag.AlwaysOnTop = UDim2.fromOffset(165,28),Vector3.new(0,4,0),true
+	if f.player then tag.PlayerToHideFrom = f.player end
 	tag.Parent = f.root
 	local label = Instance.new("TextLabel")
 	label.Size,label.BackgroundTransparency,label.BackgroundColor3 = UDim2.fromScale(1,1),.18,Color3.fromRGB(20,27,51)
 	label.Font,label.TextSize,label.Parent = Enum.Font.GothamBold,14,tag
 	f.tag,f.label = tag,label
 	display(f)
-	send(f.player,"fight",active.deadline,active.practice)
+	send(f.player,"fight",active.deadline,active.practice,f.maxHp)
 end
 
 local function leave(f)
@@ -81,7 +83,6 @@ end
 local function strike(f)
 	local now = clock()
 	if not active or f.returned or now < f.ready or now >= active.deadline or not f.root.Parent then return end
-	f.ready = now + (if f.player then .55 else 1.7)
 	local target, range = nil, 9
 	for _,other in active.roster do
 		if other ~= f and not other.returned and other.root.Parent then
@@ -90,9 +91,11 @@ local function strike(f)
 		end
 	end
 	if not target then send(f.player,"miss"); return end
-	target.hp = math.max(0,target.hp - (if f.player then 25 else 10))
+	f.ready = now + (if f.player then .55 else 1.7)
+	local dealt = math.min(target.hp,f.power)
+	target.hp -= dealt
 	display(target)
-	send(f.player,"hit",target.name,target.hp)
+	send(f.player,"hit",target.name,target.hp,dealt)
 	send(target.player,"hurt",target.hp)
 	local flash = Instance.new("Highlight")
 	flash.FillColor,flash.OutlineTransparency,flash.Parent = Color3.fromRGB(255,70,43),1,target.char
@@ -101,6 +104,18 @@ local function strike(f)
 		f.kills += 1
 		eliminate(target)
 	end
+end
+
+-- Every input path shares membership, distance and cooldown checks.
+function Service.tryStrike(p)
+	if not active then return false end
+	for _,f in active.roster do
+		if f.player == p and not f.returned then
+			if p.Character==f.char then strike(f) end
+			return true
+		end
+	end
+	return false
 end
 
 local function finish(round)
@@ -122,7 +137,7 @@ local function battle(round)
 	local count = #round.roster
 	for i,f in round.roster do
 		local angle = i*math.pi*2/count
-		local radius = if round.practice then 6 else 21
+		local radius = if round.practice then 3.75 else 21
 		place(f,center+Vector3.new(math.cos(angle)*radius,3.1,math.sin(angle)*radius))
 	end
 	while clock() < round.deadline and count-round.out > 1 do
@@ -151,17 +166,23 @@ end
 local function begin(entries,practice)
 	local now = clock()
 	local round = {practice=practice, roster={}, out=0, deadline=if practice then math.min(now+Rules.duration,nextAt) else now+Rules.duration}
-	local function add(player,char,name)
-		table.insert(round.roster,{player=player,char=char,name=name,hp=100,kills=0,
-			seed=math.random(),ready=now+2,out=math.huge})
+	local function add(player,char,name,profile)
+		local health,power = 100,10
+		if profile then
+			local stats = profile.stats
+			health,power = Rules.stats(profile.rebirths,GameConfig.streetRankLevel(stats.streetRank),stats.bomboWeapon or 1)
+		end
+		table.insert(round.roster,{player=player,char=char,name=name,hp=health,maxHp=health,power=power,kills=0,
+			seed=math.random(),ready=if player then now else now+2,out=math.huge})
 	end
 	for p in entries do
 		local char = p.Character
 		local h = char and char:FindFirstChildOfClass("Humanoid")
-		if p.Parent==Players and h and h.Health>0 and char:FindFirstChild("HumanoidRootPart") and data.get(p) then
+		local profile = data.get(p)
+		if p.Parent==Players and h and h.Health>0 and char:FindFirstChild("HumanoidRootPart") and profile then
 			h.Sit = false
 			h:UnequipTools()
-			add(p,char,p.DisplayName)
+			add(p,char,p.DisplayName,profile)
 		end
 	end
 	if practice and #round.roster==1 then add(nil,bot(),"Entrenador") end
@@ -242,10 +263,7 @@ function Service:start()
 			updateWaiting()
 		end
 	end)
-	Net.onServer("GymStrike",function(p)
-		if not active then return end
-		for _,f in active.roster do if f.player==p then strike(f); return end end
-	end)
+	Net.onServer("GymStrike",function(p) Service.tryStrike(p) end)
 	task.spawn(function()
 		while true do
 			task.wait(math.max(.25,nextAt-clock()))

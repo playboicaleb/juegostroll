@@ -718,6 +718,8 @@ local function giveSword(player: Player)
 	local tool = makeSword(weapon)
 	tool:SetAttribute("BomboWeapon", true)
 	tool.Activated:Connect(function()
+		local gym = Registry.tryGet("GymService")
+		if tool.Parent == player.Character and gym and gym.tryStrike(player) then return end
 		onSwing(player, tool, weapon)
 	end)
 	tool.Parent = backpack
