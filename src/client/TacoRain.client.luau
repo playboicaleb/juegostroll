@@ -97,7 +97,10 @@ local function start(startedAt: number, untilAt: number)
 	folder.Parent = workspace
 	local this = { active = true, folder = folder }
 	running = this
-	AudioEngine.playEventSong(GameConfig.TacoEvent.songIds, startedAt)
+	local ids = table.clone(GameConfig.TacoEvent.songIds)
+	local chosen = workspace:GetAttribute("TacoEventSong")
+	if typeof(chosen) == "number" and chosen > 0 then table.insert(ids, 1, chosen) end
+	AudioEngine.playEventSong(ids, startedAt)
 	task.spawn(function()
 		while this.active and workspace:GetServerTimeNow() < untilAt do
 			local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart")

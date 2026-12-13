@@ -192,6 +192,16 @@ local function handle(player: Player, action: string, a: any, b: any)
 	end
 end
 
+-- First saved song whose name contains `word` (case-insensitive), or nil.
+function MusicService.findSong(word: string): number?
+	for _, song in record.songs do
+		if string.find(string.lower(tostring(song.name)), string.lower(word), 1, true) then
+			return tonumber(song.id)
+		end
+	end
+	return nil
+end
+
 function MusicService:start()
 	admin = Registry.get("AdminEvents")
 	-- Reading the playlist must not consume the playback cooldown.
