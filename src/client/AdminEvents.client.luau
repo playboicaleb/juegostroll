@@ -100,7 +100,7 @@ local function mount(role)
 	events.BackgroundTransparency = 1
 	events.BorderSizePixel = 0
 	events.ScrollBarThickness = 3
-	events.CanvasSize = UDim2.fromOffset(0, 350)
+	events.CanvasSize = UDim2.fromOffset(0, 300)
 	events.Active = true
 	events.ScrollingDirection = Enum.ScrollingDirection.Y
 	events.Parent = frame
@@ -138,7 +138,6 @@ local function mount(role)
 	for index, event in {
 		{ id = "gym", title = "Probar con NPC", syntax = ";npc" },
 		{ id = "boost", title = "⚡ Doble Bombo", syntax = ";doble" },
-		{ id = "chest", title = "📦 Caja sorpresa", syntax = ";caja" },
 		{ id = "boss", title = "🥁 Llamar a El Bombo", syntax = ";bombo" },
 		{ id = "tauro", title = "🐺 Chacales de Tauro", syntax = ";tauro" },
 		{ id = "tacos", title = "🌮 Lluvia de tacos", syntax = ";tacos" },
