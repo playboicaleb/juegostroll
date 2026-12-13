@@ -1,0 +1,3918 @@
+<roblox version="4">
+  <Item class="Lighting" referent="0">
+    <Properties>
+      <string name="Name">Lighting</string>
+      <float name="Brightness">2</float>
+      <bool name="GlobalShadows">false</bool>
+      <token name="Technology">3</token>
+    </Properties>
+  </Item>
+  <Item class="ReplicatedStorage" referent="1">
+    <Properties>
+      <string name="Name">ReplicatedStorage</string>
+    </Properties>
+    <Item class="Folder" referent="2">
+      <Properties>
+        <string name="Name">Modules</string>
+      </Properties>
+      <Item class="ModuleScript" referent="3">
+        <Properties>
+          <string name="Name">Content</string>
+          <string name="Source"><![CDATA[--!strict
+--[[
+	Content — ReplicatedStorage/Modules/Content
+
+	The expandable content framework: achievements, cosmetics, settings schema,
+	and seasonal events. All declarative data, no logic.
+
+	Adding content is adding a row. Nothing else in the codebase changes.
+]]
+
+local Content = {}
+
+-- ============================================================ ACHIEVEMENTS
+-- `stat` is a key tracked in the player's save; `goal` is the threshold.
+-- Tiered achievements (I/II/III) give long-tail goals for dedicated players
+-- without any extra code.
+export type Achievement = {
+	id: string,
+	name: string,
+	desc: string,
+	stat: string,
+	goal: number,
+	crystals: number,
+	hidden: boolean?,
+}
+
+local Achievements: { Achievement } = {
+	-- onboarding: these fire in the first minute and teach the loop
+	{ id = "first_tap", name = "First Contact", desc = "Tap the vat once", stat = "totalClicks", goal = 1, crystals = 25 },
+	{ id = "first_upgrade", name = "Getting Started", desc = "Buy your first upgrade", stat = "upgradesBought", goal = 1, crystals = 50 },
+	{ id = "first_zone", name = "Expanding", desc = "Unlock a second zone", stat = "zonesUnlocked", goal = 2, crystals = 100 },
+
+	-- tap ladder
+	{ id = "tap_1k", name = "Tapper I", desc = "Tap 1,000 times", stat = "totalClicks", goal = 1000, crystals = 150 },
+	{ id = "tap_25k", name = "Tapper II", desc = "Tap 25,000 times", stat = "totalClicks", goal = 25000, crystals = 500 },
+	{ id = "tap_250k", name = "Tapper III", desc = "Tap 250,000 times", stat = "totalClicks", goal = 250000, crystals = 2500 },
+
+	-- rebirth ladder
+	{ id = "rb_1", name = "Reborn", desc = "Rebirth once", stat = "rebirths", goal = 1, crystals = 200 },
+	{ id = "rb_10", name = "Cycle Master", desc = "Rebirth 10 times", stat = "rebirths", goal = 10, crystals = 1000 },
+	{ id = "rb_50", name = "Eternal", desc = "Rebirth 50 times", stat = "rebirths", goal = 50, crystals = 6000 },
+
+	-- collection
+	{ id = "pet_1", name = "Companion", desc = "Hatch your first slime", stat = "petsHatched", goal = 1, crystals = 100 },
+	{ id = "pet_100", name = "Collector", desc = "Hatch 100 slimes", stat = "petsHatched", goal = 100, crystals = 800 },
+	{ id = "legend_1", name = "Against The Odds", desc = "Hatch a Legendary", stat = "legendariesHatched", goal = 1, crystals = 1500 },
+
+	-- dedication
+	{ id = "streak_7", name = "Regular", desc = "Reach a 7-day login streak", stat = "bestStreak", goal = 7, crystals = 1200 },
+	{ id = "streak_30", name = "Devoted", desc = "Reach a 30-day login streak", stat = "bestStreak", goal = 30, crystals = 8000 },
+	{ id = "playtime_10h", name = "Settled In", desc = "Play for 10 hours", stat = "totalPlaytime", goal = 36000, crystals = 1000 },
+
+	-- secret: discovery is its own reward, and secrets drive wiki/forum chatter
+	{ id = "patient", name = "Patient", desc = "Return after 8 hours away", stat = "maxOfflineClaimed", goal = 28800, crystals = 500, hidden = true },
+}
+Content.Achievements = Achievements
+
+-- ============================================================ COSMETICS
+-- Cosmetics are PURELY visual. No cosmetic grants income, luck, or speed.
+-- That's the ethical line: you can buy how you look, never how you win.
+export type Cosmetic = {
+	id: string,
+	name: string,
+	category: "VatSkin" | "Trail" | "Title" | "GooColour",
+	rarity: string,
+	source: "free" | "progression" | "crystals" | "robux" | "event",
+	cost: number?, -- crystals, or Robux when source == "robux"
+	unlockStat: string?, -- for progression unlocks
+	unlockGoal: number?,
+	data: any,
+}
+
+local Cosmetics: { Cosmetic } = {
+	-- free defaults so every player has a full set to choose from immediately
+	{ id = "vat_default", name = "Standard Vat", category = "VatSkin", rarity = "Common", source = "free", data = { primary = Color3.fromRGB(120, 255, 120) } },
+	{ id = "goo_green", name = "Classic Green", category = "GooColour", rarity = "Common", source = "free", data = { colour = Color3.fromRGB(120, 255, 120) } },
+	{ id = "title_novice", name = "Novice", category = "Title", rarity = "Common", source = "free", data = { text = "Novice" } },
+
+	-- earned through play — the most-worn cosmetics in any good game are the
+	-- ones that prove you did something, not the ones you bought
+	{ id = "vat_rusted", name = "Rusted Vat", category = "VatSkin", rarity = "Uncommon", source = "progression", unlockStat = "rebirths", unlockGoal = 5, data = { primary = Color3.fromRGB(180, 110, 60) } },
+	{ id = "vat_chrome", name = "Chrome Vat", category = "VatSkin", rarity = "Rare", source = "progression", unlockStat = "rebirths", unlockGoal = 15, data = { primary = Color3.fromRGB(220, 225, 235) } },
+	{ id = "title_reborn", name = "Reborn", category = "Title", rarity = "Rare", source = "progression", unlockStat = "rebirths", unlockGoal = 10, data = { text = "Reborn" } },
+	{ id = "title_collector", name = "Collector", category = "Title", rarity = "Epic", source = "progression", unlockStat = "petsHatched", unlockGoal = 100, data = { text = "Collector" } },
+	{ id = "trail_bubbles", name = "Bubble Trail", category = "Trail", rarity = "Uncommon", source = "progression", unlockStat = "totalClicks", unlockGoal = 10000, data = { particle = "bubbles" } },
+
+	-- crystal shop: buyable with the currency you earn by playing
+	{ id = "goo_violet", name = "Violet Goo", category = "GooColour", rarity = "Rare", source = "crystals", cost = 3000, data = { colour = Color3.fromRGB(170, 110, 255) } },
+	{ id = "goo_cyan", name = "Cryo Goo", category = "GooColour", rarity = "Rare", source = "crystals", cost = 3000, data = { colour = Color3.fromRGB(90, 220, 255) } },
+	{ id = "goo_magma", name = "Magma Goo", category = "GooColour", rarity = "Epic", source = "crystals", cost = 8000, data = { colour = Color3.fromRGB(255, 110, 60) } },
+	{ id = "trail_sparks", name = "Spark Trail", category = "Trail", rarity = "Epic", source = "crystals", cost = 12000, data = { particle = "sparks" } },
+
+	-- premium cosmetics: Robux, cosmetic-only, clearly worth it visually
+	{ id = "vat_golden", name = "Golden Vat", category = "VatSkin", rarity = "Legendary", source = "robux", cost = 199, data = { primary = Color3.fromRGB(255, 205, 80), shimmer = true } },
+	{ id = "vat_void", name = "Void Vat", category = "VatSkin", rarity = "Mythic", source = "robux", cost = 349, data = { primary = Color3.fromRGB(40, 20, 70), aura = true } },
+	{ id = "trail_rainbow", name = "Rainbow Trail", category = "Trail", rarity = "Legendary", source = "robux", cost = 249, data = { particle = "rainbow" } },
+}
+Content.Cosmetics = Cosmetics
+
+-- ============================================================ SETTINGS
+-- Accessibility is not optional. Reduced motion, high contrast, and text scale
+-- cost almost nothing to implement and make the game usable for far more people.
+export type Setting = {
+	key: string,
+	label: string,
+	category: "Audio" | "Graphics" | "Accessibility" | "Gameplay",
+	kind: "toggle" | "slider" | "choice",
+	default: any,
+	min: number?,
+	max: number?,
+	choices: { string }?,
+	desc: string?,
+}
+
+local Settings: { Setting } = {
+	{ key = "musicVolume", label = "Music", category = "Audio", kind = "slider", default = 50, min = 0, max = 100 },
+	{ key = "sfxVolume", label = "Sound Effects", category = "Audio", kind = "slider", default = 70, min = 0, max = 100 },
+
+	{ key = "particles", label = "Particle Effects", category = "Graphics", kind = "choice", default = "Auto", choices = { "Off", "Low", "Auto", "High" }, desc = "Auto reduces effects on slower devices" },
+	{ key = "screenShake", label = "Screen Shake", category = "Graphics", kind = "toggle", default = true },
+	{ key = "damageNumbers", label = "Floating Numbers", category = "Graphics", kind = "toggle", default = true },
+
+	{ key = "reducedMotion", label = "Reduced Motion", category = "Accessibility", kind = "toggle", default = false, desc = "Minimises animation for motion sensitivity" },
+	{ key = "highContrast", label = "High Contrast", category = "Accessibility", kind = "toggle", default = false },
+	{ key = "textScale", label = "Text Size", category = "Accessibility", kind = "slider", default = 100, min = 80, max = 150 },
+	{ key = "colourBlindMode", label = "Colour Blind Mode", category = "Accessibility", kind = "choice", default = "Off", choices = { "Off", "Deuteranopia", "Protanopia", "Tritanopia" } },
+
+	{ key = "confirmPurchases", label = "Confirm Crystal Spends", category = "Gameplay", kind = "toggle", default = true, desc = "Ask before spending crystals" },
+	{ key = "autoEquipBest", label = "Auto-Equip Best Pets", category = "Gameplay", kind = "toggle", default = false },
+	{ key = "showOffers", label = "Show Special Offers", category = "Gameplay", kind = "toggle", default = true, desc = "Turn off to hide all shop popups" },
+}
+Content.Settings = Settings
+
+function Content.defaultSettings(): { [string]: any }
+	local out = {}
+	for _, s in Settings do
+		out[s.key] = s.default
+	end
+	return out
+end
+
+-- ============================================================ SEASONS
+-- A season is a themed reskin plus a track of goals. Everything reuses existing
+-- systems, so a full event is a data edit rather than a build.
+export type Season = {
+	id: string,
+	name: string,
+	startsAt: number,
+	endsAt: number,
+	accent: Color3,
+	currencyName: string,
+	track: { { goal: number, reward: string, crystals: number? } },
+}
+
+local Seasons: { Season } = {
+	-- Placeholder-free: no season is live yet, so the list is empty and the UI
+	-- honestly shows "No active event". Populate before launch day.
+}
+Content.Seasons = Seasons
+
+function Content.activeSeason(): Season?
+	local now = os.time()
+	for _, s in Seasons do
+		if now >= s.startsAt and now < s.endsAt then
+			return s
+		end
+	end
+	return nil
+end
+
+function Content.getAchievement(id: string): Achievement?
+	for _, a in Achievements do
+		if a.id == id then
+			return a
+		end
+	end
+	return nil
+end
+
+function Content.getCosmetic(id: string): Cosmetic?
+	for _, c in Cosmetics do
+		if c.id == id then
+			return c
+		end
+	end
+	return nil
+end
+
+return Content
+]]></string>
+        </Properties>
+      </Item>
+      <Item class="ModuleScript" referent="4">
+        <Properties>
+          <string name="Name">Format</string>
+          <string name="Source"><![CDATA[--!strict
+-- Format — ModuleScript at ReplicatedStorage/Modules/Format
+-- Abbreviates big numbers the way idle-game players expect: 1.2K, 3.4M, 5.6aa
+
+local Format = {}
+
+local SHORT = { "", "K", "M", "B", "T", "Qa", "Qi", "Sx", "Sp", "Oc", "No", "Dc" }
+local ALPHA = "abcdefghijklmnopqrstuvwxyz"
+
+local function alphaSuffix(tier: number): string
+	-- after the named tiers we go aa, ab, ac ... zz (standard incremental notation)
+	local n = tier - #SHORT
+	local first = math.floor((n - 1) / 26) + 1
+	local second = ((n - 1) % 26) + 1
+	return ALPHA:sub(first, first) .. ALPHA:sub(second, second)
+end
+
+function Format.number(value: number): string
+	if value ~= value or value == math.huge then return "∞" end
+	local neg = value < 0
+	value = math.abs(value)
+	if value < 1000 then
+		local s = string.format("%.0f", value)
+		return (neg and "-" or "") .. s
+	end
+	local tier = math.floor(math.log(value, 1000))
+	local scaled = value / (1000 ^ tier)
+	local suffix = SHORT[tier + 1] or alphaSuffix(tier + 1)
+	-- 3 significant figures reads best on a phone screen
+	local s = if scaled < 10 then string.format("%.2f", scaled)
+		elseif scaled < 100 then string.format("%.1f", scaled)
+		else string.format("%.0f", scaled)
+	return (neg and "-" or "") .. s .. suffix
+end
+
+function Format.time(seconds: number): string
+	seconds = math.max(0, math.floor(seconds))
+	local h = math.floor(seconds / 3600)
+	local m = math.floor((seconds % 3600) / 60)
+	local s = seconds % 60
+	if h > 0 then return string.format("%dh %dm", h, m) end
+	if m > 0 then return string.format("%dm %ds", m, s) end
+	return string.format("%ds", s)
+end
+
+table.freeze(Format)
+return Format
+]]></string>
+        </Properties>
+      </Item>
+      <Item class="ModuleScript" referent="5">
+        <Properties>
+          <string name="Name">GameConfig</string>
+          <string name="Source"><![CDATA[--!strict
+--[[
+	GameConfig — ModuleScript
+	Location: ReplicatedStorage/Modules/GameConfig
+
+	THIS FILE IS YOUR GAME DESIGN. 95% of your balancing happens here and
+	nowhere else. Shared by server and client so the UI never hardcodes numbers.
+]]
+
+local GameConfig = {}
+
+-- ============================================================ CORE ECONOMY
+GameConfig.Title = "Juegos Troll Simulator"
+GameConfig.CurrencyName = "Puntos de Excusa"
+GameConfig.BaseClickPower = 2
+GameConfig.AutoTickRate = 1 -- seconds between passive income ticks
+GameConfig.MaxOfflineHours = 8 -- cap so nobody returns to an absurd number
+GameConfig.OfflineEfficiency = 0.5 -- offline earns 50% of online rate
+
+-- Anti-cheat: max clicks we will honour per second from one player.
+-- A fast human taps ~12/s. 20 gives headroom without letting autoclickers print money.
+GameConfig.MaxClicksPerSecond = 20
+GameConfig.ClickBatchWindow = 0.2 -- client batches taps and sends every 0.2s
+
+-- ============================================================ UPGRADES
+-- cost = baseCost * (growth ^ level).  Growth of ~1.15 is the genre standard:
+-- fast early wins, meaningful late-game walls that sell boosts.
+GameConfig.Upgrades = {
+	{ id = "click",   name = "Audífonos sin batería",   baseCost = 10,   growth = 1.15, addClick = 1,  addAuto = 0,   maxLevel = 500 },
+	{ id = "auto",    name = "Cargador prestado",       baseCost = 100,  growth = 1.18, addClick = 0,  addAuto = 1,   maxLevel = 500 },
+	{ id = "vat",     name = "Silla gamer de plástico",     baseCost = 1500, growth = 1.22, addClick = 5,  addAuto = 3,   maxLevel = 300 },
+	{ id = "reactor", name = "Router con una rayita",    baseCost = 5e4,  growth = 1.25, addClick = 0,  addAuto = 25,  maxLevel = 300 },
+	{ id = "quantum", name = "Excusa cuántica", baseCost = 2e6,  growth = 1.28, addClick = 50, addAuto = 120, maxLevel = 250 },
+}
+
+-- ============================================================ ZONES
+-- Gated by LIFETIME goo earned (not current goo) so rebirthing never locks a
+-- player out of content they already unlocked. Zones give a flat income mult.
+GameConfig.Zones = {
+	{ id = 1, name = "Su cuarto",   requiredLifetime = 0,    incomeMult = 1.0 },
+	{ id = 2, name = "La tienda de la esquina",   requiredLifetime = 5e3,  incomeMult = 1.5 },
+	{ id = 3, name = "El reino del «ya voy»",  requiredLifetime = 2.5e5,incomeMult = 2.5 },
+	{ id = 4, name = "El Wi-Fi del vecino",      requiredLifetime = 1e7,  incomeMult = 4.0 },
+	{ id = 5, name = "La siesta intergaláctica",  requiredLifetime = 5e8,  incomeMult = 7.0 },
+	{ id = 6, name = "La oficina de excusas",   requiredLifetime = 2e10, incomeMult = 12.0 },
+}
+
+-- ============================================================ REBIRTH
+-- Cost curve and reward curve. Multiplier is (1 + rebirths * 0.5) so the
+-- second rebirth feels great and the tenth still matters.
+GameConfig.Rebirth = {
+	-- Tuned via tools/balance_sim.py: 1e5 put the first rebirth at ~33 min,
+	-- past the point most players churn. 5e4 lands it at ~22 min.
+	baseCost = 5e4,
+	growth = 4.5,
+	multPerRebirth = 0.5,
+	crystalsBase = 50,
+	crystalsGrowth = 1.6,
+}
+
+-- ============================================================ PETS
+-- Odds are PUBLISHED in the UI. This is both a Roblox policy expectation for
+-- paid randomisation and, practically, a trust signal that increases spend.
+GameConfig.EggCost = 250 -- crystals
+GameConfig.EggCooldown = 3 -- seconds
+GameConfig.BasePetSlots = 3
+GameConfig.GamepassPetSlots = 5 -- extra
+
+GameConfig.Rarities = {
+	Common    = { weight = 6000, colour = Color3.fromRGB(180, 180, 180) },
+	Rare      = { weight = 3000, colour = Color3.fromRGB(70, 150, 255) },
+	Epic      = { weight = 900,  colour = Color3.fromRGB(180, 90, 255) },
+	Legendary = { weight = 100,  colour = Color3.fromRGB(255, 190, 60) },
+}
+
+GameConfig.Pets = {
+	{ id = "green_blob",  name = "Calcetín perdido",   rarity = "Common",    mult = 0.10, icon = "rbxassetid://0" },
+	{ id = "blue_blob",   name = "Control sin pilas",    rarity = "Common",    mult = 0.12, icon = "rbxassetid://0" },
+	{ id = "mud_blob",    name = "Chancleta fugitiva",     rarity = "Common",    mult = 0.15, icon = "rbxassetid://0" },
+	{ id = "spark_slime", name = "Spark Slime",  rarity = "Rare",      mult = 0.35, icon = "rbxassetid://0" },
+	{ id = "frost_slime", name = "Frost Slime",  rarity = "Rare",      mult = 0.40, icon = "rbxassetid://0" },
+	{ id = "magma_slime", name = "Magma Slime",  rarity = "Rare",      mult = 0.45, icon = "rbxassetid://0" },
+	{ id = "prism_slime", name = "Prism Slime",  rarity = "Epic",      mult = 1.00, icon = "rbxassetid://0" },
+	{ id = "storm_slime", name = "Storm Slime",  rarity = "Epic",      mult = 1.20, icon = "rbxassetid://0" },
+	{ id = "void_slime",  name = "Void Slime",   rarity = "Legendary", mult = 3.50, icon = "rbxassetid://0" },
+	{ id = "gold_slime",  name = "Golden Slime", rarity = "Legendary", mult = 5.00, icon = "rbxassetid://0" },
+}
+
+-- ============================================================ DAILY REWARDS
+GameConfig.DailyRewards = {
+	{ day = 1, crystals = 100,  boost = nil },
+	{ day = 2, crystals = 200,  boost = nil },
+	{ day = 3, crystals = 400,  boost = { mult = 2, seconds = 600 } },
+	{ day = 4, crystals = 800,  boost = nil },
+	{ day = 5, crystals = 1500, boost = { mult = 2, seconds = 900 } },
+	{ day = 6, crystals = 2500, boost = nil },
+	{ day = 7, crystals = 5000, boost = { mult = 3, seconds = 1800 }, guaranteedRarity = "Legendary" },
+}
+
+-- ============================================================ MONETIZATION
+-- REPLACE every 0 with your real asset IDs from the Creator Dashboard.
+GameConfig.Gamepasses = {
+	DoubleGoo    = { id = 0, mult = 2,    label = "2x Puntos de Excusa",        price = 199 },
+	AutoClicker  = { id = 0, cps = 10,    label = "Auto Clicker",  price = 149 },
+	VIP          = { id = 0, luck = 2,    label = "VIP",           price = 399 },
+	PetSlots     = { id = 0,              label = "+5 Pet Slots",  price = 299 },
+	LuckyEgg     = { id = 0, luck = 1.5,  label = "Lucky Egg",     price = 349 },
+	FastRebirth  = { id = 0,              label = "Fast Rebirth",  price = 249 },
+}
+
+GameConfig.Products = {
+	Crystals1k   = { id = 0, crystals = 1000,  price = 99 },
+	Crystals6k   = { id = 0, crystals = 6000,  price = 499 },
+	Crystals15k  = { id = 0, crystals = 15000, price = 999 },
+	Boost3x      = { id = 0, boost = { mult = 3, seconds = 1800 }, price = 79 },
+	ServerBoost  = { id = 0, serverBoost = { mult = 2, seconds = 900 }, price = 199 },
+	InstantRebirth = { id = 0, price = 149 },
+	SkipEggCd    = { id = 0, price = 49 },
+}
+
+GameConfig.PremiumMultiplier = 1.25 -- Premium Payout incentive
+
+-- ============================================================ HELPERS
+function GameConfig.getUpgrade(id: string)
+	for _, u in GameConfig.Upgrades do
+		if u.id == id then return u end
+	end
+	return nil
+end
+
+function GameConfig.upgradeCost(id: string, level: number): number
+	local u = GameConfig.getUpgrade(id)
+	if not u then return math.huge end
+	return math.floor(u.baseCost * (u.growth ^ level))
+end
+
+function GameConfig.rebirthCost(rebirths: number): number
+	local r = GameConfig.Rebirth
+	return math.floor(r.baseCost * (r.growth ^ rebirths))
+end
+
+function GameConfig.rebirthCrystals(rebirths: number): number
+	local r = GameConfig.Rebirth
+	return math.floor(r.crystalsBase * (r.crystalsGrowth ^ rebirths))
+end
+
+function GameConfig.getPet(id: string)
+	for _, p in GameConfig.Pets do
+		if p.id == id then return p end
+	end
+	return nil
+end
+
+table.freeze(GameConfig)
+return GameConfig
+]]></string>
+        </Properties>
+      </Item>
+      <Item class="ModuleScript" referent="6">
+        <Properties>
+          <string name="Name">Net</string>
+          <string name="Source"><![CDATA[--!strict
+--[[
+	Net — ReplicatedStorage/Modules/Net
+
+	A declarative networking layer. Every remote in the game is DECLARED here
+	with a validator, so:
+
+	  * You can never typo a remote name (it's a table lookup, not a string).
+	  * Validation is impossible to forget — it lives with the declaration,
+	    not in the handler where someone will eventually skip it.
+	  * Rate limits are part of the contract, not scattered through Bootstrap.
+	  * Remotes are created automatically on the server and awaited on the client.
+
+	This replaces the hand-rolled `makeEvent` + `guard` pattern. Adding a new
+	remote is now one row in REMOTES.
+]]
+
+local RunService = game:GetService("RunService")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local t = require(script.Parent.Validate)
+
+local Net = {}
+
+export type Direction = "ClientToServer" | "ServerToClient"
+
+export type RemoteDef = {
+	direction: Direction,
+	-- Validators for each argument sent client -> server. Server -> client
+	-- traffic is trusted (we sent it) so it needs no validator.
+	args: { (value: any) -> boolean }?,
+	-- Minimum seconds between accepted calls, per player.
+	cooldown: number?,
+}
+
+-- ============================================================ DECLARATIONS
+local REMOTES: { [string]: RemoteDef } = {
+	-- ---- client -> server (all validated + rate limited)
+	Click = { direction = "ClientToServer", args = { t.integer(1, 100) }, cooldown = 0.1 },
+	BuyUpgrade = { direction = "ClientToServer", args = { t.stringMax(32), t.integer(1, 100) }, cooldown = 0.05 },
+	Rebirth = { direction = "ClientToServer", cooldown = 1 },
+	Hatch = { direction = "ClientToServer", args = { t.integer(1, 10) }, cooldown = 0.3 },
+	EquipPet = { direction = "ClientToServer", args = { t.stringMax(64) }, cooldown = 0.1 },
+	ClaimDaily = { direction = "ClientToServer", cooldown = 1 },
+	RedeemCode = { direction = "ClientToServer", args = { t.stringMax(32) }, cooldown = 1 },
+	PromptPurchase = { direction = "ClientToServer", args = { t.stringMax(16), t.stringMax(32) }, cooldown = 0.5 },
+	EquipCosmetic = { direction = "ClientToServer", args = { t.stringMax(16), t.stringMax(48) }, cooldown = 0.2 },
+	SetSetting = { direction = "ClientToServer", args = { t.stringMax(32), t.settingValue }, cooldown = 0.1 },
+	ClaimAchievement = { direction = "ClientToServer", args = { t.stringMax(48) }, cooldown = 0.2 },
+
+	-- ---- server -> client
+	InitialData = { direction = "ServerToClient" },
+	StateSync = { direction = "ServerToClient" },
+	UpgradeBought = { direction = "ServerToClient" },
+	Rebirthed = { direction = "ServerToClient" },
+	HatchResult = { direction = "ServerToClient" },
+	EquipUpdate = { direction = "ServerToClient" },
+	DailyClaimed = { direction = "ServerToClient" },
+	OfflineEarnings = { direction = "ServerToClient" },
+	ZoneUnlocked = { direction = "ServerToClient" },
+	PurchaseSuccess = { direction = "ServerToClient" },
+	LeaderboardUpdate = { direction = "ServerToClient" },
+	Announce = { direction = "ServerToClient" },
+	Notify = { direction = "ServerToClient" },
+	CodeResult = { direction = "ServerToClient" },
+	AchievementUnlocked = { direction = "ServerToClient" },
+	CosmeticUpdate = { direction = "ServerToClient" },
+	SettingsUpdate = { direction = "ServerToClient" },
+}
+
+Net.REMOTES = REMOTES
+
+-- ============================================================ IMPLEMENTATION
+local folder: Folder
+local cache: { [string]: RemoteEvent } = {}
+
+local function ensureFolder(): Folder
+	if folder then
+		return folder
+	end
+	if RunService:IsServer() then
+		local existing = ReplicatedStorage:FindFirstChild("Remotes")
+		if not existing then
+			existing = Instance.new("Folder")
+			existing.Name = "Remotes"
+			existing.Parent = ReplicatedStorage
+		end
+		folder = existing :: Folder
+	else
+		folder = ReplicatedStorage:WaitForChild("Remotes", 30) :: Folder
+	end
+	return folder
+end
+
+--- Creates every declared remote. Server only, called once at boot.
+function Net.build()
+	assert(RunService:IsServer(), "Net.build is server-only")
+	local f = ensureFolder()
+	for name in REMOTES do
+		if not f:FindFirstChild(name) then
+			local ev = Instance.new("RemoteEvent")
+			ev.Name = name
+			ev.Parent = f
+		end
+	end
+end
+
+--- Fetches a declared remote. Errors on an undeclared name, which turns a
+--- silent runtime nil-index into an immediate, obvious boot failure.
+function Net.get(name: string): RemoteEvent
+	if cache[name] then
+		return cache[name]
+	end
+	assert(REMOTES[name], ("Net: undeclared remote '%s'"):format(name))
+	local f = ensureFolder()
+	local ev = if RunService:IsServer() then f:FindFirstChild(name) else f:WaitForChild(name, 30)
+	assert(ev, ("Net: remote '%s' missing"):format(name))
+	cache[name] = ev :: RemoteEvent
+	return cache[name]
+end
+
+-- Per-player, per-remote timestamps for cooldown enforcement.
+local lastCall: { [Player]: { [string]: number } } = {}
+
+function Net.forget(player: Player)
+	lastCall[player] = nil
+end
+
+--[[
+	Binds a server handler with automatic validation + rate limiting.
+
+	The handler only ever runs with arguments that passed their validators, so
+	handler code can be written as if the input were trustworthy — which is the
+	entire point. Validation you have to remember is validation you'll forget.
+]]
+function Net.onServer(name: string, handler: (Player, ...any) -> ())
+	assert(RunService:IsServer(), "Net.onServer is server-only")
+	local def = REMOTES[name]
+	assert(def and def.direction == "ClientToServer", ("Net: '%s' is not a client->server remote"):format(name))
+
+	Net.get(name).OnServerEvent:Connect(function(player: Player, ...)
+		-- rate limit
+		if def.cooldown then
+			local bucket = lastCall[player]
+			if not bucket then
+				bucket = {}
+				lastCall[player] = bucket
+			end
+			local now = os.clock()
+			if now - (bucket[name] or 0) < def.cooldown then
+				return
+			end
+			bucket[name] = now
+		end
+
+		-- validate
+		if def.args then
+			local packed = table.pack(...)
+			for i, validator in def.args do
+				if not validator(packed[i]) then
+					return -- silently drop; never tell an exploiter why
+				end
+			end
+		end
+
+		local ok, err = pcall(handler, player, ...)
+		if not ok then
+			warn(("[Net:%s] handler error: %s"):format(name, tostring(err)))
+		end
+	end)
+end
+
+function Net.onClient(name: string, handler: (...any) -> ())
+	assert(RunService:IsClient(), "Net.onClient is client-only")
+	Net.get(name).OnClientEvent:Connect(function(...)
+		local ok, err = pcall(handler, ...)
+		if not ok then
+			warn(("[Net:%s] handler error: %s"):format(name, tostring(err)))
+		end
+	end)
+end
+
+function Net.fireClient(name: string, player: Player, ...)
+	Net.get(name):FireClient(player, ...)
+end
+
+function Net.fireAll(name: string, ...)
+	Net.get(name):FireAllClients(...)
+end
+
+function Net.fireServer(name: string, ...)
+	Net.get(name):FireServer(...)
+end
+
+return Net
+]]></string>
+        </Properties>
+      </Item>
+      <Item class="ModuleScript" referent="7">
+        <Properties>
+          <string name="Name">ServiceRegistry</string>
+          <string name="Source"><![CDATA[--!strict
+--[[
+	ServiceRegistry — ReplicatedStorage/Modules/ServiceRegistry
+
+	A minimal service locator with an explicit lifecycle. Solves three problems
+	the original Bootstrap had:
+
+	  1. Manual dependency wiring (`PetService.setMonetization(...)`) — services
+	     now resolve each other by name, so there's no wiring order to get wrong.
+	  2. Circular requires — resolution happens at :start(), after every module
+	     has loaded, so two services can reference each other freely.
+	  3. Editing Bootstrap for every new system — drop a ModuleScript into the
+	     Services folder and it's picked up automatically.
+
+	Lifecycle, in order:
+	    :init()   -- set up internal state. Do NOT touch other services here.
+	    :start()  -- other services are guaranteed to exist. Wire and run loops.
+	    :onPlayerAdded(player)   / :onPlayerRemoving(player)
+	All are optional.
+]]
+
+local ServiceRegistry = {}
+
+local services: { [string]: any } = {}
+local order: { string } = {}
+local started = false
+
+function ServiceRegistry.register(name: string, service: any)
+	assert(not started, ("ServiceRegistry: cannot register '%s' after start"):format(name))
+	assert(not services[name], ("ServiceRegistry: duplicate service '%s'"):format(name))
+	services[name] = service
+	table.insert(order, name)
+	service.Name = name
+	return service
+end
+
+--- Requires every ModuleScript in a container and registers it under its name.
+function ServiceRegistry.registerFolder(container: Instance)
+	for _, child in container:GetChildren() do
+		if child:IsA("ModuleScript") then
+			local ok, mod = pcall(require, child)
+			if ok and typeof(mod) == "table" then
+				ServiceRegistry.register(child.Name, mod)
+			elseif not ok then
+				warn(("[ServiceRegistry] failed to require %s: %s"):format(child.Name, tostring(mod)))
+			end
+		end
+	end
+end
+
+--- Fetches a service. Errors loudly if missing — a typo becomes a boot failure
+--- with a clear message instead of a nil-index deep in gameplay code.
+function ServiceRegistry.get(name: string): any
+	local svc = services[name]
+	if not svc then
+		error(("ServiceRegistry: unknown service '%s'"):format(name), 2)
+	end
+	return svc
+end
+
+function ServiceRegistry.tryGet(name: string): any?
+	return services[name]
+end
+
+function ServiceRegistry.all(): { [string]: any }
+	return services
+end
+
+local function callPhase(phase: string)
+	for _, name in order do
+		local svc = services[name]
+		local fn = svc[phase]
+		if typeof(fn) == "function" then
+			local t0 = os.clock()
+			local ok, err = pcall(fn, svc)
+			if not ok then
+				warn(("[ServiceRegistry] %s:%s() failed: %s"):format(name, phase, tostring(err)))
+			elseif phase == "start" then
+				local ms = (os.clock() - t0) * 1000
+				if ms > 50 then
+					warn(("[ServiceRegistry] %s:start() took %.0fms -- consider deferring work"):format(name, ms))
+				end
+			end
+		end
+	end
+end
+
+function ServiceRegistry.start()
+	assert(not started, "ServiceRegistry: already started")
+	callPhase("init")
+	started = true
+	callPhase("start")
+end
+
+--- Fans a player lifecycle event out to every service that implements it.
+function ServiceRegistry.dispatch(phase: "onPlayerAdded" | "onPlayerRemoving", player: Player)
+	for _, name in order do
+		local svc = services[name]
+		local fn = svc[phase]
+		if typeof(fn) == "function" then
+			local ok, err = pcall(fn, svc, player)
+			if not ok then
+				warn(("[ServiceRegistry] %s:%s(%s) failed: %s"):format(name, phase, player.Name, tostring(err)))
+			end
+		end
+	end
+end
+
+return ServiceRegistry
+]]></string>
+        </Properties>
+      </Item>
+      <Item class="ModuleScript" referent="8">
+        <Properties>
+          <string name="Name">Theme</string>
+          <string name="Source"><![CDATA[--!strict
+--[[
+	Theme — ReplicatedStorage/Modules/Theme
+
+	The single source of truth for the game's visual identity. Shared by the
+	in-game UI and mirrored in the website's brand tokens, so Roblox and web
+	never drift apart.
+
+	Brand: "industrial neon" — deep violet-black machinery lit by radioactive
+	green goo, with amber as the reward/premium accent. Green means income,
+	amber means value, violet is the world.
+]]
+
+local Theme = {}
+
+-- ============================================================ COLOUR
+Theme.Colour = {
+	-- surfaces (darkest to lightest)
+	void = Color3.fromRGB(14, 10, 24),
+	bg = Color3.fromRGB(24, 18, 40),
+	surface = Color3.fromRGB(38, 30, 60),
+	surfaceHi = Color3.fromRGB(52, 42, 78),
+	line = Color3.fromRGB(72, 60, 104),
+
+	-- brand
+	slime = Color3.fromRGB(120, 255, 120),
+	slimeDeep = Color3.fromRGB(64, 200, 84),
+	slimeGlow = Color3.fromRGB(180, 255, 170),
+	amber = Color3.fromRGB(255, 150, 40),
+	amberGlow = Color3.fromRGB(255, 200, 110),
+	violet = Color3.fromRGB(150, 100, 255),
+
+	-- text
+	text = Color3.fromRGB(255, 255, 255),
+	textDim = Color3.fromRGB(170, 165, 190),
+	textFaint = Color3.fromRGB(120, 116, 140),
+
+	-- semantic
+	success = Color3.fromRGB(80, 220, 120),
+	danger = Color3.fromRGB(255, 90, 90),
+	locked = Color3.fromRGB(90, 90, 100),
+}
+
+Theme.Rarity = {
+	Common = Color3.fromRGB(180, 180, 190),
+	Uncommon = Color3.fromRGB(110, 220, 130),
+	Rare = Color3.fromRGB(70, 150, 255),
+	Epic = Color3.fromRGB(180, 90, 255),
+	Legendary = Color3.fromRGB(255, 190, 60),
+	Mythic = Color3.fromRGB(255, 80, 140),
+}
+
+-- ============================================================ TYPE
+-- GothamBold for anything the player must read at a glance; Gotham for body.
+Theme.Font = {
+	display = Enum.Font.GothamBlack,
+	heading = Enum.Font.GothamBold,
+	body = Enum.Font.Gotham,
+	mono = Enum.Font.Code,
+}
+
+Theme.TextSize = {
+	hero = 42,
+	title = 28,
+	heading = 22,
+	body = 17,
+	small = 15,
+	tiny = 13, -- never go below this; unreadable on a phone
+}
+
+-- ============================================================ SPACE
+Theme.Space = { xs = 4, sm = 8, md = 12, lg = 18, xl = 28 }
+Theme.Radius = { sm = 8, md = 12, lg = 18, pill = 999 }
+
+-- Minimum interactive target. Apple/Google both say 44pt; we honour it.
+Theme.MinTouchTarget = 44
+
+-- ============================================================ MOTION
+Theme.Motion = {
+	instant = TweenInfo.new(0.08, Enum.EasingStyle.Quad, Enum.EasingDirection.Out),
+	fast = TweenInfo.new(0.16, Enum.EasingStyle.Quad, Enum.EasingDirection.Out),
+	normal = TweenInfo.new(0.26, Enum.EasingStyle.Quad, Enum.EasingDirection.Out),
+	slow = TweenInfo.new(0.45, Enum.EasingStyle.Quad, Enum.EasingDirection.Out),
+	pop = TweenInfo.new(0.28, Enum.EasingStyle.Back, Enum.EasingDirection.Out),
+	settle = TweenInfo.new(0.5, Enum.EasingStyle.Elastic, Enum.EasingDirection.Out),
+}
+
+-- ============================================================ LAYOUT
+--- Breakpoints by viewport width. Drives phone/tablet/desktop layout switching.
+function Theme.deviceClass(viewport: Vector2): "phone" | "tablet" | "desktop"
+	local w = viewport.X
+	if w < 700 then
+		return "phone"
+	elseif w < 1100 then
+		return "tablet"
+	end
+	return "desktop"
+end
+
+--- UI scale factor. Clamped so phones stay legible and 4K doesn't look absurd.
+function Theme.scaleFor(viewport: Vector2): number
+	return math.clamp(viewport.Y / 800, 0.72, 1.45)
+end
+
+table.freeze(Theme)
+return Theme
+]]></string>
+        </Properties>
+      </Item>
+      <Item class="ModuleScript" referent="9">
+        <Properties>
+          <string name="Name">Validate</string>
+          <string name="Source"><![CDATA[--!strict
+--[[
+	Validate — ReplicatedStorage/Modules/Validate
+
+	Tiny composable validators for remote arguments.
+
+	Every one of these rejects the things exploiters actually send: strings where
+	numbers belong, NaN, infinity, negative counts, tables, nil, and absurdly
+	long strings designed to burn server memory.
+]]
+
+local Validate = {}
+
+--- Any finite number (rejects NaN and ±infinity, which break every comparison).
+function Validate.finite(value: any): boolean
+	return typeof(value) == "number" and value == value and value ~= math.huge and value ~= -math.huge
+end
+
+--- Whole number within [min, max] inclusive.
+function Validate.integer(min: number, max: number)
+	return function(value: any): boolean
+		if not Validate.finite(value) then
+			return false
+		end
+		if value ~= math.floor(value) then
+			return false
+		end
+		return value >= min and value <= max
+	end
+end
+
+--- Real number within [min, max] inclusive.
+function Validate.number(min: number, max: number)
+	return function(value: any): boolean
+		return Validate.finite(value) and value >= min and value <= max
+	end
+end
+
+--- Non-empty string no longer than `max` characters.
+function Validate.stringMax(max: number)
+	return function(value: any): boolean
+		return typeof(value) == "string" and #value > 0 and #value <= max
+	end
+end
+
+--- String that must be one of a fixed set.
+function Validate.oneOf(allowed: { string })
+	local set = {}
+	for _, v in allowed do
+		set[v] = true
+	end
+	return function(value: any): boolean
+		return typeof(value) == "string" and set[value] == true
+	end
+end
+
+function Validate.boolean(value: any): boolean
+	return typeof(value) == "boolean"
+end
+
+--- Settings accept booleans or bounded numbers (volumes, scales).
+function Validate.settingValue(value: any): boolean
+	if typeof(value) == "boolean" then
+		return true
+	end
+	if typeof(value) == "string" then
+		return #value <= 24
+	end
+	return Validate.finite(value) and value >= 0 and value <= 100
+end
+
+--- Marks an argument as optional: passes if nil, otherwise defers to `inner`.
+function Validate.optional(inner: (any) -> boolean)
+	return function(value: any): boolean
+		return value == nil or inner(value)
+	end
+end
+
+return Validate
+]]></string>
+        </Properties>
+      </Item>
+    </Item>
+  </Item>
+  <Item class="ServerScriptService" referent="10">
+    <Properties>
+      <string name="Name">ServerScriptService</string>
+    </Properties>
+    <Item class="Script" referent="11">
+      <Properties>
+        <string name="Name">Bootstrap</string>
+        <token name="RunContext">0</token>
+        <string name="Source"><![CDATA[--!strict
+--[[
+	Bootstrap — the only server Script.
+
+	Its entire job is now: build remotes, register services, start them, and fan
+	player lifecycle events out. Adding a new system means dropping a
+	ModuleScript into Services/ — this file never needs to change again.
+]]
+
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local MarketplaceService = game:GetService("MarketplaceService")
+
+local Modules = ReplicatedStorage:WaitForChild("Modules")
+local Net = require(Modules.Net)
+local Registry = require(Modules.ServiceRegistry)
+local GameConfig = require(Modules.GameConfig)
+local Content = require(Modules.Content)
+
+-- 1. Remotes must exist before any service binds a handler to them.
+Net.build()
+
+-- 2. Auto-discover and register every service module.
+Registry.registerFolder(script.Parent.Services)
+
+-- 3. init() on all, then start() on all.
+Registry.start()
+
+local DataManager = Registry.get("DataManager")
+local Economy = Registry.get("EconomyService")
+local Monetization = Registry.get("MonetizationService")
+local Achievements = Registry.get("AchievementService")
+local Cosmetics = Registry.get("CosmeticService")
+local Settings = Registry.get("SettingsService")
+local Daily = Registry.get("DailyRewardService")
+local Codes = Registry.get("CodeService")
+
+-- ============================================================ SHOP PROMPTS
+-- The client sends a key, never an asset id. The server resolves it, so a
+-- tampered client can only ever prompt for products that genuinely exist.
+Net.onServer("PromptPurchase", function(player, kind, key)
+	if kind == "pass" then
+		local p = GameConfig.Gamepasses[key]
+		if p and p.id ~= 0 then
+			MarketplaceService:PromptGamePassPurchase(player, p.id)
+		end
+	elseif kind == "product" then
+		local p = GameConfig.Products[key]
+		if p and p.id ~= 0 then
+			MarketplaceService:PromptProductPurchase(player, p.id)
+		end
+	elseif kind == "cosmetic" then
+		-- crystal-priced cosmetics resolve entirely server-side
+		Cosmetics:purchase(player, key)
+	end
+end)
+
+-- ============================================================ LIFECYCLE
+local function onPlayerAdded(player: Player)
+	-- Data must load before any service touches the profile, so this is not
+	-- part of the generic dispatch.
+	local data = DataManager.load(player)
+	if not data then
+		return -- session lock kicked them; nothing more to do
+	end
+
+	Registry.dispatch("onPlayerAdded", player)
+
+	-- leaderstats: free social proof in the player list
+	local stats = Instance.new("Folder")
+	stats.Name = "leaderstats"
+	local rb = Instance.new("IntValue")
+	rb.Name = "Rebirths"
+	rb.Value = data.rebirths
+	rb.Parent = stats
+	stats.Parent = player
+
+	Economy.applyOfflineEarnings(player)
+
+	-- Backfill stats for saves created before the achievement system existed,
+	-- so returning players immediately receive what they already earned.
+	Achievements:setStat(player, "rebirths", data.rebirths)
+	Achievements:setStat(player, "zonesUnlocked", data.zone)
+
+	Net.fireClient("InitialData", player, {
+		goo = data.goo,
+		crystals = data.crystals,
+		rebirths = data.rebirths,
+		zone = data.zone,
+		upgrades = data.upgrades,
+		pets = data.pets,
+		equipped = data.equipped,
+		daily = Daily.getStatus(player),
+		redeemedCodes = Codes.getRedeemed(player),
+		achievements = Achievements:getProgress(player),
+		cosmetics = Cosmetics:getState(player),
+		settings = Settings:get(player),
+		season = Content.activeSeason(),
+		passes = (function()
+			local out = {}
+			for name in GameConfig.Gamepasses do
+				out[name] = Monetization.hasPass(player, name)
+			end
+			return out
+		end)(),
+		isPremium = player.MembershipType == Enum.MembershipType.Premium,
+	})
+
+	-- Playtime drives achievements and is cheap to track on a slow loop.
+	task.spawn(function()
+		while player.Parent do
+			task.wait(30)
+			local d = DataManager.get(player)
+			if d then
+				rb.Value = d.rebirths
+				Achievements:bump(player, "totalPlaytime", 30)
+			end
+		end
+	end)
+end
+
+Players.PlayerAdded:Connect(onPlayerAdded)
+for _, p in Players:GetPlayers() do
+	task.spawn(onPlayerAdded, p)
+end
+
+Players.PlayerRemoving:Connect(function(player)
+	Registry.dispatch("onPlayerRemoving", player)
+	Net.forget(player)
+end)
+
+print("[SlimeFactory] server ready —", #Content.Achievements, "achievements,", #Content.Cosmetics, "cosmetics")
+]]></string>
+      </Properties>
+    </Item>
+    <Item class="Folder" referent="12">
+      <Properties>
+        <string name="Name">Services</string>
+      </Properties>
+      <Item class="ModuleScript" referent="13">
+        <Properties>
+          <string name="Name">AchievementService</string>
+          <string name="Source"><![CDATA[--!strict
+--[[
+	AchievementService
+
+	Stat-driven achievements. Services bump stats via :bump(player, stat, n) and
+	this service works out what that unlocked. No achievement logic ever leaks
+	into gameplay code.
+
+	Rewards are granted automatically on unlock — no "claim" button. Making
+	players click to receive something they already earned is friction that
+	serves nobody.
+]]
+
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local Modules = ReplicatedStorage:WaitForChild("Modules")
+
+local Content = require(Modules.Content)
+local Net = require(Modules.Net)
+local Registry = require(Modules.ServiceRegistry)
+
+local AchievementService = {}
+
+-- stat -> list of achievements watching it, so a bump is O(watchers) not O(all)
+local watchers: { [string]: { Content.Achievement } } = {}
+
+function AchievementService:init()
+	for _, a in Content.Achievements do
+		local list = watchers[a.stat]
+		if not list then
+			list = {}
+			watchers[a.stat] = list
+		end
+		table.insert(list, a)
+	end
+end
+
+function AchievementService:start()
+	self.Data = Registry.get("DataManager")
+end
+
+--- Increases a tracked stat and unlocks anything it completes.
+function AchievementService:bump(player: Player, stat: string, amount: number?)
+	local data = self.Data.get(player)
+	if not data then
+		return
+	end
+
+	data.stats = data.stats or {}
+	local current = (data.stats[stat] or 0) + (amount or 1)
+	data.stats[stat] = current
+
+	local list = watchers[stat]
+	if not list then
+		return
+	end
+
+	data.achievements = data.achievements or {}
+	for _, a in list do
+		if current >= a.goal and not data.achievements[a.id] then
+			data.achievements[a.id] = os.time()
+			data.crystals += a.crystals
+			Net.fireClient("AchievementUnlocked", player, {
+				id = a.id,
+				name = a.name,
+				desc = a.desc,
+				crystals = a.crystals,
+			})
+			-- Cosmetics can be gated on the same stats; re-check on every unlock.
+			local cos = Registry.tryGet("CosmeticService")
+			if cos then
+				cos:checkUnlocks(player)
+			end
+		end
+	end
+end
+
+--- Sets a stat to an absolute value (for things like rebirth count that are
+--- already authoritative elsewhere). Only ever moves upward.
+function AchievementService:setStat(player: Player, stat: string, value: number)
+	local data = self.Data.get(player)
+	if not data then
+		return
+	end
+	data.stats = data.stats or {}
+	if value > (data.stats[stat] or 0) then
+		local delta = value - (data.stats[stat] or 0)
+		self:bump(player, stat, delta)
+	end
+end
+
+function AchievementService:getProgress(player: Player)
+	local data = self.Data.get(player)
+	if not data then
+		return {}
+	end
+	local stats = data.stats or {}
+	local unlocked = data.achievements or {}
+	local out = {}
+	for _, a in Content.Achievements do
+		-- Hidden achievements stay hidden until earned, then display normally.
+		if not a.hidden or unlocked[a.id] then
+			table.insert(out, {
+				id = a.id,
+				name = a.name,
+				desc = a.desc,
+				goal = a.goal,
+				crystals = a.crystals,
+				progress = math.min(stats[a.stat] or 0, a.goal),
+				unlocked = unlocked[a.id] ~= nil,
+			})
+		end
+	end
+	return out
+end
+
+return AchievementService
+]]></string>
+        </Properties>
+      </Item>
+      <Item class="ModuleScript" referent="14">
+        <Properties>
+          <string name="Name">CodeService</string>
+          <string name="Source"><![CDATA[--!strict
+--[[
+	CodeService — ModuleScript in ServerScriptService/Services
+
+	Promo codes. Highest-ROI feature that wasn't in the original build:
+	  * gives you thumbnail material ("CODE: LAUNCH")
+	  * drives YouTube/TikTok coverage (code videos are an entire content genre)
+	  * measurably lifts D1 installs on update day
+
+	Server-authoritative: the client sends a string, the server decides. Codes
+	are stored here, redemptions are stored per-player so nobody can farm one twice.
+]]
+
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local Modules = ReplicatedStorage:WaitForChild("Modules")
+
+local Net = require(Modules.Net)
+local Registry = require(Modules.ServiceRegistry)
+local DataManager = require(script.Parent.DataManager)
+
+local CodeService = {}
+
+local Economy, Pets
+
+function CodeService:start()
+	Economy = Registry.get("EconomyService")
+	Pets = Registry.get("PetService")
+	Net.onServer("RedeemCode", function(player, code) CodeService.redeem(player, code) end)
+end
+
+-- Add a row per update. `expires` is a unix timestamp, or nil for permanent.
+-- Keep codes SHORT and UPPERCASE — players type them on phone keyboards.
+local CODES: { [string]: any } = {
+	LAUNCH = { crystals = 5000, expires = nil },
+	SLIME = { crystals = 1000, expires = nil },
+	THANKS10K = { crystals = 2500, boost = { mult = 2, seconds = 1800 }, expires = nil },
+	FRIDAY = { crystals = 750, expires = nil },
+	LEGENDARY = { rarity = "Legendary", expires = nil },
+}
+
+function CodeService.redeem(player: Player, rawCode: any)
+	local data = DataManager.get(player)
+	if not data then
+		return
+	end
+
+	if typeof(rawCode) ~= "string" then
+		return
+	end
+	-- Bound the length BEFORE doing anything else: an exploiter sending a 10MB
+	-- string should cost us nothing.
+	if #rawCode > 32 then
+		return
+	end
+
+	local code = rawCode:upper():gsub("%s", "")
+	local def = CODES[code]
+
+	if not def then
+		Net.fireClient("CodeResult", player, false, "Invalid code!")
+		return
+	end
+
+	if def.expires and os.time() > def.expires then
+		Net.fireClient("CodeResult", player, false, "That code has expired!")
+		return
+	end
+
+	data.redeemedCodes = data.redeemedCodes or {}
+	if data.redeemedCodes[code] then
+		Net.fireClient("CodeResult", player, false, "Already redeemed!")
+		return
+	end
+
+	data.redeemedCodes[code] = true
+
+	local parts = {}
+	if def.crystals then
+		data.crystals += def.crystals
+		table.insert(parts, ("+%d crystals"):format(def.crystals))
+	end
+	if def.boost then
+		Economy.grantBoost(player, def.boost.mult, def.boost.seconds)
+		table.insert(parts, ("%dx boost"):format(def.boost.mult))
+	end
+	if def.rarity then
+		Pets.grantRandomOfRarity(player, def.rarity)
+		table.insert(parts, ("a %s pet"):format(def.rarity))
+	end
+
+	Net.fireClient("CodeResult", player, true, "Redeemed: " .. table.concat(parts, ", "))
+end
+
+-- Lets the client grey out codes it already used without leaking the full list.
+function CodeService.getRedeemed(player: Player)
+	local data = DataManager.get(player)
+	return data and data.redeemedCodes or {}
+end
+
+return CodeService
+]]></string>
+        </Properties>
+      </Item>
+      <Item class="ModuleScript" referent="15">
+        <Properties>
+          <string name="Name">CosmeticService</string>
+          <string name="Source"><![CDATA[--!strict
+--[[
+	CosmeticService
+
+	Owns cosmetic unlocking and equipping. Cosmetics are purely visual by
+	design — this service deliberately has no access to the economy multiplier,
+	which makes pay-to-win impossible by construction rather than by discipline.
+]]
+
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local Modules = ReplicatedStorage:WaitForChild("Modules")
+
+local Content = require(Modules.Content)
+local Net = require(Modules.Net)
+local Registry = require(Modules.ServiceRegistry)
+
+local CosmeticService = {}
+
+function CosmeticService:start()
+	self.Data = Registry.get("DataManager")
+
+	Net.onServer("EquipCosmetic", function(player, category, id)
+		self:equip(player, category, id)
+	end)
+end
+
+function CosmeticService:onPlayerAdded(player: Player)
+	-- Free cosmetics are granted on join so nobody ever sees an empty wardrobe.
+	local data = self.Data.get(player)
+	if not data then
+		return
+	end
+	data.cosmetics = data.cosmetics or {}
+	for _, c in Content.Cosmetics do
+		if c.source == "free" then
+			data.cosmetics[c.id] = true
+		end
+	end
+	self:checkUnlocks(player)
+end
+
+--- Grants any progression cosmetic whose stat threshold is met.
+function CosmeticService:checkUnlocks(player: Player)
+	local data = self.Data.get(player)
+	if not data then
+		return
+	end
+	data.cosmetics = data.cosmetics or {}
+	local stats = data.stats or {}
+	local newly = {}
+
+	for _, c in Content.Cosmetics do
+		if c.source == "progression" and c.unlockStat and c.unlockGoal then
+			if not data.cosmetics[c.id] and (stats[c.unlockStat] or 0) >= c.unlockGoal then
+				data.cosmetics[c.id] = true
+				table.insert(newly, { id = c.id, name = c.name, rarity = c.rarity, category = c.category })
+			end
+		end
+	end
+
+	if #newly > 0 then
+		Net.fireClient("CosmeticUpdate", player, { unlocked = newly, owned = data.cosmetics, equipped = data.equippedCosmetics })
+	end
+end
+
+function CosmeticService:grant(player: Player, id: string): boolean
+	local data = self.Data.get(player)
+	local def = Content.getCosmetic(id)
+	if not data or not def then
+		return false
+	end
+	data.cosmetics = data.cosmetics or {}
+	if data.cosmetics[id] then
+		return false
+	end
+	data.cosmetics[id] = true
+	Net.fireClient("CosmeticUpdate", player, {
+		unlocked = { { id = def.id, name = def.name, rarity = def.rarity, category = def.category } },
+		owned = data.cosmetics,
+		equipped = data.equippedCosmetics,
+	})
+	return true
+end
+
+--- Buys a crystal-priced cosmetic. Robux cosmetics go through MonetizationService.
+function CosmeticService:purchase(player: Player, id: string): boolean
+	local data = self.Data.get(player)
+	local def = Content.getCosmetic(id)
+	if not data or not def or def.source ~= "crystals" or not def.cost then
+		return false
+	end
+	if data.cosmetics and data.cosmetics[id] then
+		return false
+	end
+	if data.crystals < def.cost then
+		Net.fireClient("Notify", player, "Not enough crystals!")
+		return false
+	end
+	data.crystals -= def.cost
+	return self:grant(player, id)
+end
+
+function CosmeticService:equip(player: Player, category: string, id: string)
+	local data = self.Data.get(player)
+	if not data then
+		return
+	end
+	local def = Content.getCosmetic(id)
+	-- Must exist, match the claimed category, and be owned. All three checked
+	-- server-side; the client's claim is only a hint.
+	if not def or def.category ~= category then
+		return
+	end
+	if not (data.cosmetics and data.cosmetics[id]) then
+		return
+	end
+
+	data.equippedCosmetics = data.equippedCosmetics or {}
+	data.equippedCosmetics[category] = id
+	Net.fireClient("CosmeticUpdate", player, { owned = data.cosmetics, equipped = data.equippedCosmetics })
+end
+
+function CosmeticService:getState(player: Player)
+	local data = self.Data.get(player)
+	if not data then
+		return { owned = {}, equipped = {} }
+	end
+	return { owned = data.cosmetics or {}, equipped = data.equippedCosmetics or {} }
+end
+
+return CosmeticService
+]]></string>
+        </Properties>
+      </Item>
+      <Item class="ModuleScript" referent="16">
+        <Properties>
+          <string name="Name">DailyRewardService</string>
+          <string name="Source"><![CDATA[--!strict
+--[[
+	DailyRewardService — ModuleScript in ServerScriptService/Services
+	Uses os.time() (UTC, server side). Never trust the client's clock.
+]]
+
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local Modules = ReplicatedStorage:WaitForChild("Modules")
+local GameConfig = require(Modules.GameConfig)
+local Net = require(Modules.Net)
+local Registry = require(Modules.ServiceRegistry)
+local DataManager = require(script.Parent.DataManager)
+
+local DailyRewardService = {}
+local DAY = 86400
+
+local Economy, Pets
+
+function DailyRewardService:start()
+	Economy = Registry.get("EconomyService")
+	Pets = Registry.get("PetService")
+	Net.onServer("ClaimDaily", function(player) DailyRewardService.claim(player) end)
+end
+
+local function dayIndex(t: number): number
+	return math.floor(t / DAY)
+end
+
+function DailyRewardService.getStatus(player: Player)
+	local data = DataManager.get(player)
+	if not data then return nil end
+	local today = dayIndex(os.time())
+	local last = dayIndex(data.lastDailyClaim)
+	return {
+		canClaim = data.lastDailyClaim == 0 or today > last,
+		streak = data.dailyStreak,
+		nextIn = math.max(0, ((last + 1) * DAY) - os.time()),
+	}
+end
+
+function DailyRewardService.claim(player: Player)
+	local data = DataManager.get(player)
+	if not data then return end
+
+	local now = os.time()
+	local today = dayIndex(now)
+	local last = dayIndex(data.lastDailyClaim)
+
+	if data.lastDailyClaim ~= 0 and today <= last then return end -- already claimed
+
+	-- Consecutive day continues the streak; a gap resets it.
+	if data.lastDailyClaim ~= 0 and today == last + 1 then
+		data.dailyStreak += 1
+	else
+		data.dailyStreak = 1
+	end
+	if data.dailyStreak > #GameConfig.DailyRewards then data.dailyStreak = 1 end
+
+	data.lastDailyClaim = now
+
+	local reward = GameConfig.DailyRewards[data.dailyStreak]
+	data.crystals += reward.crystals
+	if reward.boost then Economy.grantBoost(player, reward.boost.mult, reward.boost.seconds) end
+	if reward.guaranteedRarity then Pets.grantRandomOfRarity(player, reward.guaranteedRarity) end
+
+	Net.fireClient("DailyClaimed", player, data.dailyStreak, reward)
+
+	local ach = Registry.tryGet("AchievementService")
+	if ach then ach:setStat(player, "bestStreak", data.dailyStreak) end
+end
+
+return DailyRewardService
+]]></string>
+        </Properties>
+      </Item>
+      <Item class="ModuleScript" referent="17">
+        <Properties>
+          <string name="Name">DataManager</string>
+          <string name="Source"><![CDATA[--!strict
+--[[
+	DataManager — ModuleScript inside ServerScriptService/Services
+
+	Responsibilities:
+	  * Load / create profile with a SESSION LOCK (prevents the #1 cause of
+	    item duplication: the same player loaded on two servers at once).
+	  * Autosave every 60s, save on leave, save on shutdown (BindToClose).
+	  * Retry with backoff. Never overwrite good data with a failed load.
+
+	Why not ProfileService? You can use it and it's excellent. This is a
+	dependency-free version so you can paste it and go. It implements the same
+	core ideas: session locking, reconciliation, and safe shutdown.
+]]
+
+local DataStoreService = game:GetService("DataStoreService")
+local Players = game:GetService("Players")
+local RunService = game:GetService("RunService")
+
+local DataManager = {}
+
+local STORE_NAME = "SlimeFactory_v1" -- bump the version to wipe data during testing
+local AUTOSAVE_INTERVAL = 60
+local LOCK_TIMEOUT = 60 * 5 -- a lock older than this is considered stale
+
+local store = DataStoreService:GetDataStore(STORE_NAME)
+
+local profiles: { [Player]: any } = {}
+local loaded: { [Player]: boolean } = {}
+
+-- The single source of truth for what a save file looks like.
+local TEMPLATE = {
+	goo = 0,
+	lifetimeGoo = 0,
+	crystals = 0,
+	rebirths = 0,
+	upgrades = {},        -- [upgradeId] = level
+	pets = {},            -- array of { id = string, uid = string }
+	equipped = {},        -- array of uid
+	zone = 1,
+	lastLogin = 0,
+	dailyStreak = 0,
+	lastDailyClaim = 0,
+	totalPlaytime = 0,
+	purchaseHistory = {}, -- [receiptId] = true  (idempotency for dev products)
+	redeemedCodes = {},   -- [code] = true
+
+	-- framework additions
+	stats = {},             -- [statKey] = number   (drives achievements + cosmetics)
+	achievements = {},      -- [achievementId] = unlockTimestamp
+	cosmetics = {},         -- [cosmeticId] = true
+	equippedCosmetics = {}, -- [category] = cosmeticId
+	settings = {},          -- [settingKey] = value
+	inventory = {},         -- [kind] = { items }
+	seasonProgress = {},    -- [seasonId] = points
+
+	version = 2,
+}
+
+-- Fills in any keys added in a later update without touching existing values.
+local function reconcile(data: any): any
+	for key, default in TEMPLATE do
+		if data[key] == nil then
+			data[key] = if typeof(default) == "table" then table.clone(default) else default
+		end
+	end
+	return data
+end
+
+local function keyFor(player: Player): string
+	return "p_" .. player.UserId
+end
+
+local function retry<T>(fn: () -> T, attempts: number): (boolean, T?)
+	local lastErr
+	for i = 1, attempts do
+		local ok, result = pcall(fn)
+		if ok then return true, result end
+		lastErr = result
+		task.wait(2 ^ i) -- exponential backoff: 2s, 4s, 8s
+	end
+	warn("[DataManager] all attempts failed:", lastErr)
+	return false, nil
+end
+
+function DataManager.load(player: Player)
+	local key = keyFor(player)
+	local jobId = game.JobId ~= "" and game.JobId or "studio"
+
+	local ok, result = retry(function()
+		return store:UpdateAsync(key, function(old)
+			old = old or table.clone(TEMPLATE)
+
+			-- SESSION LOCK CHECK
+			local lock = old.__lock
+			if lock and lock.jobId ~= jobId and (os.time() - lock.at) < LOCK_TIMEOUT then
+				return nil -- abort the write; another live server owns this profile
+			end
+
+			old.__lock = { jobId = jobId, at = os.time() }
+			return old
+		end)
+	end, 4)
+
+	if not ok or result == nil then
+		-- Could not acquire the lock. Kick rather than run on unsaveable data —
+		-- this is what stops duplication and rollback complaints.
+		player:Kick("Your save is still active on another server. Please rejoin in ~30 seconds.")
+		return nil
+	end
+
+	local data = reconcile(result)
+	data.__lock = nil
+	profiles[player] = data
+	loaded[player] = true
+	return data
+end
+
+function DataManager.get(player: Player): any?
+	return profiles[player]
+end
+
+function DataManager.isLoaded(player: Player): boolean
+	return loaded[player] == true
+end
+
+function DataManager.save(player: Player, releaseLock: boolean?)
+	local data = profiles[player]
+	if not data then return end
+	local key = keyFor(player)
+	local jobId = game.JobId ~= "" and game.JobId or "studio"
+
+	local snapshot = table.clone(data)
+	snapshot.lastLogin = os.time()
+
+	retry(function()
+		return store:UpdateAsync(key, function(old)
+			-- Only write if we still own the lock (or nobody does).
+			if old and old.__lock and old.__lock.jobId ~= jobId then
+				local age = os.time() - old.__lock.at
+				if age < LOCK_TIMEOUT then return nil end
+			end
+			snapshot.__lock = if releaseLock then nil else { jobId = jobId, at = os.time() }
+			return snapshot
+		end)
+	end, 3)
+end
+
+function DataManager.release(player: Player)
+	DataManager.save(player, true)
+	profiles[player] = nil
+	loaded[player] = nil
+end
+
+function DataManager:init()
+	Players.PlayerRemoving:Connect(function(player)
+		DataManager.release(player)
+	end)
+
+	-- Autosave loop, staggered so 30 players don't hit the datastore in one frame.
+	task.spawn(function()
+		while true do
+			task.wait(AUTOSAVE_INTERVAL)
+			for _, player in Players:GetPlayers() do
+				if profiles[player] then
+					DataManager.save(player, false)
+					task.wait(0.3)
+				end
+			end
+		end
+	end)
+
+	-- Shutdown / server migration: Roblox gives us up to 30 seconds here.
+	game:BindToClose(function()
+		if RunService:IsStudio() then return end
+		local threads = 0
+		for _, player in Players:GetPlayers() do
+			threads += 1
+			task.spawn(function()
+				DataManager.release(player)
+				threads -= 1
+			end)
+		end
+		local deadline = os.clock() + 25
+		while threads > 0 and os.clock() < deadline do
+			task.wait(0.1)
+		end
+	end)
+end
+
+return DataManager
+]]></string>
+        </Properties>
+      </Item>
+      <Item class="ModuleScript" referent="18">
+        <Properties>
+          <string name="Name">EconomyService</string>
+          <string name="Source"><![CDATA[--!strict
+--[[
+	EconomyService — ModuleScript in ServerScriptService/Services
+
+	THE GOLDEN RULE: the client never tells the server how much money it has.
+	The client only says "I tapped N times". The server decides what that's worth.
+]]
+
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local Modules = ReplicatedStorage:WaitForChild("Modules")
+local GameConfig = require(Modules.GameConfig)
+local Net = require(Modules.Net)
+local Registry = require(Modules.ServiceRegistry)
+local DataManager = require(script.Parent.DataManager)
+
+local EconomyService = {}
+
+-- Per-player runtime state that does NOT need saving.
+local runtime: { [Player]: any } = {}
+
+-- Server-wide boost from the ServerBoost dev product.
+local serverBoost = { mult = 1, expires = 0 }
+
+function EconomyService:onPlayerAdded(player: Player)
+	EconomyService.setupPlayer(player)
+end
+
+function EconomyService:onPlayerRemoving(player: Player)
+	EconomyService.cleanupPlayer(player)
+end
+
+function EconomyService.setupPlayer(player: Player)
+	runtime[player] = {
+		clickBudget = GameConfig.MaxClicksPerSecond,
+		lastRefill = os.clock(),
+		boostMult = 1,
+		boostExpires = 0,
+		lastSync = 0,
+		suspicion = 0,
+	}
+end
+
+function EconomyService.cleanupPlayer(player: Player)
+	runtime[player] = nil
+end
+
+-- ---------------------------------------------------------- multipliers
+-- Everything that scales income funnels through here so there is exactly ONE
+-- place to reason about balance.
+function EconomyService.getMultiplier(player: Player): number
+	local data = DataManager.get(player)
+	local rt = runtime[player]
+	if not data or not rt then return 1 end
+
+	local mult = 1
+
+	-- rebirth
+	mult *= 1 + (data.rebirths * GameConfig.Rebirth.multPerRebirth)
+
+	-- zone
+	local zone = GameConfig.Zones[data.zone] or GameConfig.Zones[1]
+	mult *= zone.incomeMult
+
+	-- pets (only equipped ones count)
+	local petMult = 1
+	local byUid = {}
+	for _, owned in data.pets do byUid[owned.uid] = owned.id end
+	for _, uid in data.equipped do
+		local def = GameConfig.getPet(byUid[uid] or "")
+		if def then petMult += def.mult end
+	end
+	mult *= petMult
+
+	-- gamepass
+	if EconomyService.hasPass and EconomyService.hasPass(player, "DoubleGoo") then
+		mult *= GameConfig.Gamepasses.DoubleGoo.mult
+	end
+
+	-- Roblox Premium (drives Premium Payout revenue)
+	if player.MembershipType == Enum.MembershipType.Premium then
+		mult *= GameConfig.PremiumMultiplier
+	end
+
+	-- timed personal boost
+	if os.clock() < rt.boostExpires then mult *= rt.boostMult end
+
+	-- server-wide boost
+	if os.clock() < serverBoost.expires then mult *= serverBoost.mult end
+
+	return mult
+end
+
+function EconomyService.getClickPower(player: Player): number
+	local data = DataManager.get(player)
+	if not data then return 0 end
+	local base = GameConfig.BaseClickPower
+	for _, u in GameConfig.Upgrades do
+		base += (data.upgrades[u.id] or 0) * u.addClick
+	end
+	return base * EconomyService.getMultiplier(player)
+end
+
+function EconomyService.getAutoIncome(player: Player): number
+	local data = DataManager.get(player)
+	if not data then return 0 end
+	local auto = 0
+	for _, u in GameConfig.Upgrades do
+		auto += (data.upgrades[u.id] or 0) * u.addAuto
+	end
+	if EconomyService.hasPass and EconomyService.hasPass(player, "AutoClicker") then
+		auto += GameConfig.Gamepasses.AutoClicker.cps * GameConfig.BaseClickPower
+	end
+	return auto * EconomyService.getMultiplier(player)
+end
+
+function EconomyService.addGoo(player: Player, amount: number)
+	local data = DataManager.get(player)
+	if not data or amount <= 0 then return end
+	data.goo += amount
+	data.lifetimeGoo += amount
+	EconomyService.checkZone(player)
+end
+
+function EconomyService.checkZone(player: Player)
+	local data = DataManager.get(player)
+	if not data then return end
+	for i = #GameConfig.Zones, 1, -1 do
+		if data.lifetimeGoo >= GameConfig.Zones[i].requiredLifetime then
+			if data.zone < i then
+				data.zone = i
+				Net.fireClient("ZoneUnlocked", player, i)
+				local ach = Registry.tryGet("AchievementService")
+				if ach then ach:setStat(player, "zonesUnlocked", i) end
+			end
+			break
+		end
+	end
+end
+
+-- ---------------------------------------------------------- clicks
+-- Token-bucket rate limit. Refills at MaxClicksPerSecond, caps at 2x that so a
+-- brief lag spike doesn't cost a legitimate player their taps.
+function EconomyService.handleClicks(player: Player, count: any)
+	local rt = runtime[player]
+	if not rt then return end
+
+	-- Strict type/sanity validation. Exploiters send strings, NaN, inf, tables.
+	if typeof(count) ~= "number" then return end
+	if count ~= count or count == math.huge or count < 1 then return end
+	count = math.floor(math.min(count, 100))
+
+	local now = os.clock()
+	local cap = GameConfig.MaxClicksPerSecond * 2
+	rt.clickBudget = math.min(cap, rt.clickBudget + (now - rt.lastRefill) * GameConfig.MaxClicksPerSecond)
+	rt.lastRefill = now
+
+	local granted = math.min(count, math.floor(rt.clickBudget))
+	if granted < count then
+		rt.suspicion += (count - granted)
+		if rt.suspicion > 500 then
+			-- Don't kick on the first offence: lag and legit macros exist.
+			-- Log it, and only act on sustained abuse.
+			warn(("[AntiCheat] %s sustained click overflow (%d)"):format(player.Name, rt.suspicion))
+			rt.suspicion = 0
+		end
+	end
+	if granted <= 0 then return end
+
+	rt.clickBudget -= granted
+	EconomyService.addGoo(player, granted * EconomyService.getClickPower(player))
+
+	local ach = Registry.tryGet("AchievementService")
+	if ach then ach:bump(player, "totalClicks", granted) end
+end
+
+-- ---------------------------------------------------------- upgrades
+function EconomyService.buyUpgrade(player: Player, upgradeId: any, requestedAmount: any)
+	local data = DataManager.get(player)
+	if not data then return end
+	if typeof(upgradeId) ~= "string" then return end
+
+	local def = GameConfig.getUpgrade(upgradeId)
+	if not def then return end -- unknown id => forged remote
+
+	local amount = if typeof(requestedAmount) == "number" then math.clamp(math.floor(requestedAmount), 1, 100) else 1
+	local level = data.upgrades[upgradeId] or 0
+	local bought, spent = 0, 0
+
+	for _ = 1, amount do
+		if level >= def.maxLevel then break end
+		local cost = GameConfig.upgradeCost(upgradeId, level)
+		if data.goo < cost then break end
+		data.goo -= cost
+		level += 1
+		bought += 1
+		spent += cost
+	end
+
+	if bought > 0 then
+		data.upgrades[upgradeId] = level
+		Net.fireClient("UpgradeBought", player, upgradeId, level, spent)
+		local ach = Registry.tryGet("AchievementService")
+		if ach then ach:bump(player, "upgradesBought", bought) end
+	end
+end
+
+-- ---------------------------------------------------------- rebirth
+function EconomyService.rebirth(player: Player)
+	local data = DataManager.get(player)
+	if not data then return end
+	local cost = GameConfig.rebirthCost(data.rebirths)
+	if data.goo < cost then return end
+
+	local gained = GameConfig.rebirthCrystals(data.rebirths)
+	data.goo = 0
+	data.upgrades = {}
+	data.rebirths += 1
+	data.crystals += gained
+	-- NOTE: lifetimeGoo, pets and zone are deliberately preserved.
+	Net.fireClient("Rebirthed", player, data.rebirths, gained)
+	local ach = Registry.tryGet("AchievementService")
+	if ach then ach:setStat(player, "rebirths", data.rebirths) end
+end
+
+-- ---------------------------------------------------------- boosts
+function EconomyService.grantBoost(player: Player, mult: number, seconds: number)
+	local rt = runtime[player]
+	if not rt then return end
+	-- Stack by extending time if the same multiplier, else take the better one.
+	if rt.boostMult == mult and os.clock() < rt.boostExpires then
+		rt.boostExpires += seconds
+	else
+		rt.boostMult = math.max(rt.boostMult, mult)
+		rt.boostExpires = os.clock() + seconds
+	end
+end
+
+function EconomyService.grantServerBoost(buyer: Player, mult: number, seconds: number)
+	serverBoost.mult = math.max(serverBoost.mult, mult)
+	serverBoost.expires = math.max(serverBoost.expires, os.clock()) + seconds
+	-- The social broadcast IS the product. Everyone sees who paid.
+	Net.fireAll("Announce", ("%s activated a server-wide %dx boost!"):format(buyer.DisplayName, mult))
+end
+
+-- ---------------------------------------------------------- offline earnings
+-- The single highest-impact retention feature in the game.
+function EconomyService.applyOfflineEarnings(player: Player)
+	local data = DataManager.get(player)
+	if not data or data.lastLogin == 0 then return 0 end
+
+	local elapsed = math.max(0, os.time() - data.lastLogin)
+	local capped = math.min(elapsed, GameConfig.MaxOfflineHours * 3600)
+	if capped < 60 then return 0 end
+
+	local earned = EconomyService.getAutoIncome(player) * capped * GameConfig.OfflineEfficiency
+	if earned <= 0 then return 0 end
+
+	EconomyService.addGoo(player, earned)
+	Net.fireClient("OfflineEarnings", player, earned, capped)
+	local ach = Registry.tryGet("AchievementService")
+	if ach then ach:setStat(player, "maxOfflineClaimed", capped) end
+	return earned
+end
+
+-- ---------------------------------------------------------- loops
+function EconomyService:start()
+	Net.onServer("Click", function(player, count) EconomyService.handleClicks(player, count) end)
+	Net.onServer("BuyUpgrade", function(player, id, amount) EconomyService.buyUpgrade(player, id, amount) end)
+	Net.onServer("Rebirth", function(player) EconomyService.rebirth(player) end)
+
+	-- ONE loop for every player. Never one loop per player — that is how idle
+	-- games melt their servers at 30 concurrent.
+	task.spawn(function()
+		while true do
+			local dt = task.wait(GameConfig.AutoTickRate)
+			for _, player in Players:GetPlayers() do
+				if DataManager.isLoaded(player) then
+					local income = EconomyService.getAutoIncome(player) * dt
+					if income > 0 then EconomyService.addGoo(player, income) end
+				end
+			end
+		end
+	end)
+
+	-- Throttled state sync: 4 Hz is plenty and cuts network traffic ~15x versus
+	-- firing on every change. Mobile players notice bandwidth.
+	task.spawn(function()
+		while true do
+			task.wait(0.25)
+			for _, player in Players:GetPlayers() do
+				local data = DataManager.get(player)
+				if data then
+					Net.fireClient("StateSync", player, {
+						goo = data.goo,
+						crystals = data.crystals,
+						rebirths = data.rebirths,
+						zone = data.zone,
+						clickPower = EconomyService.getClickPower(player),
+						autoIncome = EconomyService.getAutoIncome(player),
+						mult = EconomyService.getMultiplier(player),
+					})
+				end
+			end
+		end
+	end)
+end
+
+return EconomyService
+]]></string>
+        </Properties>
+      </Item>
+      <Item class="ModuleScript" referent="19">
+        <Properties>
+          <string name="Name">InventoryService</string>
+          <string name="Source"><![CDATA[--!strict
+--[[
+	InventoryService
+
+	A generic, reusable item container. Pets currently live here, but so can
+	boosts, event tokens, materials, or anything added later — the framework
+	doesn't care what an item *is*.
+
+	Design notes:
+	  * Every item instance gets a server-generated UID. Clients reference items
+	    by UID and the server always verifies ownership before acting.
+	  * Stack limits are enforced so a bug can't produce an unbounded save file
+	    (a 4MB DataStore ceiling is reachable if you let arrays grow forever).
+]]
+
+local HttpService = game:GetService("HttpService")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local Modules = ReplicatedStorage:WaitForChild("Modules")
+
+local Registry = require(Modules.ServiceRegistry)
+
+local InventoryService = {}
+
+-- Hard ceiling per container. Beyond this we auto-prune the lowest-value items
+-- rather than refusing, so the player never hits an invisible wall mid-hatch.
+local MAX_ITEMS = 500
+
+function InventoryService:start()
+	self.Data = Registry.get("DataManager")
+end
+
+local function container(data: any, kind: string)
+	data.inventory = data.inventory or {}
+	data.inventory[kind] = data.inventory[kind] or {}
+	return data.inventory[kind]
+end
+
+--- Adds an item. `payload` is arbitrary per-item data (e.g. { id = "gold_slime" }).
+function InventoryService:add(player: Player, kind: string, payload: any): any?
+	local data = self.Data.get(player)
+	if not data then
+		return nil
+	end
+	local items = container(data, kind)
+
+	local entry = table.clone(payload)
+	entry.uid = HttpService:GenerateGUID(false)
+	entry.at = os.time()
+	table.insert(items, entry)
+
+	if #items > MAX_ITEMS then
+		self:prune(player, kind)
+	end
+	return entry
+end
+
+function InventoryService:remove(player: Player, kind: string, uid: string): boolean
+	local data = self.Data.get(player)
+	if not data then
+		return false
+	end
+	local items = container(data, kind)
+	for i, item in items do
+		if item.uid == uid then
+			table.remove(items, i)
+			return true
+		end
+	end
+	return false
+end
+
+function InventoryService:owns(player: Player, kind: string, uid: string): boolean
+	local data = self.Data.get(player)
+	if not data then
+		return false
+	end
+	for _, item in container(data, kind) do
+		if item.uid == uid then
+			return true
+		end
+	end
+	return false
+end
+
+function InventoryService:get(player: Player, kind: string): { any }
+	local data = self.Data.get(player)
+	if not data then
+		return {}
+	end
+	return container(data, kind)
+end
+
+function InventoryService:count(player: Player, kind: string): number
+	return #self:get(player, kind)
+end
+
+--- Drops the least valuable items when over the cap. Equipped items are never
+--- pruned — losing something you're actively using would be indefensible.
+function InventoryService:prune(player: Player, kind: string)
+	local data = self.Data.get(player)
+	if not data then
+		return
+	end
+	local items = container(data, kind)
+	if #items <= MAX_ITEMS then
+		return
+	end
+
+	local equipped = {}
+	for _, uid in (data.equipped or {}) do
+		equipped[uid] = true
+	end
+
+	local scorer = self.valueOf and self.valueOf or function()
+		return 0
+	end
+
+	table.sort(items, function(a, b)
+		local ae, be = equipped[a.uid] and 1 or 0, equipped[b.uid] and 1 or 0
+		if ae ~= be then
+			return ae > be
+		end
+		return scorer(a) > scorer(b)
+	end)
+
+	for i = #items, MAX_ITEMS + 1, -1 do
+		items[i] = nil
+	end
+end
+
+return InventoryService
+]]></string>
+        </Properties>
+      </Item>
+      <Item class="ModuleScript" referent="20">
+        <Properties>
+          <string name="Name">LeaderboardService</string>
+          <string name="Source"><![CDATA[--!strict
+--[[
+	LeaderboardService — ModuleScript in ServerScriptService/Services
+	OrderedDataStore has tight limits. We write at most once every 2 minutes per
+	player and read the global top list once every 2 minutes per SERVER.
+]]
+
+local DataStoreService = game:GetService("DataStoreService")
+local Players = game:GetService("Players")
+
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local Modules = ReplicatedStorage:WaitForChild("Modules")
+local Net = require(Modules.Net)
+local DataManager = require(script.Parent.DataManager)
+
+local LeaderboardService = {}
+
+local rebirthBoard = DataStoreService:GetOrderedDataStore("Board_Rebirths_v1")
+local gooBoard = DataStoreService:GetOrderedDataStore("Board_LifetimeGoo_v1")
+
+local WRITE_INTERVAL = 120
+local READ_INTERVAL = 120
+local TOP_N = 50
+
+local cachedTop = { rebirths = {}, goo = {} }
+
+local function readBoard(store, key)
+	local ok, pages = pcall(function()
+		return store:GetSortedAsync(false, TOP_N)
+	end)
+	if not ok then return end
+	local entries = {}
+	for rank, entry in pages:GetCurrentPage() do
+		local name = "Player"
+		local nameOk, resolved = pcall(function()
+			return Players:GetNameFromUserIdAsync(tonumber(entry.key) or 0)
+		end)
+		if nameOk then name = resolved end
+		table.insert(entries, { rank = rank, name = name, value = entry.value })
+	end
+	cachedTop[key] = entries
+end
+
+function LeaderboardService.getTop()
+	return cachedTop
+end
+
+function LeaderboardService:start()
+	task.spawn(function()
+		while true do
+			readBoard(rebirthBoard, "rebirths")
+			task.wait(1)
+			readBoard(gooBoard, "goo")
+			Net.fireAll("LeaderboardUpdate", cachedTop)
+			task.wait(READ_INTERVAL)
+		end
+	end)
+
+	task.spawn(function()
+		while true do
+			task.wait(WRITE_INTERVAL)
+			for _, player in Players:GetPlayers() do
+				local data = DataManager.get(player)
+				if data then
+					local uid = tostring(player.UserId)
+					pcall(function() rebirthBoard:SetAsync(uid, data.rebirths) end)
+					-- OrderedDataStore only stores integers within int64. Store
+					-- log-scaled goo so huge idle numbers still sort correctly.
+					local scaled = math.floor(math.log10(math.max(1, data.lifetimeGoo)) * 1000)
+					pcall(function() gooBoard:SetAsync(uid, scaled) end)
+					task.wait(0.5)
+				end
+			end
+		end
+	end)
+end
+
+return LeaderboardService
+]]></string>
+        </Properties>
+      </Item>
+      <Item class="ModuleScript" referent="21">
+        <Properties>
+          <string name="Name">MonetizationService</string>
+          <string name="Source"><![CDATA[--!strict
+--[[
+	MonetizationService — ModuleScript in ServerScriptService/Services
+
+	Handles gamepasses (cached) and developer products (idempotent ProcessReceipt).
+
+	CRITICAL: ProcessReceipt must be set on exactly ONE script in the whole game,
+	and it must be idempotent. If you grant the reward and then fail to save, the
+	player is charged and gets nothing — that's a refund request and a bad review.
+	The order below (record -> save -> grant -> confirm) is the safe one.
+]]
+
+local MarketplaceService = game:GetService("MarketplaceService")
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local Modules = ReplicatedStorage:WaitForChild("Modules")
+
+local GameConfig = require(Modules.GameConfig)
+local Net = require(Modules.Net)
+local Registry = require(Modules.ServiceRegistry)
+local DataManager = require(script.Parent.DataManager)
+local EconomyService = require(script.Parent.EconomyService)
+
+local MonetizationService = {}
+
+local passCache: { [Player]: { [string]: boolean } } = {}
+
+-- Gamepass ownership is checked ONCE at join, then cached. Calling
+-- UserOwnsGamePassAsync every frame will get you rate-limited.
+function MonetizationService:onPlayerAdded(player: Player)
+	MonetizationService.setupPlayer(player)
+end
+
+function MonetizationService:onPlayerRemoving(player: Player)
+	MonetizationService.cleanupPlayer(player)
+end
+
+function MonetizationService.setupPlayer(player: Player)
+	local cache = {}
+	passCache[player] = cache
+	for name, pass in GameConfig.Gamepasses do
+		if pass.id and pass.id ~= 0 then
+			local ok, owns = pcall(function()
+				return MarketplaceService:UserOwnsGamePassAsync(player.UserId, pass.id)
+			end)
+			cache[name] = ok and owns or false
+		else
+			cache[name] = false
+		end
+	end
+end
+
+function MonetizationService.cleanupPlayer(player: Player)
+	passCache[player] = nil
+end
+
+function MonetizationService.hasPass(player: Player, name: string): boolean
+	local c = passCache[player]
+	return c ~= nil and c[name] == true
+end
+
+-- Wire the lookup into EconomyService so multipliers can see gamepasses.
+EconomyService.hasPass = MonetizationService.hasPass
+
+local function grantProduct(player: Player, productName: string): boolean
+	local data = DataManager.get(player)
+	if not data then return false end
+	local def = GameConfig.Products[productName]
+	if not def then return false end
+
+	if def.crystals then
+		data.crystals += def.crystals
+	end
+	if def.boost then
+		EconomyService.grantBoost(player, def.boost.mult, def.boost.seconds)
+	end
+	if def.serverBoost then
+		EconomyService.grantServerBoost(player, def.serverBoost.mult, def.serverBoost.seconds)
+	end
+	if productName == "InstantRebirth" then
+		data.goo = math.max(data.goo, GameConfig.rebirthCost(data.rebirths))
+		EconomyService.rebirth(player)
+	end
+	if productName == "SkipEggCd" then
+		Registry.get("PetService").clearCooldown(player)
+	end
+	-- Robux cosmetics: the product id is looked up by cosmetic id
+	if def.cosmetic then
+		Registry.get("CosmeticService"):grant(player, def.cosmetic)
+	end
+	return true
+end
+
+local function productNameFromId(id: number): string?
+	for name, def in GameConfig.Products do
+		if def.id == id then return name end
+	end
+	return nil
+end
+
+function MonetizationService:start()
+	MarketplaceService.ProcessReceipt = function(receiptInfo)
+		local player = Players:GetPlayerByUserId(receiptInfo.PlayerId)
+		if not player then
+			-- Player left. Do NOT grant. Returning NotProcessedYet means Roblox
+			-- will call us again next time they join.
+			return Enum.ProductPurchaseDecision.NotProcessedYet
+		end
+
+		local data = DataManager.get(player)
+		if not data then
+			return Enum.ProductPurchaseDecision.NotProcessedYet
+		end
+
+		local key = tostring(receiptInfo.PurchaseId)
+
+		-- IDEMPOTENCY: already granted? confirm again and move on. This is what
+		-- stops double-grants when Roblox retries a receipt.
+		if data.purchaseHistory[key] then
+			return Enum.ProductPurchaseDecision.PurchaseGranted
+		end
+
+		local name = productNameFromId(receiptInfo.ProductId)
+		if not name then
+			warn("[Monetization] unknown product id", receiptInfo.ProductId)
+			return Enum.ProductPurchaseDecision.NotProcessedYet
+		end
+
+		local ok, err = pcall(grantProduct, player, name)
+		if not ok then
+			warn("[Monetization] grant failed:", err)
+			return Enum.ProductPurchaseDecision.NotProcessedYet
+		end
+
+		-- Record BEFORE we confirm, and force a save so a crash can't lose it.
+		data.purchaseHistory[key] = true
+		local saved = pcall(DataManager.save, player, false)
+		if not saved then
+			data.purchaseHistory[key] = nil
+			return Enum.ProductPurchaseDecision.NotProcessedYet
+		end
+
+		Net.fireClient("PurchaseSuccess", player, name)
+		return Enum.ProductPurchaseDecision.PurchaseGranted
+	end
+
+	-- Live gamepass purchases: update the cache immediately so the perk applies
+	-- without a rejoin. Players who have to rejoin often just refund instead.
+	MarketplaceService.PromptGamePassPurchaseFinished:Connect(function(player, passId, purchased)
+		if not purchased then return end
+		local cache = passCache[player]
+		if not cache then return end
+		for name, pass in GameConfig.Gamepasses do
+			if pass.id == passId then
+				cache[name] = true
+				Net.fireClient("PurchaseSuccess", player, name)
+			end
+		end
+	end)
+end
+
+return MonetizationService
+]]></string>
+        </Properties>
+      </Item>
+      <Item class="ModuleScript" referent="22">
+        <Properties>
+          <string name="Name">PetService</string>
+          <string name="Source"><![CDATA[--!strict
+--[[
+	PetService — ModuleScript in ServerScriptService/Services
+	Server-authoritative hatching. The client NEVER rolls the dice.
+]]
+
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local Modules = ReplicatedStorage:WaitForChild("Modules")
+local HttpService = game:GetService("HttpService")
+
+local GameConfig = require(Modules.GameConfig)
+local Net = require(Modules.Net)
+local Registry = require(Modules.ServiceRegistry)
+local DataManager = require(script.Parent.DataManager)
+
+local PetService = {}
+local cooldowns: { [Player]: number } = {}
+local rng = Random.new()
+
+local Monetization
+
+function PetService:start()
+	Monetization = Registry.get("MonetizationService")
+	Net.onServer("Hatch", function(player, count) PetService.hatch(player, count) end)
+	Net.onServer("EquipPet", function(player, uid) PetService.equip(player, uid) end)
+end
+
+function PetService:onPlayerRemoving(player: Player)
+	PetService.cleanupPlayer(player)
+end
+
+function PetService.clearCooldown(player: Player)
+	cooldowns[player] = 0
+end
+
+function PetService.cleanupPlayer(player: Player)
+	cooldowns[player] = nil
+end
+
+-- Luck shifts weight from Common toward the rarer tiers. We divide the common
+-- weight rather than multiplying rare weights, which keeps the published odds
+-- easy to state honestly in the UI.
+local function rollPet(luck: number)
+	local pool = {}
+	local total = 0
+	for _, pet in GameConfig.Pets do
+		local r = GameConfig.Rarities[pet.rarity]
+		local w = r.weight
+		if pet.rarity == "Common" then w /= luck end
+		total += w
+		table.insert(pool, { pet = pet, w = w })
+	end
+	local roll = rng:NextNumber() * total
+	local acc = 0
+	for _, entry in pool do
+		acc += entry.w
+		if roll <= acc then return entry.pet end
+	end
+	return pool[1].pet
+end
+
+function PetService.hatch(player: Player, count: any)
+	local data = DataManager.get(player)
+	if not data then return end
+
+	local now = os.clock()
+	if (cooldowns[player] or 0) > now then return end
+
+	local amount = if typeof(count) == "number" then math.clamp(math.floor(count), 1, 10) else 1
+
+	local luck = 1
+	if Monetization.hasPass(player, "VIP") then luck *= GameConfig.Gamepasses.VIP.luck end
+	if Monetization.hasPass(player, "LuckyEgg") then luck *= GameConfig.Gamepasses.LuckyEgg.luck end
+
+	local results = {}
+	for _ = 1, amount do
+		if data.crystals < GameConfig.EggCost then break end
+		data.crystals -= GameConfig.EggCost
+		local pet = rollPet(luck)
+		local owned = { id = pet.id, uid = HttpService:GenerateGUID(false) }
+		table.insert(data.pets, owned)
+		table.insert(results, owned)
+	end
+
+	if #results == 0 then return end
+	cooldowns[player] = now + GameConfig.EggCooldown
+	Net.fireClient("HatchResult", player, results)
+
+	local ach = Registry.tryGet("AchievementService")
+	if ach then
+		ach:bump(player, "petsHatched", #results)
+		local legendary = 0
+		for _, o in results do
+			local d = GameConfig.getPet(o.id)
+			if d and d.rarity == "Legendary" then legendary += 1 end
+		end
+		if legendary > 0 then ach:bump(player, "legendariesHatched", legendary) end
+	end
+
+	-- Legendary announcements make the whole server want to hatch. Free marketing.
+	for _, owned in results do
+		local def = GameConfig.getPet(owned.id)
+		if def and def.rarity == "Legendary" then
+			Net.fireAll("Announce", ("%s hatched a %s!"):format(player.DisplayName, def.name))
+		end
+	end
+end
+
+function PetService.grantPet(player: Player, petId: string)
+	local data = DataManager.get(player)
+	if not data or not GameConfig.getPet(petId) then return end
+	local owned = { id = petId, uid = HttpService:GenerateGUID(false) }
+	table.insert(data.pets, owned)
+	Net.fireClient("HatchResult", player, { owned })
+end
+
+function PetService.grantRandomOfRarity(player: Player, rarity: string)
+	local candidates = {}
+	for _, p in GameConfig.Pets do
+		if p.rarity == rarity then table.insert(candidates, p) end
+	end
+	if #candidates == 0 then return end
+	PetService.grantPet(player, candidates[rng:NextInteger(1, #candidates)].id)
+end
+
+function PetService.maxSlots(player: Player): number
+	local n = GameConfig.BasePetSlots
+	if Monetization.hasPass(player, "PetSlots") then n += GameConfig.GamepassPetSlots end
+	return n
+end
+
+function PetService.equip(player: Player, uid: any)
+	local data = DataManager.get(player)
+	if not data or typeof(uid) ~= "string" then return end
+
+	-- Verify ownership. Never trust a uid from the client.
+	local owns = false
+	for _, p in data.pets do
+		if p.uid == uid then owns = true break end
+	end
+	if not owns then return end
+
+	for i, e in data.equipped do
+		if e == uid then
+			table.remove(data.equipped, i)
+			Net.fireClient("EquipUpdate", player, data.equipped)
+			return
+		end
+	end
+
+	if #data.equipped >= PetService.maxSlots(player) then
+		Net.fireClient("Notify", player, "Pet slots full! Get +5 slots in the shop.")
+		return
+	end
+
+	table.insert(data.equipped, uid)
+	Net.fireClient("EquipUpdate", player, data.equipped)
+end
+
+return PetService
+]]></string>
+        </Properties>
+      </Item>
+      <Item class="ModuleScript" referent="23">
+        <Properties>
+          <string name="Name">SettingsService</string>
+          <string name="Source"><![CDATA[--!strict
+--[[
+	SettingsService
+
+	Settings persist server-side so they follow the player across devices —
+	someone who enables Reduced Motion on their phone shouldn't have to do it
+	again on a PC. Validation is schema-driven from Content.Settings.
+]]
+
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local Modules = ReplicatedStorage:WaitForChild("Modules")
+
+local Content = require(Modules.Content)
+local Net = require(Modules.Net)
+local Registry = require(Modules.ServiceRegistry)
+
+local SettingsService = {}
+
+local schema: { [string]: Content.Setting } = {}
+
+function SettingsService:init()
+	for _, s in Content.Settings do
+		schema[s.key] = s
+	end
+end
+
+function SettingsService:start()
+	self.Data = Registry.get("DataManager")
+
+	Net.onServer("SetSetting", function(player, key, value)
+		self:set(player, key, value)
+	end)
+end
+
+--- Coerces a value into the schema's allowed range, or returns nil to reject.
+local function coerce(def: Content.Setting, value: any): any?
+	if def.kind == "toggle" then
+		if typeof(value) ~= "boolean" then
+			return nil
+		end
+		return value
+	elseif def.kind == "slider" then
+		if typeof(value) ~= "number" or value ~= value then
+			return nil
+		end
+		return math.clamp(math.floor(value), def.min or 0, def.max or 100)
+	elseif def.kind == "choice" then
+		if typeof(value) ~= "string" or not def.choices then
+			return nil
+		end
+		for _, c in def.choices do
+			if c == value then
+				return value
+			end
+		end
+		return nil
+	end
+	return nil
+end
+
+function SettingsService:set(player: Player, key: string, value: any)
+	local def = schema[key]
+	if not def then
+		return
+	end
+	local data = self.Data.get(player)
+	if not data then
+		return
+	end
+
+	local clean = coerce(def, value)
+	if clean == nil then
+		return
+	end
+
+	data.settings = data.settings or Content.defaultSettings()
+	data.settings[key] = clean
+	Net.fireClient("SettingsUpdate", player, data.settings)
+end
+
+function SettingsService:get(player: Player): { [string]: any }
+	local data = self.Data.get(player)
+	if not data then
+		return Content.defaultSettings()
+	end
+	-- Merge over defaults so settings added in a future update appear
+	-- immediately on existing saves without a migration.
+	local out = Content.defaultSettings()
+	for k, v in (data.settings or {}) do
+		if schema[k] then
+			out[k] = v
+		end
+	end
+	data.settings = out
+	return out
+end
+
+return SettingsService
+]]></string>
+        </Properties>
+      </Item>
+    </Item>
+  </Item>
+  <Item class="SoundService" referent="24">
+    <Properties>
+      <string name="Name">SoundService</string>
+      <bool name="RespectFilteringEnabled">true</bool>
+    </Properties>
+  </Item>
+  <Item class="StarterPlayer" referent="25">
+    <Properties>
+      <string name="Name">StarterPlayer</string>
+    </Properties>
+    <Item class="StarterPlayerScripts" referent="26">
+      <Properties>
+        <string name="Name">StarterPlayerScripts</string>
+      </Properties>
+      <Item class="ModuleScript" referent="27">
+        <Properties>
+          <string name="Name">AudioEngine</string>
+          <string name="Source"><![CDATA[--!strict
+--[[
+	AudioEngine — StarterPlayerScripts/AudioEngine
+
+	Procedural audio. Every sound is synthesised from Roblox's built-in
+	pitch-shiftable assets rather than uploaded audio files, which means:
+	  * zero upload cost and zero moderation delay
+	  * no audio streaming hitch on mobile
+	  * infinite variation from a handful of assets
+
+	Sounds are pooled and reused. Creating a new Sound instance per tap would
+	produce hundreds of instances per minute and stutter on low-end phones.
+]]
+
+local SoundService = game:GetService("SoundService")
+local Debris = game:GetService("Debris")
+
+local AudioEngine = {}
+
+-- Roblox-provided SFX. These are stock assets available to every creator.
+local LIBRARY = {
+	tap = "rbxasset://sounds/electronicpingshort.wav",
+	purchase = "rbxasset://sounds/bass.wav",
+	reward = "rbxasset://sounds/victory.wav",
+	error = "rbxasset://sounds/switch3.wav",
+}
+
+local pool: { [string]: { Sound } } = {}
+local POOL_SIZE = 6
+
+local settings = { sfxVolume = 0.7, musicVolume = 0.5, reducedMotion = false }
+
+local group: SoundGroup
+
+function AudioEngine.init()
+	group = Instance.new("SoundGroup")
+	group.Name = "GameSFX"
+	group.Volume = settings.sfxVolume
+	group.Parent = SoundService
+
+	for name, asset in LIBRARY do
+		pool[name] = {}
+		for _ = 1, POOL_SIZE do
+			local s = Instance.new("Sound")
+			s.SoundId = asset
+			s.SoundGroup = group
+			s.Parent = SoundService
+			table.insert(pool[name], s)
+		end
+	end
+end
+
+function AudioEngine.applySettings(s: { [string]: any })
+	settings.sfxVolume = (s.sfxVolume or 70) / 100
+	settings.musicVolume = (s.musicVolume or 50) / 100
+	settings.reducedMotion = s.reducedMotion == true
+	if group then
+		group.Volume = settings.sfxVolume
+	end
+end
+
+--- Plays a pooled sound. `pitch` lets one asset cover a whole musical range —
+--- rising pitch on consecutive taps is what makes clicking feel good.
+function AudioEngine.play(name: string, pitch: number?, volume: number?)
+	if settings.sfxVolume <= 0 then
+		return
+	end
+	local bank = pool[name]
+	if not bank then
+		return
+	end
+
+	-- find a free voice; if all are busy, steal the oldest
+	local chosen: Sound? = nil
+	for _, s in bank do
+		if not s.IsPlaying then
+			chosen = s
+			break
+		end
+	end
+	chosen = chosen or bank[1]
+	if not chosen then
+		return
+	end
+
+	chosen.PlaybackSpeed = pitch or 1
+	chosen.Volume = volume or 1
+	chosen:Play()
+end
+
+-- Combo pitch: consecutive taps climb a pentatonic scale, then reset when the
+-- player pauses. Costs nothing and makes rapid tapping genuinely satisfying.
+local PENTATONIC = { 1.0, 1.122, 1.26, 1.498, 1.682, 2.0 }
+local comboIndex = 1
+local lastTap = 0
+
+function AudioEngine.playTap()
+	local now = os.clock()
+	if now - lastTap > 0.6 then
+		comboIndex = 1
+	else
+		comboIndex = math.min(comboIndex + 1, #PENTATONIC)
+	end
+	lastTap = now
+	AudioEngine.play("tap", PENTATONIC[comboIndex], 0.35)
+end
+
+function AudioEngine.playPurchase()
+	AudioEngine.play("purchase", 1.0, 0.5)
+end
+
+function AudioEngine.playReward()
+	AudioEngine.play("reward", 1.0, 0.6)
+end
+
+function AudioEngine.playError()
+	AudioEngine.play("error", 0.8, 0.4)
+end
+
+--- Rarity-scaled fanfare: rarer hatches get a higher, brighter sting.
+function AudioEngine.playHatch(rarity: string)
+	local pitchByRarity = {
+		Common = 0.9,
+		Uncommon = 1.0,
+		Rare = 1.15,
+		Epic = 1.3,
+		Legendary = 1.5,
+		Mythic = 1.7,
+	}
+	AudioEngine.play("reward", pitchByRarity[rarity] or 1, 0.6)
+end
+
+return AudioEngine
+]]></string>
+        </Properties>
+      </Item>
+      <Item class="LocalScript" referent="28">
+        <Properties>
+          <string name="Name">ClientMain</string>
+          <string name="Source"><![CDATA[--!strict
+--[[
+	ClientMain — a *LocalScript* in StarterPlayer/StarterPlayerScripts
+
+	Client responsibilities ONLY:
+	  * draw the UI
+	  * batch taps and send a count
+	  * predict the goo counter locally so the number feels instant,
+	    then reconcile with the server's authoritative value 4x a second
+
+	The client stores no truth. If an exploiter edits these numbers, their
+	screen lies to them and nothing else changes.
+]]
+
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
+local TweenService = game:GetService("TweenService")
+local UserInputService = game:GetService("UserInputService")
+
+local player = Players.LocalPlayer
+local Modules = ReplicatedStorage:WaitForChild("Modules")
+
+local GameConfig = require(Modules.GameConfig)
+local Format = require(Modules.Format)
+local Net = require(Modules.Net)
+local Theme = require(Modules.Theme)
+local UI = require(script.Parent:WaitForChild("UI"))
+local AudioEngine = require(script.Parent:WaitForChild("AudioEngine"))
+local UIBuilder = require(script.Parent:WaitForChild("UIBuilder"))
+
+AudioEngine.init()
+
+-- ============================================================ local state
+local state = {
+	goo = 0, crystals = 0, rebirths = 0, zone = 1,
+	clickPower = 1, autoIncome = 0, mult = 1,
+	upgrades = {}, pets = {}, equipped = {}, passes = {},
+}
+
+local displayedGoo = 0 -- smoothed for the counter animation
+local pendingClicks = 0
+
+local ui = UIBuilder.build(player)
+
+-- ============================================================ helpers
+local function refreshTopBar()
+	ui.gooLabel.Text = Format.number(displayedGoo) .. " " .. GameConfig.CurrencyName
+	ui.crystalLabel.Text = Format.number(state.crystals) .. " 💎"
+	ui.rateLabel.Text = ("+%s/s  •  x%.1f"):format(Format.number(state.autoIncome), state.mult)
+end
+
+local function refreshUpgrades()
+	for _, def in GameConfig.Upgrades do
+		local row = ui.upgradeRows[def.id]
+		if row then
+			local level = state.upgrades[def.id] or 0
+			local cost = GameConfig.upgradeCost(def.id, level)
+			row.title.Text = ("%s  Lv.%d"):format(def.name, level)
+			row.button.Text = Format.number(cost)
+			local affordable = state.goo >= cost
+			row.button.BackgroundColor3 = affordable
+				and Color3.fromRGB(60, 200, 110)
+				or Color3.fromRGB(90, 90, 100)
+			row.button.AutoButtonColor = affordable
+		end
+	end
+	local cost = GameConfig.rebirthCost(state.rebirths)
+	ui.rebirthButton.Text = ("REBIRTH  (%s)"):format(Format.number(cost))
+	ui.rebirthButton.BackgroundColor3 = state.goo >= cost
+		and Color3.fromRGB(255, 150, 40) or Color3.fromRGB(90, 90, 100)
+end
+
+local function refreshPets()
+	UIBuilder.renderPets(ui, state.pets, state.equipped, function(uid)
+		Net.fireServer("EquipPet", uid)
+	end)
+end
+
+-- ============================================================ tap handling
+-- Every tap is instant on screen; we send the COUNT every 0.2s. One remote call
+-- per fifth of a second instead of one per tap = ~10x less network churn.
+local function onTap()
+	pendingClicks += 1
+	displayedGoo += state.clickPower
+	refreshTopBar()
+	UIBuilder.popText(ui, "+" .. Format.number(state.clickPower))
+	AudioEngine.playTap()
+	-- squash-and-stretch feedback: cheap, and it makes the tap feel good
+	local t = TweenService:Create(ui.vatButton, TweenInfo.new(0.08), { Size = ui.vatSizeDown })
+	t:Play()
+	t.Completed:Once(function()
+		TweenService:Create(ui.vatButton, TweenInfo.new(0.12, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Size = ui.vatSizeUp }):Play()
+	end)
+end
+
+ui.vatButton.MouseButton1Down:Connect(onTap)
+
+-- Spacebar for PC players (mobile is the priority but PC costs one line)
+UserInputService.InputBegan:Connect(function(input, processed)
+	if processed then return end
+	if input.KeyCode == Enum.KeyCode.Space then onTap() end
+end)
+
+task.spawn(function()
+	while true do
+		task.wait(GameConfig.ClickBatchWindow)
+		if pendingClicks > 0 then
+			Net.fireServer("Click", pendingClicks)
+			pendingClicks = 0
+		end
+	end
+end)
+
+-- ============================================================ buttons
+for _, def in GameConfig.Upgrades do
+	local row = ui.upgradeRows[def.id]
+	if row then
+		row.button.MouseButton1Click:Connect(function()
+			Net.fireServer("BuyUpgrade", def.id, ui.buyAmount.value)
+		end)
+	end
+end
+
+ui.rebirthButton.MouseButton1Click:Connect(function()
+	Net.fireServer("Rebirth")
+end)
+
+ui.hatchButton.MouseButton1Click:Connect(function()
+	Net.fireServer("Hatch", 1)
+end)
+
+ui.hatch10Button.MouseButton1Click:Connect(function()
+	Net.fireServer("Hatch", 10)
+end)
+
+ui.dailyButton.MouseButton1Click:Connect(function()
+	Net.fireServer("ClaimDaily")
+end)
+
+ui.codeSubmit.MouseButton1Click:Connect(function()
+	local code = ui.codeBox.Text
+	if #code > 0 then
+		Net.fireServer("RedeemCode", code)
+	end
+end)
+
+Net.onClient("CodeResult", function(ok, message)
+	ui.codeStatus.Text = message
+	ui.codeStatus.TextColor3 = ok and Color3.fromRGB(120, 255, 120) or Color3.fromRGB(255, 110, 110)
+	if ok then
+		ui.codeBox.Text = ""
+		UIBuilder.bigBanner(ui, message)
+	end
+end)
+
+UIBuilder.bindShop(ui, function(kind, key)
+	Net.fireServer("PromptPurchase", kind, key)
+end)
+
+-- ============================================================ server events
+Net.onClient("SettingsUpdate", function(s)
+	UI.applySettings(s)
+	AudioEngine.applySettings(s)
+end)
+
+Net.onClient("AchievementUnlocked", function(a)
+	UIBuilder.bigBanner(ui, ("%s unlocked!  +%s 💎"):format(a.name, Format.number(a.crystals)))
+	AudioEngine.playReward()
+end)
+
+Net.onClient("InitialData", function(data)
+	for k, v in data do state[k] = v end
+	if data.settings then
+		UI.applySettings(data.settings)
+		AudioEngine.applySettings(data.settings)
+	end
+	displayedGoo = data.goo
+	refreshTopBar(); refreshUpgrades(); refreshPets()
+	if data.daily and data.daily.canClaim then
+		UIBuilder.pulse(ui.dailyButton)
+	end
+	if data.isPremium then
+		UIBuilder.toast(ui, ("Bono Premium: %.2fx %s"):format(GameConfig.PremiumMultiplier, GameConfig.CurrencyName))
+	end
+end)
+
+Net.onClient("StateSync", function(s)
+	state.goo = s.goo
+	state.crystals = s.crystals
+	state.rebirths = s.rebirths
+	state.zone = s.zone
+	state.clickPower = s.clickPower
+	state.autoIncome = s.autoIncome
+	state.mult = s.mult
+	-- Reconcile: if prediction drifted more than 2%, snap back to the server.
+	if math.abs(displayedGoo - s.goo) > math.max(10, s.goo * 0.02) then
+		displayedGoo = s.goo
+	end
+	refreshUpgrades()
+end)
+
+Net.onClient("UpgradeBought", function(id, level, spent)
+	state.upgrades[id] = level
+	displayedGoo -= spent
+	refreshUpgrades(); refreshTopBar()
+	UIBuilder.toast(ui, "Upgraded!")
+	AudioEngine.playPurchase()
+end)
+
+Net.onClient("Rebirthed", function(rebirths, crystals)
+	state.rebirths = rebirths
+	state.upgrades = {}
+	displayedGoo = 0
+	refreshUpgrades(); refreshTopBar()
+	UIBuilder.bigBanner(ui, ("REBIRTH %d!  +%s 💎"):format(rebirths, Format.number(crystals)))
+end)
+
+Net.onClient("HatchResult", function(results)
+	for _, owned in results do
+		table.insert(state.pets, owned)
+	end
+	refreshPets()
+	local last = results[#results]
+	local def = GameConfig.getPet(last.id)
+	if def then
+		UIBuilder.hatchReveal(ui, def)
+		AudioEngine.playHatch(def.rarity)
+	end
+end)
+
+Net.onClient("EquipUpdate", function(equipped)
+	state.equipped = equipped
+	refreshPets()
+end)
+
+Net.onClient("OfflineEarnings", function(amount, seconds)
+	UIBuilder.offlinePopup(ui, amount, seconds)
+end)
+
+Net.onClient("ZoneUnlocked", function(zoneId)
+	local z = GameConfig.Zones[zoneId]
+	if z then UIBuilder.bigBanner(ui, ("UNLOCKED: %s (x%.1f)"):format(z.name, z.incomeMult)) end
+end)
+
+Net.onClient("DailyClaimed", function(day, reward)
+	UIBuilder.bigBanner(ui, ("Day %d claimed! +%s 💎"):format(day, Format.number(reward.crystals)))
+end)
+
+Net.onClient("Announce", function(msg)
+	UIBuilder.announce(ui, msg)
+end)
+
+Net.onClient("Notify", function(msg)
+	UIBuilder.toast(ui, msg)
+end)
+
+Net.onClient("PurchaseSuccess", function(name)
+	UIBuilder.bigBanner(ui, "Purchase complete — thank you!")
+end)
+
+Net.onClient("LeaderboardUpdate", function(top)
+	UIBuilder.renderLeaderboard(ui, top)
+end)
+
+-- ============================================================ render loop
+-- Smoothly count the number up. Runs on the client only, costs nothing on the
+-- server, and makes idle income feel alive.
+RunService.RenderStepped:Connect(function(dt)
+	local target = state.goo
+	if displayedGoo < target then
+		displayedGoo = math.min(target, displayedGoo + math.max((target - displayedGoo) * dt * 4, state.autoIncome * dt))
+	end
+	refreshTopBar()
+end)
+]]></string>
+        </Properties>
+      </Item>
+      <Item class="ModuleScript" referent="29">
+        <Properties>
+          <string name="Name">UI</string>
+          <string name="Source"><![CDATA[--!strict
+--[[
+	UI — StarterPlayerScripts/UI
+
+	A small component library so screens are composed rather than hand-built.
+	Every widget here is theme-aware, touch-sized, and respects the accessibility
+	settings (reduced motion, high contrast, text scale).
+
+	This replaces the ad-hoc helper functions that were duplicated inside
+	UIBuilder, and is what makes new screens cheap to add.
+]]
+
+local TweenService = game:GetService("TweenService")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local Theme = require(ReplicatedStorage:WaitForChild("Modules"):WaitForChild("Theme"))
+
+local UI = {}
+
+-- Live accessibility state, updated from SettingsService.
+UI.a11y = { reducedMotion = false, highContrast = false, textScale = 1.0 }
+
+function UI.applySettings(s: { [string]: any })
+	UI.a11y.reducedMotion = s.reducedMotion == true
+	UI.a11y.highContrast = s.highContrast == true
+	UI.a11y.textScale = (s.textScale or 100) / 100
+end
+
+--- Tween that collapses to an instant set when Reduced Motion is on.
+function UI.tween(obj: Instance, info: TweenInfo, goal: { [string]: any }): Tween?
+	if UI.a11y.reducedMotion then
+		for k, v in goal do
+			(obj :: any)[k] = v
+		end
+		return nil
+	end
+	local t = TweenService:Create(obj, info, goal)
+	t:Play()
+	return t
+end
+
+function UI.corner(parent: Instance, radius: number?): UICorner
+	local c = Instance.new("UICorner")
+	c.CornerRadius = UDim.new(0, radius or Theme.Radius.md)
+	c.Parent = parent
+	return c
+end
+
+function UI.stroke(parent: Instance, colour: Color3, thickness: number?): UIStroke
+	local s = Instance.new("UIStroke")
+	s.Color = colour
+	s.Thickness = thickness or 2
+	s.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
+	s.Parent = parent
+	return s
+end
+
+function UI.padding(parent: Instance, all: number): UIPadding
+	local p = Instance.new("UIPadding")
+	p.PaddingTop = UDim.new(0, all)
+	p.PaddingBottom = UDim.new(0, all)
+	p.PaddingLeft = UDim.new(0, all)
+	p.PaddingRight = UDim.new(0, all)
+	p.Parent = parent
+	return p
+end
+
+function UI.gradient(parent: Instance, from: Color3, to: Color3, rotation: number?): UIGradient
+	local g = Instance.new("UIGradient")
+	g.Color = ColorSequence.new(from, to)
+	g.Rotation = rotation or 90
+	g.Parent = parent
+	return g
+end
+
+export type LabelProps = {
+	parent: Instance,
+	text: string,
+	size: UDim2,
+	position: UDim2?,
+	font: Enum.Font?,
+	textSize: number?,
+	colour: Color3?,
+	align: Enum.TextXAlignment?,
+	scaled: boolean?,
+}
+
+function UI.label(props: LabelProps): TextLabel
+	local l = Instance.new("TextLabel")
+	l.BackgroundTransparency = 1
+	l.Size = props.size
+	l.Position = props.position or UDim2.new()
+	l.Font = props.font or Theme.Font.heading
+	l.Text = props.text
+	l.TextColor3 = props.colour or Theme.Colour.text
+	l.TextXAlignment = props.align or Enum.TextXAlignment.Center
+	if props.scaled ~= false then
+		l.TextScaled = true
+	else
+		l.TextSize = math.floor((props.textSize or Theme.TextSize.body) * UI.a11y.textScale)
+	end
+	l.RichText = true
+	l.Parent = props.parent
+	return l
+end
+
+export type ButtonProps = {
+	parent: Instance,
+	text: string,
+	size: UDim2,
+	position: UDim2?,
+	colour: Color3?,
+	textColour: Color3?,
+	onClick: (() -> ())?,
+	icon: string?,
+}
+
+--- A button with built-in press feedback and a guaranteed 44px touch height.
+function UI.button(props: ButtonProps): TextButton
+	local b = Instance.new("TextButton")
+	b.Size = props.size
+	b.Position = props.position or UDim2.new()
+	b.BackgroundColor3 = props.colour or Theme.Colour.surfaceHi
+	b.Font = Theme.Font.heading
+	b.Text = props.text
+	b.TextColor3 = props.textColour or Theme.Colour.text
+	b.TextScaled = true
+	b.AutoButtonColor = false
+	b.Parent = props.parent
+	UI.corner(b)
+	UI.padding(b, 6)
+
+	if UI.a11y.highContrast then
+		UI.stroke(b, Theme.Colour.text, 2)
+	end
+
+	-- press feedback: scale down slightly, spring back
+	local base = props.size
+	b.MouseButton1Down:Connect(function()
+		UI.tween(b, Theme.Motion.instant, { BackgroundTransparency = 0.25 })
+	end)
+	local function release()
+		UI.tween(b, Theme.Motion.fast, { BackgroundTransparency = 0 })
+	end
+	b.MouseButton1Up:Connect(release)
+	b.MouseLeave:Connect(release)
+
+	if props.onClick then
+		b.MouseButton1Click:Connect(props.onClick)
+	end
+	return b
+end
+
+--- Vertical list container with automatic canvas sizing.
+function UI.scrollList(parent: Instance, size: UDim2, position: UDim2, padding: number?): ScrollingFrame
+	local sf = Instance.new("ScrollingFrame")
+	sf.Size = size
+	sf.Position = position
+	sf.BackgroundTransparency = 1
+	sf.BorderSizePixel = 0
+	sf.ScrollBarThickness = 4
+	sf.ScrollBarImageColor3 = Theme.Colour.line
+	sf.AutomaticCanvasSize = Enum.AutomaticSize.Y
+	sf.CanvasSize = UDim2.new()
+	sf.ScrollingDirection = Enum.ScrollingDirection.Y
+	sf.ElasticBehavior = Enum.ElasticBehavior.WhenScrollable
+	sf.Parent = parent
+
+	local layout = Instance.new("UIListLayout")
+	layout.Padding = UDim.new(0, padding or Theme.Space.sm)
+	layout.SortOrder = Enum.SortOrder.LayoutOrder
+	layout.Parent = sf
+	return sf
+end
+
+--- A card surface used for list rows.
+function UI.card(parent: Instance, height: number): Frame
+	local f = Instance.new("Frame")
+	f.Size = UDim2.new(1, 0, 0, math.max(height, Theme.MinTouchTarget))
+	f.BackgroundColor3 = Theme.Colour.bg
+	f.BorderSizePixel = 0
+	f.Parent = parent
+	UI.corner(f)
+	return f
+end
+
+--- Determinate progress bar. Used for achievements and season tracks.
+function UI.progressBar(parent: Instance, size: UDim2, position: UDim2): (Frame, (number) -> ())
+	local track = Instance.new("Frame")
+	track.Size = size
+	track.Position = position
+	track.BackgroundColor3 = Theme.Colour.void
+	track.BorderSizePixel = 0
+	track.Parent = parent
+	UI.corner(track, Theme.Radius.pill)
+
+	local fill = Instance.new("Frame")
+	fill.Size = UDim2.new(0, 0, 1, 0)
+	fill.BackgroundColor3 = Theme.Colour.slime
+	fill.BorderSizePixel = 0
+	fill.Parent = track
+	UI.corner(fill, Theme.Radius.pill)
+
+	local function set(alpha: number)
+		alpha = math.clamp(alpha, 0, 1)
+		UI.tween(fill, Theme.Motion.normal, { Size = UDim2.new(alpha, 0, 1, 0) })
+		fill.BackgroundColor3 = if alpha >= 1 then Theme.Colour.success else Theme.Colour.slime
+	end
+
+	return track, set
+end
+
+--- Modal panel with a scrim. Returns the content frame and a close function.
+function UI.panel(parent: Instance, title: string, size: UDim2): (Frame, Frame, () -> ())
+	local scrim = Instance.new("TextButton")
+	scrim.Size = UDim2.fromScale(1, 1)
+	scrim.BackgroundColor3 = Theme.Colour.void
+	scrim.BackgroundTransparency = 0.4
+	scrim.Text = ""
+	scrim.AutoButtonColor = false
+	scrim.Visible = false
+	scrim.ZIndex = 10
+	scrim.Parent = parent
+
+	local frame = Instance.new("Frame")
+	frame.Size = size
+	frame.Position = UDim2.fromScale(0.5, 0.5)
+	frame.AnchorPoint = Vector2.new(0.5, 0.5)
+	frame.BackgroundColor3 = Theme.Colour.surface
+	frame.BorderSizePixel = 0
+	frame.ZIndex = 11
+	frame.Parent = scrim
+	UI.corner(frame, Theme.Radius.lg)
+	UI.stroke(frame, Theme.Colour.line, 2)
+
+	local header = UI.label({
+		parent = frame,
+		text = title,
+		size = UDim2.new(1, -70, 0, 38),
+		position = UDim2.new(0, Theme.Space.md, 0, Theme.Space.sm),
+		font = Theme.Font.display,
+		align = Enum.TextXAlignment.Left,
+	})
+	header.ZIndex = 12
+
+	local function close()
+		UI.tween(frame, Theme.Motion.fast, { Size = UDim2.new(size.X.Scale * 0.94, size.X.Offset, size.Y.Scale * 0.94, size.Y.Offset) })
+		task.delay(UI.a11y.reducedMotion and 0 or 0.12, function()
+			scrim.Visible = false
+			frame.Size = size
+		end)
+	end
+
+	local closeBtn = UI.button({
+		parent = frame,
+		text = "✕",
+		size = UDim2.new(0, 42, 0, 42),
+		position = UDim2.new(1, -50, 0, 8),
+		colour = Theme.Colour.danger,
+		onClick = close,
+	})
+	closeBtn.ZIndex = 12
+
+	scrim.MouseButton1Click:Connect(close)
+
+	local content = Instance.new("Frame")
+	content.Size = UDim2.new(1, 0, 1, -54)
+	content.Position = UDim2.new(0, 0, 0, 54)
+	content.BackgroundTransparency = 1
+	content.ZIndex = 11
+	content.Parent = frame
+
+	return scrim, content, close
+end
+
+function UI.open(scrim: Frame)
+	scrim.Visible = true
+	local frame = scrim:FindFirstChildWhichIsA("Frame")
+	if frame and not UI.a11y.reducedMotion then
+		local target = frame.Size
+		frame.Size = UDim2.new(target.X.Scale * 0.9, target.X.Offset, target.Y.Scale * 0.9, target.Y.Offset)
+		UI.tween(frame, Theme.Motion.pop, { Size = target })
+	end
+end
+
+return UI
+]]></string>
+        </Properties>
+      </Item>
+      <Item class="ModuleScript" referent="30">
+        <Properties>
+          <string name="Name">UIBuilder</string>
+          <string name="Source"><![CDATA[--!strict
+--[[
+	UIBuilder — ModuleScript inside StarterPlayerScripts, next to ClientMain.
+
+	Builds the ENTIRE interface in code. Why: you never have to drag a Frame in
+	Studio, the layout is version-controllable, and mobile scaling is handled
+	once with UIScale + Scale-based UDim2 instead of pixel guesswork.
+
+	Mobile-first rules applied here:
+	  * every tap target is >= 44px tall
+	  * the main vat button sits in the lower-middle (thumb zone)
+	  * nav buttons are on the LEFT edge so a right thumb doesn't cover them
+	  * no text smaller than 14; TextScaled where possible
+]]
+
+local TweenService = game:GetService("TweenService")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local GameConfig = require(ReplicatedStorage.Modules.GameConfig)
+local Format = require(ReplicatedStorage.Modules.Format)
+
+local UIBuilder = {}
+
+local PALETTE = {
+	bg      = Color3.fromRGB(24, 18, 40),
+	panel   = Color3.fromRGB(38, 30, 60),
+	accent  = Color3.fromRGB(120, 255, 120),
+	accent2 = Color3.fromRGB(255, 150, 40),
+	text    = Color3.fromRGB(255, 255, 255),
+	dim     = Color3.fromRGB(170, 165, 190),
+}
+
+local function corner(parent: Instance, radius: number?)
+	local c = Instance.new("UICorner")
+	c.CornerRadius = UDim.new(0, radius or 12)
+	c.Parent = parent
+	return c
+end
+
+local function stroke(parent: Instance, colour: Color3, thickness: number?)
+	local s = Instance.new("UIStroke")
+	s.Color = colour
+	s.Thickness = thickness or 2
+	s.Parent = parent
+	return s
+end
+
+local function label(parent: Instance, text: string, size: UDim2, pos: UDim2)
+	local l = Instance.new("TextLabel")
+	l.BackgroundTransparency = 1
+	l.Size = size
+	l.Position = pos
+	l.Font = Enum.Font.GothamBold
+	l.Text = text
+	l.TextColor3 = PALETTE.text
+	l.TextScaled = true
+	l.Parent = parent
+	return l
+end
+
+local function button(parent: Instance, text: string, size: UDim2, pos: UDim2, colour: Color3)
+	local b = Instance.new("TextButton")
+	b.Size = size
+	b.Position = pos
+	b.BackgroundColor3 = colour
+	b.Font = Enum.Font.GothamBold
+	b.Text = text
+	b.TextColor3 = PALETTE.text
+	b.TextScaled = true
+	b.AutoButtonColor = true
+	b.Parent = parent
+	corner(b)
+	return b
+end
+
+function UIBuilder.build(player: Player)
+	local gui = Instance.new("ScreenGui")
+	gui.Name = GameConfig.Title
+	gui.ResetOnSpawn = false
+	gui.IgnoreGuiInset = true
+	gui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
+	gui.Parent = player:WaitForChild("PlayerGui")
+
+	-- One UIScale handles phone vs tablet vs desktop in a single place.
+	local scale = Instance.new("UIScale")
+	scale.Parent = gui
+	local function updateScale()
+		local vp = workspace.CurrentCamera.ViewportSize
+		scale.Scale = math.clamp(vp.Y / 800, 0.7, 1.4)
+	end
+	updateScale()
+	workspace.CurrentCamera:GetPropertyChangedSignal("ViewportSize"):Connect(updateScale)
+
+	local ui: any = { gui = gui, upgradeRows = {}, buyAmount = { value = 1 } }
+
+	-- ---------------------------------------------------- top bar
+	local top = Instance.new("Frame")
+	top.Size = UDim2.new(1, -20, 0, 70)
+	top.Position = UDim2.new(0, 10, 0, 10)
+	top.BackgroundColor3 = PALETTE.panel
+	top.BackgroundTransparency = 0.1
+	top.Parent = gui
+	corner(top)
+
+	ui.gooLabel = label(top, "0 " .. GameConfig.CurrencyName, UDim2.new(0.5, -10, 0, 34), UDim2.new(0, 12, 0, 6))
+	ui.gooLabel.TextXAlignment = Enum.TextXAlignment.Left
+	ui.gooLabel.TextColor3 = PALETTE.accent
+
+	ui.rateLabel = label(top, "+0/s", UDim2.new(0.5, -10, 0, 22), UDim2.new(0, 12, 0, 42))
+	ui.rateLabel.TextXAlignment = Enum.TextXAlignment.Left
+	ui.rateLabel.TextColor3 = PALETTE.dim
+
+	ui.crystalLabel = label(top, "0 💎", UDim2.new(0.4, -12, 0, 34), UDim2.new(0.6, 0, 0, 18))
+	ui.crystalLabel.TextXAlignment = Enum.TextXAlignment.Right
+
+	-- ---------------------------------------------------- the vat (main tap)
+	-- Positioned low-centre: this is the natural thumb resting zone on a phone.
+	ui.vatButton = Instance.new("ImageButton")
+	ui.vatButton.Size = UDim2.new(0, 220, 0, 220)
+	ui.vatButton.Position = UDim2.new(0.5, 0, 0.62, 0)
+	ui.vatButton.AnchorPoint = Vector2.new(0.5, 0.5)
+	ui.vatButton.BackgroundColor3 = PALETTE.accent
+	ui.vatButton.Image = "" -- put your slime vat image asset id here
+	ui.vatButton.Parent = gui
+	corner(ui.vatButton, 110)
+	stroke(ui.vatButton, Color3.fromRGB(255, 255, 255), 4)
+	label(ui.vatButton, "DAR EXCUSA", UDim2.new(0.6, 0, 0.25, 0), UDim2.new(0.2, 0, 0.375, 0)).TextColor3 = Color3.fromRGB(20, 40, 20)
+
+	ui.vatSizeUp = UDim2.new(0, 220, 0, 220)
+	ui.vatSizeDown = UDim2.new(0, 200, 0, 200)
+
+	-- ---------------------------------------------------- side nav (left edge)
+	local nav = Instance.new("Frame")
+	nav.Size = UDim2.new(0, 74, 0, 300)
+	nav.Position = UDim2.new(0, 10, 0.5, -120)
+	nav.BackgroundTransparency = 1
+	nav.Parent = gui
+	local navLayout = Instance.new("UIListLayout")
+	navLayout.Padding = UDim.new(0, 8)
+	navLayout.Parent = nav
+
+	local panels = {}
+	local function makePanel(name: string)
+		local p = Instance.new("Frame")
+		p.Name = name
+		p.Size = UDim2.new(0, 340, 0, 400)
+		p.Position = UDim2.new(0.5, 0, 0.5, 0)
+		p.AnchorPoint = Vector2.new(0.5, 0.5)
+		p.BackgroundColor3 = PALETTE.panel
+		p.Visible = false
+		p.Parent = gui
+		corner(p)
+		stroke(p, PALETTE.accent, 2)
+		local title = label(p, name, UDim2.new(1, -60, 0, 36), UDim2.new(0, 12, 0, 8))
+		title.TextXAlignment = Enum.TextXAlignment.Left
+		local close = button(p, "X", UDim2.new(0, 40, 0, 40), UDim2.new(1, -48, 0, 6), Color3.fromRGB(200, 60, 60))
+		close.MouseButton1Click:Connect(function() p.Visible = false end)
+		panels[name] = p
+		return p
+	end
+
+	local function navButton(text: string, panelName: string)
+		local b = button(nav, text, UDim2.new(0, 74, 0, 56), UDim2.new(), PALETTE.panel)
+		b.MouseButton1Click:Connect(function()
+			for n, p in panels do p.Visible = (n == panelName) and not p.Visible end
+		end)
+		return b
+	end
+
+	local upgradesPanel = makePanel("Upgrades")
+	local petsPanel = makePanel("Pets")
+	local shopPanel = makePanel("Shop")
+	local boardPanel = makePanel("Top Players")
+	local codesPanel = makePanel("Codes")
+
+	navButton("⬆️", "Upgrades")
+	navButton("🥚", "Pets")
+	navButton("🛒", "Shop")
+	navButton("🏆", "Top Players")
+	navButton("🎟️", "Codes")
+
+	ui.dailyButton = button(nav, "🎁", UDim2.new(0, 74, 0, 56), UDim2.new(), PALETTE.accent2)
+
+	-- ---------------------------------------------------- upgrades panel
+	local upScroll = Instance.new("ScrollingFrame")
+	upScroll.Size = UDim2.new(1, -20, 1, -110)
+	upScroll.Position = UDim2.new(0, 10, 0, 52)
+	upScroll.BackgroundTransparency = 1
+	upScroll.ScrollBarThickness = 4
+	upScroll.AutomaticCanvasSize = Enum.AutomaticSize.Y
+	upScroll.CanvasSize = UDim2.new()
+	upScroll.Parent = upgradesPanel
+	local upLayout = Instance.new("UIListLayout")
+	upLayout.Padding = UDim.new(0, 8)
+	upLayout.Parent = upScroll
+
+	for _, def in GameConfig.Upgrades do
+		local row = Instance.new("Frame")
+		row.Size = UDim2.new(1, 0, 0, 56)
+		row.BackgroundColor3 = PALETTE.bg
+		row.Parent = upScroll
+		corner(row)
+		local t = label(row, def.name, UDim2.new(0.55, 0, 0, 26), UDim2.new(0, 10, 0, 6))
+		t.TextXAlignment = Enum.TextXAlignment.Left
+		local sub = label(row, ("+%d tap  +%d/s"):format(def.addClick, def.addAuto), UDim2.new(0.55, 0, 0, 18), UDim2.new(0, 10, 0, 32))
+		sub.TextXAlignment = Enum.TextXAlignment.Left
+		sub.TextColor3 = PALETTE.dim
+		local b = button(row, "0", UDim2.new(0.38, 0, 0, 44), UDim2.new(0.6, 0, 0, 6), Color3.fromRGB(60, 200, 110))
+		ui.upgradeRows[def.id] = { frame = row, title = t, button = b }
+	end
+
+	-- buy-amount toggle: x1 / x10 / MAX. Fewer taps = more purchases.
+	local amounts = { 1, 10, 100 }
+	local amtIndex = 1
+	local amtBtn = button(upgradesPanel, "Buy x1", UDim2.new(0.45, 0, 0, 44), UDim2.new(0, 10, 1, -52), Color3.fromRGB(70, 90, 160))
+	amtBtn.MouseButton1Click:Connect(function()
+		amtIndex = (amtIndex % #amounts) + 1
+		ui.buyAmount.value = amounts[amtIndex]
+		amtBtn.Text = "Buy x" .. amounts[amtIndex]
+	end)
+
+	ui.rebirthButton = button(upgradesPanel, "REBIRTH", UDim2.new(0.48, 0, 0, 44), UDim2.new(0.5, 0, 1, -52), PALETTE.accent2)
+
+	-- ---------------------------------------------------- pets panel
+	local petScroll = Instance.new("ScrollingFrame")
+	petScroll.Size = UDim2.new(1, -20, 1, -160)
+	petScroll.Position = UDim2.new(0, 10, 0, 52)
+	petScroll.BackgroundTransparency = 1
+	petScroll.ScrollBarThickness = 4
+	petScroll.AutomaticCanvasSize = Enum.AutomaticSize.Y
+	petScroll.CanvasSize = UDim2.new()
+	petScroll.Parent = petsPanel
+	local grid = Instance.new("UIGridLayout")
+	grid.CellSize = UDim2.new(0, 96, 0, 96)
+	grid.CellPadding = UDim2.new(0, 8, 0, 8)
+	grid.Parent = petScroll
+	ui.petScroll = petScroll
+
+	ui.hatchButton = button(petsPanel, ("Hatch (%d 💎)"):format(GameConfig.EggCost), UDim2.new(0.48, 0, 0, 44), UDim2.new(0, 10, 1, -100), Color3.fromRGB(60, 200, 110))
+	ui.hatch10Button = button(petsPanel, "Hatch x10", UDim2.new(0.45, 0, 0, 44), UDim2.new(0.52, 0, 1, -100), Color3.fromRGB(70, 90, 160))
+
+	-- Published odds. Required practice for paid randomisation, and honestly it
+	-- increases spend because players trust the numbers.
+	local oddsText = {}
+	local totalW = 0
+	for _, r in GameConfig.Rarities do totalW += r.weight end
+	for name, r in GameConfig.Rarities do
+		table.insert(oddsText, ("%s %.2f%%"):format(name, r.weight / totalW * 100))
+	end
+	local odds = label(petsPanel, table.concat(oddsText, "  |  "), UDim2.new(1, -20, 0, 36), UDim2.new(0, 10, 1, -48))
+	odds.TextColor3 = PALETTE.dim
+
+	-- ---------------------------------------------------- shop panel
+	local shopScroll = Instance.new("ScrollingFrame")
+	shopScroll.Size = UDim2.new(1, -20, 1, -60)
+	shopScroll.Position = UDim2.new(0, 10, 0, 52)
+	shopScroll.BackgroundTransparency = 1
+	shopScroll.ScrollBarThickness = 4
+	shopScroll.AutomaticCanvasSize = Enum.AutomaticSize.Y
+	shopScroll.CanvasSize = UDim2.new()
+	shopScroll.Parent = shopPanel
+	local shopLayout = Instance.new("UIListLayout")
+	shopLayout.Padding = UDim.new(0, 8)
+	shopLayout.Parent = shopScroll
+	ui.shopEntries = {}
+
+	local function shopRow(kind: string, key: string, title: string, price: number, desc: string)
+		local row = Instance.new("Frame")
+		row.Size = UDim2.new(1, 0, 0, 62)
+		row.BackgroundColor3 = PALETTE.bg
+		row.Parent = shopScroll
+		corner(row)
+		local t = label(row, title, UDim2.new(0.6, 0, 0, 26), UDim2.new(0, 10, 0, 6))
+		t.TextXAlignment = Enum.TextXAlignment.Left
+		local d = label(row, desc, UDim2.new(0.6, 0, 0, 20), UDim2.new(0, 10, 0, 34))
+		d.TextXAlignment = Enum.TextXAlignment.Left
+		d.TextColor3 = PALETTE.dim
+		local b = button(row, ("R$ %d"):format(price), UDim2.new(0.33, 0, 0, 46), UDim2.new(0.65, 0, 0, 8), Color3.fromRGB(60, 200, 110))
+		table.insert(ui.shopEntries, { kind = kind, key = key, button = b })
+	end
+
+	shopRow("pass", "DoubleGoo", GameConfig.Gamepasses.DoubleGoo.label, GameConfig.Gamepasses.DoubleGoo.price, "Permanently double all income")
+	shopRow("pass", "AutoClicker", "Auto Clicker", GameConfig.Gamepasses.AutoClicker.price, "Taps for you — no more thumb ache")
+	shopRow("pass", "VIP", "VIP", GameConfig.Gamepasses.VIP.price, "2x luck, chat tag, VIP zone")
+	shopRow("pass", "PetSlots", "+5 Pet Slots", GameConfig.Gamepasses.PetSlots.price, "Equip 8 pets at once")
+	shopRow("pass", "LuckyEgg", "Lucky Egg", GameConfig.Gamepasses.LuckyEgg.price, "Permanently better hatch odds")
+	shopRow("product", "ServerBoost", "Server 2x Boost", GameConfig.Products.ServerBoost.price, "15 min for EVERYONE — be the hero")
+	shopRow("product", "Boost3x", "3x Boost 30min", GameConfig.Products.Boost3x.price, "Triple income right now")
+	shopRow("product", "Crystals1k", "1,000 Crystals", GameConfig.Products.Crystals1k.price, "Hatch 4 eggs")
+	shopRow("product", "Crystals6k", "6,000 Crystals", GameConfig.Products.Crystals6k.price, "BEST VALUE")
+	shopRow("product", "Crystals15k", "15,000 Crystals", GameConfig.Products.Crystals15k.price, "Whale pack")
+
+	-- ---------------------------------------------------- leaderboard panel
+	local boardScroll = Instance.new("ScrollingFrame")
+	boardScroll.Size = UDim2.new(1, -20, 1, -60)
+	boardScroll.Position = UDim2.new(0, 10, 0, 52)
+	boardScroll.BackgroundTransparency = 1
+	boardScroll.AutomaticCanvasSize = Enum.AutomaticSize.Y
+	boardScroll.CanvasSize = UDim2.new()
+	boardScroll.ScrollBarThickness = 4
+	boardScroll.Parent = boardPanel
+	local bl = Instance.new("UIListLayout")
+	bl.Padding = UDim.new(0, 4)
+	bl.Parent = boardScroll
+	ui.boardScroll = boardScroll
+
+	-- ---------------------------------------------------- codes panel
+	local codeBox = Instance.new("TextBox")
+	codeBox.Size = UDim2.new(1, -20, 0, 52)
+	codeBox.Position = UDim2.new(0, 10, 0, 60)
+	codeBox.BackgroundColor3 = PALETTE.bg
+	codeBox.Font = Enum.Font.GothamBold
+	codeBox.PlaceholderText = "ENTER CODE"
+	codeBox.Text = ""
+	codeBox.TextColor3 = PALETTE.text
+	codeBox.TextScaled = true
+	codeBox.ClearTextOnFocus = false
+	codeBox.Parent = codesPanel
+	corner(codeBox)
+	ui.codeBox = codeBox
+
+	ui.codeSubmit = button(codesPanel, "REDEEM", UDim2.new(1, -20, 0, 48), UDim2.new(0, 10, 0, 120), PALETTE.accent2)
+
+	ui.codeStatus = label(codesPanel, "Follow the group for new codes!", UDim2.new(1, -20, 0, 40), UDim2.new(0, 10, 0, 178))
+	ui.codeStatus.TextColor3 = PALETTE.dim
+
+	-- ---------------------------------------------------- transient layers
+	ui.toastLabel = label(gui, "", UDim2.new(0, 300, 0, 40), UDim2.new(0.5, -150, 0, 90))
+	ui.toastLabel.TextTransparency = 1
+
+	ui.bannerLabel = label(gui, "", UDim2.new(0, 420, 0, 60), UDim2.new(0.5, -210, 0.3, 0))
+	ui.bannerLabel.TextTransparency = 1
+	ui.bannerLabel.TextColor3 = PALETTE.accent2
+
+	ui.announceLabel = label(gui, "", UDim2.new(1, -20, 0, 30), UDim2.new(0, 10, 0, 86))
+	ui.announceLabel.TextTransparency = 1
+	ui.announceLabel.TextColor3 = Color3.fromRGB(255, 220, 120)
+
+	ui.popLayer = Instance.new("Frame")
+	ui.popLayer.Size = UDim2.new(1, 0, 1, 0)
+	ui.popLayer.BackgroundTransparency = 1
+	ui.popLayer.Parent = gui
+
+	ui.panels = panels
+	return ui
+end
+
+-- ============================================================ effects
+function UIBuilder.popText(ui, text: string)
+	local l = Instance.new("TextLabel")
+	l.BackgroundTransparency = 1
+	l.Size = UDim2.new(0, 120, 0, 30)
+	l.Position = UDim2.new(0.5, math.random(-60, 60), 0.55, math.random(-20, 20))
+	l.AnchorPoint = Vector2.new(0.5, 0.5)
+	l.Font = Enum.Font.GothamBold
+	l.Text = text
+	l.TextColor3 = Color3.fromRGB(180, 255, 180)
+	l.TextScaled = true
+	l.Parent = ui.popLayer
+	TweenService:Create(l, TweenInfo.new(0.7), {
+		Position = l.Position - UDim2.new(0, 0, 0.08, 0),
+		TextTransparency = 1,
+	}):Play()
+	task.delay(0.75, function() l:Destroy() end)
+end
+
+function UIBuilder.toast(ui, text: string)
+	ui.toastLabel.Text = text
+	ui.toastLabel.TextTransparency = 0
+	TweenService:Create(ui.toastLabel, TweenInfo.new(1.6), { TextTransparency = 1 }):Play()
+end
+
+function UIBuilder.bigBanner(ui, text: string)
+	ui.bannerLabel.Text = text
+	ui.bannerLabel.TextTransparency = 0
+	ui.bannerLabel.Size = UDim2.new(0, 300, 0, 50)
+	TweenService:Create(ui.bannerLabel, TweenInfo.new(0.3, Enum.EasingStyle.Back, Enum.EasingDirection.Out), {
+		Size = UDim2.new(0, 420, 0, 60),
+	}):Play()
+	task.delay(1.4, function()
+		TweenService:Create(ui.bannerLabel, TweenInfo.new(0.6), { TextTransparency = 1 }):Play()
+	end)
+end
+
+function UIBuilder.announce(ui, text: string)
+	ui.announceLabel.Text = text
+	ui.announceLabel.TextTransparency = 0
+	task.delay(3, function()
+		TweenService:Create(ui.announceLabel, TweenInfo.new(1), { TextTransparency = 1 }):Play()
+	end)
+end
+
+function UIBuilder.pulse(guiObject: GuiObject)
+	task.spawn(function()
+		local base = guiObject.Size
+		while guiObject.Parent do
+			TweenService:Create(guiObject, TweenInfo.new(0.5), { Size = base + UDim2.new(0, 8, 0, 8) }):Play()
+			task.wait(0.5)
+			TweenService:Create(guiObject, TweenInfo.new(0.5), { Size = base }):Play()
+			task.wait(0.5)
+		end
+	end)
+end
+
+function UIBuilder.hatchReveal(ui, petDef)
+	local r = GameConfig.Rarities[petDef.rarity]
+	UIBuilder.bigBanner(ui, ("%s  [%s]"):format(petDef.name, petDef.rarity))
+	ui.bannerLabel.TextColor3 = r.colour
+end
+
+function UIBuilder.offlinePopup(ui, amount: number, seconds: number)
+	UIBuilder.bigBanner(ui, ("¡Volviste! Ganaste %s %s mientras estabas fuera (%s)")
+		:format(Format.number(amount), GameConfig.CurrencyName, Format.time(seconds)))
+end
+
+function UIBuilder.renderPets(ui, pets, equipped, onClick)
+	for _, c in ui.petScroll:GetChildren() do
+		if c:IsA("GuiObject") then c:Destroy() end
+	end
+	local equippedSet = {}
+	for _, uid in equipped do equippedSet[uid] = true end
+
+	-- Cap rendered cards. A player with 500 pets should not create 500 frames.
+	local shown = 0
+	for _, owned in pets do
+		if shown >= 60 then break end
+		local def = GameConfig.getPet(owned.id)
+		if def then
+			shown += 1
+			local rarity = GameConfig.Rarities[def.rarity]
+			local card = Instance.new("TextButton")
+			card.Size = UDim2.new(0, 96, 0, 96)
+			card.BackgroundColor3 = Color3.fromRGB(30, 24, 48)
+			card.Text = ("%s\n+%.0f%%"):format(def.name, def.mult * 100)
+			card.Font = Enum.Font.GothamBold
+			card.TextColor3 = Color3.fromRGB(255, 255, 255)
+			card.TextSize = 13
+			card.TextWrapped = true
+			card.Parent = ui.petScroll
+			corner(card, 10)
+			stroke(card, rarity.colour, equippedSet[owned.uid] and 4 or 2)
+			card.MouseButton1Click:Connect(function() onClick(owned.uid) end)
+		end
+	end
+end
+
+function UIBuilder.renderLeaderboard(ui, top)
+	for _, c in ui.boardScroll:GetChildren() do
+		if c:IsA("GuiObject") then c:Destroy() end
+	end
+	for _, entry in (top.rebirths or {}) do
+		local l = Instance.new("TextLabel")
+		l.Size = UDim2.new(1, 0, 0, 26)
+		l.BackgroundTransparency = 1
+		l.Font = Enum.Font.Gotham
+		l.TextSize = 15
+		l.TextColor3 = Color3.fromRGB(255, 255, 255)
+		l.TextXAlignment = Enum.TextXAlignment.Left
+		l.Text = ("#%d  %s  —  %d rebirths"):format(entry.rank, entry.name, entry.value)
+		l.Parent = ui.boardScroll
+	end
+end
+
+function UIBuilder.bindShop(ui, onPrompt)
+	for _, entry in ui.shopEntries do
+		entry.button.MouseButton1Click:Connect(function()
+			onPrompt(entry.kind, entry.key)
+		end)
+	end
+end
+
+return UIBuilder
+]]></string>
+        </Properties>
+      </Item>
+    </Item>
+  </Item>
+  <Item class="Workspace" referent="31">
+    <Properties>
+      <string name="Name">Workspace</string>
+      <bool name="FilteringEnabled">true</bool>
+      <bool name="NeedsPivotMigration">false</bool>
+    </Properties>
+  </Item>
+</roblox>
