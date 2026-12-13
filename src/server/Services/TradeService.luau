@@ -51,6 +51,16 @@ local function action(p, verb, arg, token)
 		end
 		return
 	end
+	if not s and verb == "discard" then
+		if Rules.discard(data, arg) then
+			inventory(p)
+			notify(p, "Mascota descartada.")
+		else
+			inventory(p)
+			notify(p, "Desequipa esa mascota primero.")
+		end
+		return
+	end
 	if not s and verb == "invite" then
 		local other = Players:FindFirstChild(arg)
 		if not other or not other:IsA("Player") or other == p or not Data.get(other) then return end
@@ -71,7 +81,7 @@ local function action(p, verb, arg, token)
 		return
 	end
 	if not s then return end
-	if verb == "evolve" then return notify(p,"Termina el trade primero.") end
+	if verb == "evolve" or verb == "discard" then return notify(p,"Termina el trade primero.") end
 	if s.saving or token ~= s.token then return end
 	if verb == "cancel" then return finish(s,"Intercambio cancelado.") end
 	if not s.active then

@@ -34,3 +34,13 @@ for _,mult in {1,3,47,360} do
 	end
 end
 print("Tauro and Gym payouts passed")
+-- Taco trait and discard
+local taco = { pets = { {uid="a",id="ronnie",trait="taco"}, {uid="b",id="ronnie",stage=1,trait="taco"}, {uid="c",id="ronnie"} }, equipped = {"c"} }
+assert(rules.bonus(taco.pets[1],.45) == .9)
+assert(rules.bonus(taco.pets[2],.45) == 1.8)
+assert(rules.bonus(taco.pets[3],.45) == .45)
+assert(rules.bonus({uid="x",id="ronnie",trait="desconocido"},.45) == .45)
+assert(not rules.discard(taco,"c")) -- equipped
+assert(not rules.discard(taco,"missing"))
+assert(rules.discard(taco,"a").uid == "a" and #taco.pets == 2)
+print("Taco trait and discard passed")

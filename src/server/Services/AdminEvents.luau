@@ -135,6 +135,23 @@ local function treasureDrop()
 	Net.fireAll("Announce", "¡Salió una caja sorpresa en la mitad de la calle! Tienes 60 segundos.")
 end
 
+-- 🌮 Lluvia de tacos: clients draw the falling tacos and play the song while
+-- workspace.TacoEventUntil is in the future (late joiners see it too).
+-- PetService gives the "taco" trait to pets obtained meanwhile.
+local function tacoRain()
+	local seconds = require(Modules.GameConfig).TacoEvent.seconds
+	local now = workspace:GetServerTimeNow()
+	local untilAt = now + seconds
+	workspace:SetAttribute("TacoEventStart", now)
+	workspace:SetAttribute("TacoEventUntil", untilAt)
+	Net.fireAll("Announce", "🌮 ¡ESTÁ LLOVIENDO TACOS! Las mascotas que saques ahora pueden salir con trait Taco (x2).")
+	task.delay(seconds, function()
+		if workspace:GetAttribute("TacoEventUntil") == untilAt then
+			Net.fireAll("Announce", "🌮 Se acabó la lluvia de tacos.")
+		end
+	end)
+end
+
 local events = {
 	tournament = { cooldown = 1, run = function(player)
 		return Registry.get("GymService").openSignup(player)
@@ -144,6 +161,7 @@ local events = {
 	end },
 	boost = { cooldown = 210, run = function(player) economy.grantServerBoost(player, 2, 180) end },
 	chest = { cooldown = 90, run = treasureDrop },
+	tacos = { cooldown = require(Modules.GameConfig).TacoEvent.seconds + 5, run = tacoRain },
 	boss = { cooldown = 120, run = function(player)
 		if not Registry.get("BossService").spawnEventBoss() then
 			Net.fireClient("Notify", player, "El Bombo ya está en la arena.")
@@ -195,7 +213,7 @@ local function announce(player, input)
 	feedback(player, "Aviso publicado.")
 end
 
-local shortcuts = { gym = "tournament", npc = "gym", doble = "boost", caja = "chest", bombo = "boss" }
+local shortcuts = { gym = "tournament", npc = "gym", doble = "boost", caja = "chest", bombo = "boss", tacos = "tacos" }
 local function runCommand(player, input)
 	if not canHost(player) then return end
 	local text = input:match("^%s*(.-)%s*$")
@@ -211,7 +229,7 @@ local function runCommand(player, input)
 	elseif shortcuts[command] and argument == "" then
 		runEvent(player, shortcuts[command])
 	else
-		feedback(player, "Comandos: ;gym · ;npc · ;aviso mensaje · ;doble · ;caja · ;bombo · ;cmds")
+		feedback(player, "Comandos: ;gym · ;npc · ;aviso mensaje · ;doble · ;caja · ;bombo · ;tacos · ;cmds")
 	end
 end
 

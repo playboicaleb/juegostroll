@@ -33,6 +33,7 @@ local settings = { sfxVolume = 0.7, musicVolume = 0.5, reducedMotion = false }
 local group: SoundGroup
 local musicGroup: SoundGroup? = nil
 local music: Sound? = nil
+local eventSong: Sound? = nil -- see playEventSong
 
 function AudioEngine.init()
 	group = Instance.new("SoundGroup")
@@ -95,6 +96,8 @@ function AudioEngine.playMusic(assetId: number, startedAt: number?)
 		if startedAt and s.TimeLength > 0 then
 			s.TimePosition = math.max(0, os.time() - startedAt) % s.TimeLength
 		end
+		-- an event song is playing: stopEventSong resumes this one later
+		if eventSong and eventSong.IsPlaying then return end
 		s:Play()
 	end)
 end
@@ -103,6 +106,61 @@ function AudioEngine.stopMusic()
 	if music then
 		music:Destroy()
 		music = nil
+	end
+end
+
+-- ---------------------------------------------------------- event song
+-- An admin event song (🌮 Tacos) plays OVER the playlist: the playlist pauses
+-- and resumes when the event ends. `ids` are tried in order until one loads.
+local function getMusicGroup(): SoundGroup
+	if not musicGroup then
+		local g = Instance.new("SoundGroup")
+		g.Name = "MusicaDelBarrio"
+		g.Volume = settings.musicVolume
+		g.Parent = SoundService
+		musicGroup = g
+	end
+	return musicGroup :: SoundGroup
+end
+
+-- `startedAt` is workspace:GetServerTimeNow() when the event began, so a
+-- late joiner hears the same part as everyone else.
+function AudioEngine.playEventSong(ids: { number }, startedAt: number)
+	AudioEngine.stopEventSong()
+	local group = getMusicGroup()
+	local s0 = Instance.new("Sound")
+	eventSong = s0
+	task.spawn(function()
+		for _, id in ids do
+			if eventSong ~= s0 then return end
+			local s = s0
+			s.Name = "CancionDelEvento"
+			s.SoundId = "rbxassetid://" .. tostring(id)
+			s.Looped = true
+			s.Volume = 1
+			s.SoundGroup = group
+			s.Parent = SoundService
+			local deadline = os.clock() + 8
+			while not s.IsLoaded and os.clock() < deadline and eventSong == s do
+				task.wait(0.25)
+			end
+			if eventSong ~= s then return end
+			if s.IsLoaded and s.TimeLength > 0 then
+				if music then music:Pause() end
+				s.TimePosition = math.max(0, workspace:GetServerTimeNow() - startedAt) % s.TimeLength
+				s:Play()
+				return
+			end
+			-- this id did not load (private or removed): try the next one
+		end
+	end)
+end
+
+function AudioEngine.stopEventSong()
+	if eventSong then
+		eventSong:Destroy()
+		eventSong = nil
+		if music and not music.IsPlaying and music.IsLoaded then music:Resume() end
 	end
 end
 
