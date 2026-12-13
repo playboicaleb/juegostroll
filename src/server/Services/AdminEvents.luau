@@ -51,6 +51,14 @@ local function canHost(player)
 	return readAccess() and access.users[key] ~= nil and player.Parent == Players
 end
 
+-- Used by MusicService. `cached` skips the DataStore check (for broadcasts).
+function AdminEvents.canHost(player, cached)
+	if cached then
+		return isOwner(player) or access.users[tostring(player.UserId)] ~= nil
+	end
+	return canHost(player)
+end
+
 local function sendAccessList(player)
 	Net.fireClient("AdminAccessList", player, access.users)
 end

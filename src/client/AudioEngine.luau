@@ -31,6 +31,8 @@ local POOL_SIZE = 6
 local settings = { sfxVolume = 0.7, musicVolume = 0.5, reducedMotion = false }
 
 local group: SoundGroup
+local musicGroup: SoundGroup? = nil
+local music: Sound? = nil
 
 function AudioEngine.init()
 	group = Instance.new("SoundGroup")
@@ -56,6 +58,51 @@ function AudioEngine.applySettings(s: { [string]: any })
 	settings.reducedMotion = s.reducedMotion == true
 	if group then
 		group.Volume = settings.sfxVolume
+	end
+	if musicGroup then
+		musicGroup.Volume = settings.musicVolume
+	end
+end
+
+-- ---------------------------------------------------------- shared playlist
+-- The admin playlist (MusicService) tells every client what to play. `startedAt`
+-- is os.time() on the server, so everyone hears roughly the same part.
+
+function AudioEngine.playMusic(assetId: number, startedAt: number?)
+	if not musicGroup then
+		local g = Instance.new("SoundGroup")
+		g.Name = "MusicaDelBarrio"
+		g.Volume = settings.musicVolume
+		g.Parent = SoundService
+		musicGroup = g
+	end
+	if music then
+		music:Destroy()
+	end
+	local s = Instance.new("Sound")
+	s.Name = "Cancion"
+	s.SoundId = "rbxassetid://" .. tostring(assetId)
+	s.Looped = true
+	s.Volume = 1
+	s.SoundGroup = musicGroup
+	s.Parent = SoundService
+	music = s
+	task.spawn(function()
+		if not s.IsLoaded then
+			s.Loaded:Wait()
+		end
+		if music ~= s then return end
+		if startedAt and s.TimeLength > 0 then
+			s.TimePosition = math.max(0, os.time() - startedAt) % s.TimeLength
+		end
+		s:Play()
+	end)
+end
+
+function AudioEngine.stopMusic()
+	if music then
+		music:Destroy()
+		music = nil
 	end
 end
 

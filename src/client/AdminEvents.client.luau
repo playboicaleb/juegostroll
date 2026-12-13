@@ -7,6 +7,7 @@ local Modules = ReplicatedStorage:WaitForChild("Modules")
 local Net = require(Modules.Net)
 local ownerId = require(Modules.GameConfig).EventOwnerUserId
 local UI = require(script.Parent:WaitForChild("UI"))
+local AudioEngine = require(script.Parent:WaitForChild("AudioEngine"))
 local player = Players.LocalPlayer
 
 local gui
@@ -15,6 +16,8 @@ local feedback
 local accessList
 local renderAccess
 local currentRole
+local renderMusic
+local musicSongs, musicNow = {}, nil
 
 local function inputBox(parent, placeholder, width, position)
 	local box = Instance.new("TextBox")
@@ -64,12 +67,14 @@ local function mount(role)
 		position = UDim2.fromOffset(14, 10), align = Enum.TextXAlignment.Left })
 	local close = UI.button({ parent = frame, text = "×", size = UDim2.fromOffset(42, 42),
 		position = UDim2.new(1, -52, 0, 8) })
-	local eventsTab = UI.button({ parent = frame, text = "⚡ Comandos", size = UDim2.new(0.45, 0, 0, 40),
+	local eventsTab = UI.button({ parent = frame, text = "⚡ Comandos", size = UDim2.new(0.3, 0, 0, 40),
 		position = UDim2.fromOffset(14, 54), colour = Color3.fromRGB(81, 65, 116) })
+	local musicTab = UI.button({ parent = frame, text = "🎵 Música", size = UDim2.new(0.3, 0, 0, 40),
+		position = UDim2.new(0.35, 0, 0, 54), colour = Color3.fromRGB(58, 96, 120) })
 	local accessTab
 	if role == "owner" then
-		accessTab = UI.button({ parent = frame, text = "🔑 Acceso", size = UDim2.new(0.45, 0, 0, 40),
-			position = UDim2.new(0.51, 0, 0, 54) })
+		accessTab = UI.button({ parent = frame, text = "🔑 Acceso", size = UDim2.new(0.3, 0, 0, 40),
+			position = UDim2.new(0.67, 0, 0, 54) })
 	end
 	local events = Instance.new("ScrollingFrame")
 	events.Size = UDim2.new(1, -28, 1, -159)
@@ -110,6 +115,85 @@ local function mount(role)
 	feedback.TextWrapped = true
 
 	local access
+
+	-- ---------------------------------------------------- 🎵 Música (playlist for all servers)
+	local music = Instance.new("Frame")
+	music.Size = events.Size
+	music.Position = events.Position
+	music.BackgroundTransparency = 1
+	music.Visible = false
+	music.Parent = frame
+	local songId = inputBox(music, "Código", 0.28, UDim2.fromOffset(0, 0))
+	local songName = inputBox(music, "Nombre (ej. la de Paolo)", 0.44, UDim2.new(0.30, 0, 0, 0))
+	local save = UI.button({ parent = music, text = "Guardar", position = UDim2.new(0.76, 0, 0, 0),
+		size = UDim2.new(0.24, 0, 0, 44), colour = Color3.fromRGB(62, 120, 103) })
+	save.Activated:Connect(function()
+		local id = songId.Text:match("%d+")
+		if not id then
+			feedback.Text = "Pon el código de la canción (solo números)."
+			return
+		end
+		local name = songName.Text:match("^%s*(.-)%s*$")
+		Net.fireServer("MusicAction", "add", id, if name ~= "" then name:sub(1, 40) else nil)
+		songId.Text = ""
+		songName.Text = ""
+	end)
+	local stop = UI.button({ parent = music, text = "⏹ Parar", position = UDim2.fromOffset(0, 52),
+		size = UDim2.new(0.28, 0, 0, 38), colour = Color3.fromRGB(120, 66, 85) })
+	stop.Activated:Connect(function() Net.fireServer("MusicAction", "stop") end)
+	local nowLabel = UI.label({ parent = music, text = "Nada sonando", size = UDim2.new(0.7, 0, 0, 38),
+		position = UDim2.new(0.30, 0, 0, 52), align = Enum.TextXAlignment.Left, scaled = false, textSize = 15 })
+	nowLabel.RichText = false
+	nowLabel.TextWrapped = true
+	local songs = Instance.new("ScrollingFrame")
+	songs.Size = UDim2.new(1, 0, 1, -98)
+	songs.Position = UDim2.fromOffset(0, 98)
+	songs.CanvasSize = UDim2.new()
+	songs.AutomaticCanvasSize = Enum.AutomaticSize.Y
+	songs.ScrollBarThickness = 4
+	songs.BackgroundTransparency = 1
+	songs.Parent = music
+	local songLayout = Instance.new("UIListLayout")
+	songLayout.Padding = UDim.new(0, 5)
+	songLayout.Parent = songs
+	renderMusic = function()
+		nowLabel.Text = if musicNow then ("🎵 %s · puesta por %s"):format(musicNow.name, musicNow.by) else "Nada sonando"
+		for _, row in songs:GetChildren() do if row:IsA("Frame") then row:Destroy() end end
+		for _, song in musicSongs do
+			local row = Instance.new("Frame")
+			row.Size = UDim2.new(1, -5, 0, 43)
+			row.BackgroundColor3 = if musicNow and musicNow.id == song.id then Color3.fromRGB(52, 84, 70) else Color3.fromRGB(47, 45, 68)
+			row.Parent = songs
+			UI.corner(row, 8)
+			local label = UI.label({ parent = row, text = ("%s  ·  %d  ·  %s"):format(song.name, song.id, song.by or "?"),
+				size = UDim2.new(0.6, -8, 1, 0), position = UDim2.fromOffset(8, 0), align = Enum.TextXAlignment.Left,
+				scaled = false, textSize = 14 })
+			label.RichText = false
+			label.TextTruncate = Enum.TextTruncate.AtEnd
+			local play = UI.button({ parent = row, text = "▶", size = UDim2.new(0.18, 0, 1, 0),
+				position = UDim2.new(0.61, 0, 0, 0), colour = Color3.fromRGB(62, 120, 103) })
+			play.Activated:Connect(function() Net.fireServer("MusicAction", "play", tostring(song.id)) end)
+			local remove = UI.button({ parent = row, text = "🗑", size = UDim2.new(0.18, 0, 1, 0),
+				position = UDim2.new(0.81, 0, 0, 0), colour = Color3.fromRGB(120, 66, 85) })
+			remove.Activated:Connect(function() Net.fireServer("MusicAction", "remove", tostring(song.id)) end)
+		end
+		if #musicSongs == 0 then
+			local row = Instance.new("Frame")
+			row.Size = UDim2.new(1, -5, 0, 42)
+			row.BackgroundTransparency = 1
+			row.Parent = songs
+			UI.label({ parent = row, text = "Todavía no hay canciones. Pon un código arriba.", size = UDim2.fromScale(1, 1) })
+		end
+	end
+	musicTab.Activated:Connect(function()
+		events.Visible = false
+		music.Visible = true
+		if access then access.Visible = false end
+		feedback.Text = "La música suena en todos los servidores."
+		renderMusic()
+		Net.fireServer("MusicAction", "list")
+	end)
+
 	if accessTab then
 		access = Instance.new("Frame")
 		access.Size = events.Size
@@ -162,6 +246,7 @@ local function mount(role)
 		end
 		accessTab.Activated:Connect(function()
 			events.Visible = false
+			music.Visible = false
 			access.Visible = true
 			feedback.Text = "Solo Calepi19 administra la lista."
 			if accessList then renderAccess(accessList) end
@@ -170,6 +255,7 @@ local function mount(role)
 	end
 	eventsTab.Activated:Connect(function()
 		events.Visible = true
+		music.Visible = false
 		if access then access.Visible = false end
 		feedback.Text = "Los eventos y avisos se envían a este servidor."
 	end)
@@ -198,7 +284,7 @@ local function updateRole()
 	if gui then
 		closePanel()
 		gui:Destroy()
-		gui, feedback, accessList, renderAccess, closePanel = nil, nil, nil, nil, nil
+		gui, feedback, accessList, renderAccess, closePanel, renderMusic = nil, nil, nil, nil, nil, nil
 		ContextActionService:UnbindAction("ToggleStreetAdmin")
 	end
 	if role == "owner" or role == "admin" then mount(role) end
@@ -213,4 +299,20 @@ Net.onClient("AdminAccessList", function(users)
 	if currentRole ~= "owner" then return end
 	accessList = users
 	if renderAccess then renderAccess(users) end
+end)
+
+Net.onClient("MusicList", function(songs, now)
+	musicSongs = songs or {}
+	musicNow = now
+	if renderMusic then renderMusic() end
+end)
+-- Everyone (not only admins) hears the playlist.
+Net.onClient("MusicNow", function(now)
+	musicNow = now
+	if now then
+		AudioEngine.playMusic(now.id, now.at)
+	else
+		AudioEngine.stopMusic()
+	end
+	if renderMusic then renderMusic() end
 end)
