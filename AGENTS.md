@@ -1,0 +1,57 @@
+# AGENTS.md: guía para Codex, Claude y cualquier agente
+
+Léelo antes de tocar el repo. Caleb escribe en español: respóndele en español, simple y directo.
+
+## Qué es esto
+
+Juegos "troll" de Roblox para jugar con amigos. El juego actual es **Paolo Simulator**, un simulador de clics donde se farmea **Bombo** en un barrio pobre llamado **La Siesta**.
+
+- Juego en Roblox: https://www.roblox.com/games/85317540745984 (Place ID `85317540745984`, Universe ID `10786550017`).
+- Proyecto Rojo 7.4.4 en la raíz del repo (`default.project.json`). El código está en `src/`.
+- Basado en la plantilla MIT Slime Factory Tycoon. Internamente la moneda se sigue llamando `goo` en el código y en los datos guardados.
+
+## Cómo se publica (importante)
+
+- Cada push a `main` que toque `src/**`, `default.project.json` o el workflow ejecuta `.github/workflows/publicar-roblox.yml`.
+- Ese workflow hace `rojo build` → `juego.rbxl` (binario) y lo sube con Open Cloud (`POST apis.roblox.com/universes/v1/{universe}/places/{place}/versions?versionType=Published`). Reintenta hasta 4 veces si Roblox responde "Server is busy". **No vuelvas a subir `.rbxlx` (XML), porque Roblox lo rechazaba.**
+- Secreto de GitHub: `ROBLOX_API_KEY` (permiso `universe-places: write`). Nunca lo pongas en el código ni en el chat.
+- Para volver a publicar sin cambios: Actions → "Publicar en Roblox" → Run workflow.
+- **Cada publicación reemplaza el place entero.** Todo lo que se construya a mano en Studio y no esté en el repo se pierde. El mapa y los NPCs se generan por código justamente por eso.
+- `JuegosTrollSimulator.rbxlx` en la raíz es una copia vieja de Codex y **no** es lo que se publica. Para abrir la versión actual en Studio: `rojo build default.project.json -o juego.rbxlx`.
+
+## Reglas que no se rompen
+
+1. **Datos de jugadores**: se usa DataStoreService (`src/server/Services/DataManager.luau`). Nunca cambies el nombre ni borres las llaves del DataStore, los campos guardados (`goo`, `lifetimeGoo`, `upgrades`, etc.) ni los `id` de mejoras, zonas, mascotas o cosméticos. Para cambiar lo que ve el jugador, cambia solo los textos (`name`, `CurrencyName`, labels).
+2. El servidor decide el dinero. El cliente solo avisa "hice N clics" (ver el comentario en `EconomyService`).
+3. Todo tiene que funcionar en PC, celular y **PS5** (control). Para hablar con alguien usa ProximityPrompt, no clics en la pantalla, y no pongas botones grandes en el centro.
+4. Antes de hacer push: `./tools/verify.sh` (incluye `rojo build`) y que todos los `.luau` compilen (`luau-compile --binary archivo.luau`).
+
+## Mapa del código
+
+| Archivo | Qué hace |
+|---|---|
+| `src/shared/GameConfig.luau` | Nombre, moneda ("Bombo"), mejoras, zonas, mascotas, productos. Casi todo el balance está aquí. |
+| `src/shared/Content.luau` | Cosméticos. |
+| `src/server/Bootstrap.server.luau` | Arranca los servicios. No hace falta tocarlo. |
+| `src/server/Services/*.luau` | Un ModuleScript por sistema. **Para agregar uno, crea un archivo aquí** y se registra solo (`ServiceRegistry`, ciclo `init` → `start` → `onPlayerAdded`/`onPlayerRemoving`). |
+| `src/server/Services/BossService.luau` | NPCs y jefe (ver abajo). |
+| `src/server/MapaFavela.server.luau` | Genera el mapa al iniciar el servidor (cambia `SEED` para otra distribución). |
+| `src/client/UIBuilder.luau` | Toda la interfaz. El botón de farmear (`vatButton`) está abajo a la derecha. |
+| `src/client/ClientMain.client.luau` | Lógica del cliente. Para farmear: clic en el botón, barra espaciadora, R2 o A/X del control. |
+| `src/shared/Net.luau` | Lista de RemoteEvents. `Notify` muestra un aviso a un jugador y `Announce` a todos. |
+
+## Lo que hay en el juego ahora
+
+- **Moneda**: Bombo. El botón dice "FARMEAR BOMBO (R2)".
+- **Mapa "La Siesta"**: una calle pobre estilo favela, con asfalto roto, huecos, charcos, casas de ladrillo apiladas en una loma, techos de zinc, tanques de agua, varillas, postes con cables enredados, basura, carros abandonados (uno quemado echando humo), grafitis ("PAOLO REY", "NO HAY AGUA"...) y el cartel "BIENVENIDO A LA SIESTA" a la entrada. El spawn está al inicio de la calle (z ≈ -148).
+- **Zaira** (la nana de Paolo, al lado del spawn, con su puesto "COMIDA DE ZAIRA"): se habla con E / ⬜. Con F / △ da comida: cura y da 2x Bombo por 90 s, cada 3 min por jugador.
+- **Dagamara** (la mamá de Paolo, en una silla plástica al lado del spawn): se habla con E / ⬜.
+- **EL BOMBO** (el jefe): un gigante (escala 4) con un bombo rojo en el pecho, al final de la calle (`BOSS_HOME` z = 120). Tiene 4000 de vida, persigue a los jugadores en un radio de 90 y pega 20 con empujón. Todos reciben una **Espada** (`Tool`, se usa con clic o R2, 34 de daño). Cada jugador que le pegó gana `25000 + 600 × clic + 300 × ingreso/s` Bombo. Reaparece a los 60 s.
+- Todos los NPCs tienen ropa vieja y remendada. Los diálogos están en las tablas `ZAIRA_LINES` y `DAGAMARA_LINES` de `BossService.luau`.
+
+## Pendiente o conocido
+
+- No se ha probado nada dentro de Roblox desde aquí; solo que compila y que se publica.
+- Para jugar en PS5 hay que marcar **Console** en Studio → Game Settings → Devices (no se puede con la API key).
+- El icono del juego se cambia a mano en Studio o en create.roblox.com (la key no tiene permiso de assets).
+- Los IDs de gamepasses y productos en `GameConfig` son de la plantilla (placeholders).
