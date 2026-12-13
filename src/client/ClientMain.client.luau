@@ -47,6 +47,20 @@ local pendingClicks = 0
 local ui = UIBuilder.build(player)
 local dagamaraShop, openDagamaraShop, refreshDagamaraShop = require(script.Parent:WaitForChild("DagamaraShop")).new(ui.gui, Net, Format, player, state)
 
+-- The admin overlay is a separate ScreenGui above the catalog.
+local function syncMenuVisibility()
+	local opened = dagamaraShop.Visible
+	for _, panel in ui.panels do
+		if panel.Visible then opened = true break end
+	end
+	player:SetAttribute("StreetMenuOpen", opened)
+end
+dagamaraShop:GetPropertyChangedSignal("Visible"):Connect(syncMenuVisibility)
+for _, panel in ui.panels do
+	panel:GetPropertyChangedSignal("Visible"):Connect(syncMenuVisibility)
+end
+syncMenuVisibility()
+
 local nearbyShop: ProximityPrompt?
 local openShop = Instance.new("TextButton")
 openShop.Name = "Abrir catálogo"
