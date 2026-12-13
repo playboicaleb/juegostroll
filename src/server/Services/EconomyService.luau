@@ -85,7 +85,7 @@ function EconomyService.getMultiplier(player: Player): number
 		local def = pet and GameConfig.getPet(pet.id)
 		if def then petMult += Rules.bonus(pet, def.mult) end
 	end
-	mult *= petMult
+	mult *= math.min(petMult, GameConfig.PetMultCap)
 
 	-- gamepass
 	if EconomyService.hasPass and EconomyService.hasPass(player, "DoubleGoo") then
@@ -207,6 +207,19 @@ function EconomyService.buyRank(player: Player, id: number)
 end
 
 -- ---------------------------------------------------------- rebirth
+-- Pay for an extra (Aldo, Chacal, Gym, El Bombo) under the per-rebirth budget
+-- (GameConfig.ExtrasShare). Returns what was actually paid.
+function EconomyService.addExtra(player: Player, amount: number): number
+	local data = DataManager.get(player)
+	if not data or amount <= 0 then return 0 end
+	local earned = data.stats.extrasEarned or 0
+	local budget = GameConfig.rebirthCost(data.rebirths) * GameConfig.ExtrasShare
+	local paid = Rules.extraPay(amount, earned, budget, GameConfig.ExtrasOverflow)
+	data.stats.extrasEarned = earned + amount
+	EconomyService.addGoo(player, paid)
+	return paid
+end
+
 function EconomyService.rebirth(player: Player)
 	local data = DataManager.get(player)
 	if not data then return end
@@ -217,6 +230,7 @@ function EconomyService.rebirth(player: Player)
 	data.goo = 0
 	data.upgrades = {}
 	data.stats.streetRank = nil
+	data.stats.extrasEarned = nil
 	player:SetAttribute("ShopRank", 0)
 	data.stats.bomboWeaponOwned = nil
 	data.stats.bomboWeapon = nil

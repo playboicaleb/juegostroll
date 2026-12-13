@@ -11,6 +11,7 @@ local HttpService = game:GetService("HttpService")
 local GameConfig = require(Modules.GameConfig)
 local Rules = require(Modules.SiestaRules)
 local Net = require(Modules.Net)
+local Format = require(Modules.Format)
 local Registry = require(Modules.ServiceRegistry)
 local ImportedModels = require(script.Parent.Parent.ImportedModels)
 local DataManager = require(script.Parent.DataManager)
@@ -159,16 +160,17 @@ function PetService.hatch(player: Player, count: any)
 
 	local amount = if count == 10 then 10 else 1
 	if not PetService.hasSpace(player, amount) then return end
-	if data.rebirths < GameConfig.BoxRebirths or data.goo < amount * GameConfig.EggCost then
-		Net.fireClient("Notify", player, "Cada caja requiere 3 renacimientos y cuesta 75.000 Bombo.")
+	local price = GameConfig.eggCost(data.rebirths)
+	if data.rebirths < GameConfig.BoxRebirths or data.goo < amount * price then
+		Net.fireClient("Notify", player, ("Cada caja requiere %d renacimientos y cuesta %s Bombo."):format(GameConfig.BoxRebirths, Format.number(price)))
 		cooldowns[player] = now + 1
 		return
 	end
 
 	local results = {}
 	for _ = 1, amount do
-		if data.goo < GameConfig.EggCost then break end
-		data.goo -= GameConfig.EggCost
+		if data.goo < price then break end
+		data.goo -= price
 		local owned = newPet(rollPetId())
 		table.insert(data.pets, owned)
 		table.insert(results, owned)

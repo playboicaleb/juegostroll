@@ -91,4 +91,9 @@ Juegos "troll" de Roblox para jugar con amigos. El juego actual es **Paolo Simul
 - **Mascotas de los demás**: `PetService.publishEquipped` pone el atributo `EquippedPets` (JSON con id, stage y trait de las equipadas) en cada jugador; cada cliente dibuja las mascotas de todos siguiendo a su dueño (`followersOf` en `ClientMain`).
 - **Música que no carga**: si un audio no carga en 10 s, `AudioEngine.playMusic` llama `onFail` y a los admins les sale un aviso (casi siempre es un audio privado).
 - **🗺️ Mapas**: botón del menú izquierdo que abre el panel "Mapas". La lista está en `GameConfig.Maps` (`open = false` muestra PRÓXIMAMENTE y el servidor lo rechaza). `MapService` teletransporta al part `spawn` del mapa (no durante el Gym). Por ahora: La Siesta (abierto) y St Mary (próximamente).
-- **Salida de La Siesta** (portón al final): pide 10 renacimientos, 3 victorias contra El Bombo y el rango Leyenda del Barrio. Meta de Caleb: ~3 h de juego activo para 10 renacimientos (el simulador `tools/balance_sim.py` solo cuenta toques, rangos y pasivo: da ~3,6 h a 8 toques/s).
+- **Salida de La Siesta** (portón al final): pide 10 renacimientos, 3 victorias contra El Bombo y el rango Leyenda del Barrio. Meta de Caleb: ~3 h de juego activo para 10 renacimientos, **amarrada** (2026-12-13):
+  - Renacimiento: `baseCost = 1e5`, `growth = 4.9`.
+  - Mascotas: el multiplicador total de las equipadas tiene tope `GameConfig.PetMultCap = 3` (en `EconomyService.getMultiplier`).
+  - Cajas: cuestan `GameConfig.eggCost(rebirths)` = máx(75.000, 2 % del próximo renacimiento), para que no se puedan spamear.
+  - Extras (Aldos, Chacales, Gym, El Bombo) pasan por `EconomyService.addExtra`: pagan completo hasta 35 % del costo del próximo renacimiento por cada renacimiento (`stats.extrasEarned`, se borra al renacer); lo que pase de ahí paga 10 % (`SiestaRules.extraPay`). Todo premio nuevo de este tipo debe usar `addExtra`.
+  - Estimación (8 toques/s): con mascotas al tope y extras al máximo ~2,4 h; con mascotas x2 ~3,7 h; a 3 toques/s ~9 h. `tools/balance_sim.py` ahora asume mascotas x2 desde `BoxRebirths`.

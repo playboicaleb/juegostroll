@@ -35,7 +35,9 @@ TARGETS = {
     "zone2_minutes_max": 5.0,
     "first_rebirth_minutes_min": 8.0,
     "first_rebirth_minutes_max": 30.0,
-    "max_stall_minutes": 45.0,
+    # Casual pace (3 taps/s). Raised from 45 with the ~3 h active-play lock
+    # (Caleb, 2026-12-13): late rebirths are long on purpose at casual pace.
+    "max_stall_minutes": 65.0,
 }
 
 
@@ -70,6 +72,7 @@ class Config:
     rebirth_base: float = 1e5
     rebirth_growth: float = 4.5
     mult_per_rebirth: float = 0.5
+    box_rebirths: int = 3
 
 
 def parse_config(path: Path) -> Config:
@@ -104,6 +107,10 @@ def parse_config(path: Path) -> Config:
     ):
         cfg.zones.append(Zone(int(m.group(1)), m.group(2), _num(m.group(3)), _num(m.group(4))))
 
+    m = re.search(r"BoxRebirths\s*=\s*(\d+)", text)
+    if m:
+        cfg.box_rebirths = int(m.group(1))
+
     m = re.search(r"Rebirth\s*=\s*\{(.*?)\n\}", text, re.S)
     if m:
         blk = m.group(1)
@@ -127,7 +134,7 @@ def fmt(v: float) -> str:
     return f"{v / 1000**t:.2f}{units[t]}"
 
 
-def simulate(cfg: Config, hours: float, extra_mult: float, cps: float, verbose: bool) -> dict:
+def simulate(cfg: Config, hours: float, extra_mult: float, cps: float, verbose: bool, pets: float = 2.0) -> dict:
     """Model a player buying successive ranks and renouncing when affordable."""
     dt = 1.0
     steps = int(hours * 3600 / dt)
@@ -150,7 +157,11 @@ def simulate(cfg: Config, hours: float, extra_mult: float, cps: float, verbose: 
         zone_mult = cfg.zones[zone_idx].mult
         rank = current_rank()
         rank_mult = rank.mult if rank else 1.0
-        return (1 + rebirths * cfg.mult_per_rebirth) * zone_mult * rank_mult * extra_mult
+        return (1 + rebirths * cfg.mult_per_rebirth) * zone_mult * rank_mult * extra_mult * pet_mult()
+
+    def pet_mult() -> float:
+        # Pets unlock at BoxRebirths; the game caps them (GameConfig.PetMultCap).
+        return pets if rebirths >= cfg.box_rebirths else 1.0
 
     def click_power() -> float:
         rank = current_rank()
@@ -184,7 +195,7 @@ def simulate(cfg: Config, hours: float, extra_mult: float, cps: float, verbose: 
             if goo < rc and rebirths >= candidate.rebirths and goo >= candidate.cost and income_now > 0:
                 zone_mult = cfg.zones[zone_idx].mult
                 income_next = ((cfg.base_click + candidate.click) * cps + candidate.passive)
-                income_next *= (1 + rebirths * cfg.mult_per_rebirth) * zone_mult * candidate.mult * extra_mult
+                income_next *= (1 + rebirths * cfg.mult_per_rebirth) * zone_mult * candidate.mult * extra_mult * pet_mult()
                 if (rc - goo + candidate.cost) / income_next < (rc - goo) / income_now:
                     goo -= candidate.cost
                     rank_level += 1

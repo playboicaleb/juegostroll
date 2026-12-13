@@ -48,8 +48,8 @@ GameConfig.Zones = {
 -- Cost curve and reward curve. Multiplier is (1 + rebirths * 0.5) so the
 -- second rebirth feels great and the tenth still matters.
 GameConfig.Rebirth = {
-	baseCost = 5e4,
-	growth = 4.5,
+	baseCost = 1e5,
+	growth = 4.9,
 	multPerRebirth = 0.5,
 	crystalsBase = 50,
 	crystalsGrowth = 1.6,
@@ -70,7 +70,16 @@ GameConfig.AldoDistricts = {
 -- ============================================================ PETS
 -- Odds are PUBLISHED in the UI. This is both a Roblox policy expectation for
 -- paid randomisation and, practically, a trust signal that increases spend.
-GameConfig.EggCost = 75000 -- earned Bombo
+GameConfig.EggCost = 75000 -- earned Bombo (minimum; see GameConfig.eggCost)
+-- A box costs this share of your next rebirth, so boxes can't be spammed late.
+GameConfig.EggCostShare = 0.02
+-- Progression lock (~3 h of active play to 10 rebirths, see AGENTS.md):
+-- equipped pets add at most this total multiplier...
+GameConfig.PetMultCap = 3
+-- ...and Aldos, Chacales, Gym and El Bombo pay in full only up to this share
+-- of the next rebirth's cost per rebirth; past it they pay ExtrasOverflow.
+GameConfig.ExtrasShare = 0.35
+GameConfig.ExtrasOverflow = 0.1
 GameConfig.BoxRebirths = 3
 GameConfig.EggCooldown = 3 -- seconds
 GameConfig.MaxPets = 20
@@ -205,6 +214,10 @@ end
 function GameConfig.rebirthCost(rebirths: number): number
 	local r = GameConfig.Rebirth
 	return math.floor(r.baseCost * (r.growth ^ rebirths))
+end
+
+function GameConfig.eggCost(rebirths: number): number
+	return math.max(GameConfig.EggCost, math.floor(GameConfig.rebirthCost(rebirths) * GameConfig.EggCostShare))
 end
 
 function GameConfig.rebirthCrystals(rebirths: number): number
