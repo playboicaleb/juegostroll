@@ -596,6 +596,8 @@ end
 
 -- ============================================================ SWORD
 local startTauroWave: (() -> boolean)? = nil
+local TAURO_SECONDS = 105 -- 1:45 per raid
+local TAURO_GROUP = 5 -- Chacales per group; a new group comes when all die
 -- Admin panel: call the Chacales de Tauro now (this server).
 function BossService.callTauro(): (boolean, string?)
 	if not startTauroWave then return false, "Los Chacales todavía están cargando. Prueba en unos segundos." end
@@ -916,6 +918,7 @@ local function buildRivals()
 			rivals[model] = nil
 			task.delay(2, function() model:Destroy() end)
 			if not rank.expires then task.delay(8, spawnRival, rank, district, template, position) end
+			if rank.onDefeat then task.spawn(rank.onDefeat) end
 			local winner = rival.lastHitter
 			local profile = winner and winner.Parent == Players and Data.get(winner)
 			if profile then
@@ -932,8 +935,22 @@ local function buildRivals()
 			local nextHit = 0
 			while hum.Health > 0 and model.Parent and (not rank.expires or os.clock() < rank.expires) do
 				local target = nil
-				local closest = if rank.expires then 70 else 22
-				if insideDistrict(root.Position, district.position, rank.expires) then
+				local closest = if rank.expires then 400 else 22
+				if rank.expires then
+					-- Chacales de Tauro hunt the nearest player anywhere on the map.
+					for _, player in Players:GetPlayers() do
+						local char = player.Character
+						local targetRoot = char and char:FindFirstChild("HumanoidRootPart")
+						local targetHum = char and char:FindFirstChildOfClass("Humanoid")
+						if targetRoot and targetHum and targetHum.Health > 0 and not player:GetAttribute("InGym") then
+							local distance = (targetRoot.Position - root.Position).Magnitude
+							if distance < closest then
+								closest = distance
+								target = { player = player, root = targetRoot, hum = targetHum }
+							end
+						end
+					end
+				elseif insideDistrict(root.Position, district.position, rank.expires) then
 					for _, player in Players:GetPlayers() do
 						local char = player.Character
 						local targetRoot = char and char:FindFirstChild("HumanoidRootPart")
@@ -964,10 +981,10 @@ local function buildRivals()
 							end
 						end
 					end
-				else
+				elseif not rank.expires then
 					hum:MoveTo(position)
 				end
-				task.wait(0.32)
+				task.wait(if rank.expires then 0.2 else 0.32)
 			end
 		end)
 	end
@@ -976,23 +993,66 @@ local function buildRivals()
 		local rng = Random.new()
 		local district = {position=Vector3.new(0,.6,51)}
 		local rank = {name="Chacal de Tauro", number=4, health=5100, damage=42,
-			skin=skins[4], shirt=Color3.fromRGB(228,74,33), pants=Color3.fromRGB(33,30,48)}
+			skin=Color3.fromRGB(116, 76, 50), shirt=Color3.fromRGB(228,74,33), pants=Color3.fromRGB(33,30,48)}
 		local nextStart = os.clock() + Siesta.delay(rng:NextInteger(1,10))
 		local template
 		repeat
 			template = makeAvatar(rank.name,rank)
 			if not template then task.wait(15) end
 		until template
+		-- Five Chacales show up a few studs from the players (round-robin) and
+		-- chase them. When the five die, five more come, until the 1:45 ends.
+		local function spawnGroup(wave)
+			local targets = {}
+			for _, player in Players:GetPlayers() do
+				local char = player.Character
+				local targetRoot = char and char:FindFirstChild("HumanoidRootPart")
+				local targetHum = char and char:FindFirstChildOfClass("Humanoid")
+				if targetRoot and targetHum and targetHum.Health > 0 and not player:GetAttribute("InGym") then
+					table.insert(targets, targetRoot.Position)
+				end
+			end
+			local params = RaycastParams.new()
+			params.FilterType = Enum.RaycastFilterType.Exclude
+			local ignore = { npcFolder }
+			for _, player in Players:GetPlayers() do
+				if player.Character then table.insert(ignore, player.Character) end
+			end
+			params.FilterDescendantsInstances = ignore
+			wave.alive = TAURO_GROUP
+			for i = 1, TAURO_GROUP do
+				local spot = Vector3.new(if i%2==0 then 6 else -6,.6,23+i*10)
+				local lookAt = district.position
+				if #targets > 0 then
+					local center = targets[(i - 1) % #targets + 1]
+					local angle = rng:NextNumber(0, math.pi * 2)
+					local around = center + Vector3.new(math.cos(angle), 0, math.sin(angle)) * rng:NextNumber(14, 22)
+					local hit = Workspace:Raycast(around + Vector3.new(0, 6, 0), Vector3.new(0, -40, 0), params)
+					spot = if hit then hit.Position else around - Vector3.new(0, 3, 0)
+					lookAt = center
+				end
+				spawnRival(wave,{position=lookAt},template,spot)
+			end
+		end
 		-- Also used by the admin panel (AdminEvents "tauro"). False if a wave is on.
 		startTauroWave = function()
 			if (Workspace:GetAttribute("TauroUntil") or 0) > Workspace:GetServerTimeNow() then return false end
 			local wave = table.clone(rank)
-			wave.expires = os.clock()+60
-			Workspace:SetAttribute("TauroUntil",Workspace:GetServerTimeNow()+60)
-			Net.fireAll("Announce","¡Chacales de Tauro! Avenida del Mercado · 60 s")
-			for i,z in {27,43,59,75} do
-				spawnRival(wave,district,template,Vector3.new(if i%2==0 then 6 else -6,.6,z))
+			wave.expires = os.clock()+TAURO_SECONDS
+			wave.alive = 0
+			wave.onDefeat = function()
+				wave.alive -= 1
+				if wave.alive > 0 then return end
+				task.delay(1.5, function()
+					if os.clock() < wave.expires - 3 then
+						Net.fireAll("Announce","¡Vienen más Chacales de Tauro!")
+						spawnGroup(wave)
+					end
+				end)
 			end
+			Workspace:SetAttribute("TauroUntil",Workspace:GetServerTimeNow()+TAURO_SECONDS)
+			Net.fireAll("Announce","¡Llegaron los Chacales de Tauro! Te van a buscar · 1:45")
+			spawnGroup(wave)
 			return true
 		end
 		while true do
