@@ -1,6 +1,6 @@
 # Juegos Troll Simulator
 
-Simulador de Roblox basado en Slime Factory Tycoon. Haz clic en **Dar excusa** para ganar Puntos de Excusa, compra mejoras absurdas y desbloquea nuevas zonas.
+Simulador de Roblox basado en Slime Factory Tycoon. Haz clic en **Farmear bombo** para ganar Bombo, compra mejoras absurdas y desbloquea nuevas zonas.
 
 ## Abrir en Studio
 

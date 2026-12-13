@@ -2,14 +2,12 @@
   "name": "JuegosTrollSimulator",
   "tree": {
     "$className": "DataModel",
-
     "ReplicatedStorage": {
       "$className": "ReplicatedStorage",
       "Modules": {
         "$path": "src/shared"
       }
     },
-
     "ServerScriptService": {
       "$className": "ServerScriptService",
       "Bootstrap": {
@@ -17,9 +15,11 @@
       },
       "Services": {
         "$path": "src/server/Services"
+      },
+      "MapaFavela": {
+        "$path": "src/server/MapaFavela.server.luau"
       }
     },
-
     "StarterPlayer": {
       "$className": "StarterPlayer",
       "StarterPlayerScripts": {
@@ -27,14 +27,12 @@
         "$path": "src/client"
       }
     },
-
     "Workspace": {
       "$className": "Workspace",
       "$properties": {
         "FilteringEnabled": true
       }
     },
-
     "Lighting": {
       "$className": "Lighting",
       "$properties": {
@@ -43,7 +41,6 @@
         "Brightness": 2
       }
     },
-
     "SoundService": {
       "$className": "SoundService",
       "$properties": {
