@@ -70,7 +70,7 @@ function DailyRewardService.claim(player: Player)
 		end
 	end
 
-	Net.fireClient("DailyClaimed", player, data.dailyStreak, reward)
+	Net.fireClient("DailyClaimed", player, data.dailyStreak, reward, DailyRewardService.getStatus(player).nextIn)
 
 	local ach = Registry.tryGet("AchievementService")
 	if ach then ach:setStat(player, "bestStreak", data.dailyStreak) end

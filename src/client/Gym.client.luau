@@ -131,6 +131,7 @@ Net.onClient("GymState",function(kind,a,b,c)
 			return Enum.ContextActionResult.Sink
 		end,false,Enum.ContextActionPriority.High.Value+10,Enum.KeyCode.F,Enum.KeyCode.ButtonR2)
 	elseif kind=="hit" then
+		require(script.Parent.AudioEngine).play("purchase",1.45,.5)
 		tip.Text = ("−%d · %s · ♥ %d"):format(c or 0,a,b)
 	elseif kind=="hurt" then
 		hp = a

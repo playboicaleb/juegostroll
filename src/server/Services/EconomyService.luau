@@ -10,6 +10,7 @@ local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Modules = ReplicatedStorage:WaitForChild("Modules")
+local Rules = require(Modules.SiestaRules)
 local GameConfig = require(Modules.GameConfig)
 local Net = require(Modules.Net)
 local Registry = require(Modules.ServiceRegistry)
@@ -78,10 +79,11 @@ function EconomyService.getMultiplier(player: Player): number
 	-- pets (only equipped ones count)
 	local petMult = 1
 	local byUid = {}
-	for _, owned in data.pets do byUid[owned.uid] = owned.id end
+	for _, owned in data.pets do byUid[owned.uid] = owned end
 	for _, uid in data.equipped do
-		local def = GameConfig.getPet(byUid[uid] or "")
-		if def then petMult += def.mult end
+		local pet = byUid[uid]
+		local def = pet and GameConfig.getPet(pet.id)
+		if def then petMult += Rules.bonus(pet, def.mult) end
 	end
 	mult *= petMult
 

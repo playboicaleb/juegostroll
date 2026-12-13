@@ -1,0 +1,117 @@
+"""Exercise the actual Luau handlers against a simulated Roblox DataStore."""
+from pathlib import Path
+import subprocess
+import tempfile
+
+root = Path(__file__).resolve().parents[1]
+services = root / "src/server/Services"
+setup = r"""
+local function clone(t)
+    if type(t) ~= "table" then return t end
+    local out = {}
+    for k,v in t do out[k] = clone(v) end
+    return out
+end
+local stores, failures = {}, {}
+local function store(name)
+    if stores[name] then return stores[name] end
+    local db = {}
+    function db:UpdateAsync(key,fn)
+        if failures[key] then error("offline") end
+        local value = fn(clone(self[key]))
+        if value then self[key] = clone(value) end
+        if failures.after and name == "SiestaTrades_v1" then error("timeout") end
+        return clone(value)
+    end
+    stores[name] = db
+    return db
+end
+local players = {}
+function players:FindFirstChild(name) return self[name] end
+local function player(name,id)
+    local p = {Name=name,Parent=players,UserId=id}
+    function p:IsA(t) return t == "Player" end
+    function p:Kick() self.kicked = true end
+    players[name] = p
+    return p
+end
+local a,b,c = player("A",1),player("B",2),player("C",3)
+local counter,send = 0,nil
+local remote = {
+    onServer=function(_,fn) send = fn end,
+    fireClient=function(event,p,value)
+        if event == "TradeState" then p.ui = clone(value) end
+    end,
+}
+local modules = {SiestaRules=rules,Net=remote}
+local api = {
+    Players=players, ReplicatedStorage={Modules=modules},
+    DataStoreService={GetDataStore=function(_,name) return store(name) end},
+    HttpService={GenerateGUID=function() counter+=1; return tostring(counter) end},
+    PolicyService={GetPolicyInfoForPlayerAsync=function() return {IsPaidItemTradingAllowed=true} end}
+}
+local game = {JobId="test",GetService=function(_,key) return api[key] end}
+local task = {wait=function() end, spawn=function(f) f() end,delay=function() end}
+local script = {Parent={}}
+local function require(x) return x end
+local function warn() end
+"""
+tests = r"""
+trade:start()
+for _,p in {a,b,c} do
+    local profile = data.load(p)
+    profile.pets = {{id="ronnie",uid=p.Name},{id="apple_pig",uid=p.Name.."2",stage=1}}
+    trade:onPlayerAdded(p)
+end
+send(a,"invite","B","-")
+send(c,"accept","-",b.ui.token)
+assert(not b.ui.active)
+send(b,"accept","-",b.ui.token)
+send(a,"offer","B",a.ui.token)
+assert(not a.ui.mine)
+send(a,"offer","A",a.ui.token)
+send(b,"offer","B",b.ui.token)
+local old = a.ui.token
+send(a,"confirm","-",old)
+send(b,"offer","B2",b.ui.token)
+assert(not a.ui.ready)
+send(a,"confirm","-",old)
+assert(not a.ui.ready)
+local current = a.ui.token
+send(a,"confirm","-",current)
+send(b,"confirm","-",current)
+assert(not a.ui and not b.ui)
+-- Crash after both prepares and decision, before either autosave.
+local x,y = data.load(a),data.load(b)
+assert(x.pets[1].uid == "B2" and x.pets[1].stage == 1 and y.pets[2].uid == "A")
+data.save(a)
+data.save(b)
+failures.p_2 = true
+assert(not data.exchange(a,b,x.pets[1],y.pets[2],"failed"))
+failures.p_2 = nil
+x,y = data.load(a),data.load(b)
+assert(x.pets[1].uid == "B2" and y.pets[2].uid == "A")
+failures.after = true
+assert(not data.exchange(a,b,x.pets[1],y.pets[2],"timeout"))
+assert(a.kicked and b.kicked)
+data.release(a)
+data.release(b)
+failures.after = nil
+assert(data.load(a).pets[1].uid == "A" and data.load(b).pets[2].uid == "B2")
+send(c,"invite","A","-")
+trade:onPlayerRemoving(c)
+assert(not a.ui)
+print("Trade confirmation, cancellation and interrupted saves passed")
+"""
+
+if __name__ == "__main__":
+    def module(path):
+        return "(function()\n" + path.read_text() + "\nend)()\n"
+
+    with tempfile.NamedTemporaryFile(mode="w", suffix=".luau") as f:
+        f.write("local rules = " + module(root / "src/shared/SiestaRules.luau"))
+        f.write(setup + "local data = " + module(services / "DataManager.luau"))
+        f.write("script.Parent.DataManager = data\nlocal trade = " +
+                module(services / "TradeService.luau") + tests)
+        f.flush()
+        subprocess.run(["luau", f.name], check=True)

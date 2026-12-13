@@ -25,6 +25,10 @@ local LOCK_TIMEOUT = 60 * 5 -- a lock older than this is considered stale
 
 local store = DataStoreService:GetDataStore(STORE_NAME)
 
+local Rules = require(game:GetService("ReplicatedStorage").Modules.SiestaRules)
+local decisions = DataStoreService:GetDataStore("SiestaTrades_v1")
+local busy, saving, uncertain = {}, {}, {}
+
 local profiles: { [Player]: any } = {}
 local loaded: { [Player]: boolean } = {}
 
@@ -83,6 +87,14 @@ local function retry<T>(fn: () -> T, attempts: number): (boolean, T?)
 	return false, nil
 end
 
+-- An interrupted trade has the same immutable decision on both profiles.
+-- Recovery seals an undecided exchange as aborted before exposing either pet.
+local function decide(id, decision)
+	return retry(function()
+		return decisions:UpdateAsync(id, function(old) return old or decision end)
+	end, 3)
+end
+
 function DataManager.load(player: Player)
 	local key = keyFor(player)
 	local jobId = game.JobId ~= "" and game.JobId or "studio"
@@ -110,6 +122,15 @@ function DataManager.load(player: Player)
 	end
 
 	local data = reconcile(result)
+	local pending = data.pendingTrade
+	if pending then
+		local resolved, outcome = decide(pending.id, "abort")
+		if not resolved or (outcome == "commit" and not Rules.replace(data, pending.uid, pending.incoming)) then
+			player:Kick("Intercambio pendiente. Vuelve a entrar en unos minutos.")
+			return nil
+		end
+		data.pendingTrade = nil
+	end
 	data.__lock = nil
 	profiles[player] = data
 	loaded[player] = true
@@ -124,7 +145,7 @@ function DataManager.isLoaded(player: Player): boolean
 	return loaded[player] == true
 end
 
-function DataManager.save(player: Player, releaseLock: boolean?)
+local function writeProfile(player: Player, releaseLock: boolean?, pending: any?)
 	local data = profiles[player]
 	if not data then return end
 	local key = keyFor(player)
@@ -132,9 +153,12 @@ function DataManager.save(player: Player, releaseLock: boolean?)
 
 	local snapshot = table.clone(data)
 	snapshot.lastLogin = os.time()
-
-	retry(function()
+	snapshot.pendingTrade = pending
+	snapshot.pets = table.clone(data.pets)
+	snapshot.equipped = table.clone(data.equipped)
+	local ok, result = retry(function()
 		return store:UpdateAsync(key, function(old)
+			if pending and (not old or not old.__lock or old.__lock.jobId ~= jobId) then return nil end
 			-- Only write if we still own the lock (or nobody does).
 			if old and old.__lock and old.__lock.jobId ~= jobId then
 				local age = os.time() - old.__lock.at
@@ -144,12 +168,53 @@ function DataManager.save(player: Player, releaseLock: boolean?)
 			return snapshot
 		end)
 	end, 3)
+	return ok and result ~= nil
+end
+
+function DataManager.trading(player)
+	return busy[player] or uncertain[player]
+end
+
+function DataManager.save(player: Player, releaseLock: boolean?)
+	while busy[player] or saving[player] do task.wait() end
+	if uncertain[player] then return end
+	saving[player] = true
+	writeProfile(player, releaseLock, nil)
+	saving[player] = nil
+end
+
+function DataManager.exchange(a, b, left, right, id)
+	for _, p in {a, b} do
+		if saving[p] or DataManager.trading(p) or not profiles[p] or p.Parent ~= Players then return false end
+	end
+	local x, y = profiles[a], profiles[b]
+	if Rules.find(x, left.uid) ~= left or Rules.find(y, right.uid) ~= right then return false end
+	for _, pet in x.pets do if pet.uid == right.uid then return false end end
+	for _, pet in y.pets do if pet.uid == left.uid then return false end end
+	busy[a], busy[b] = true, true
+	local committed = false
+	if writeProfile(a, false, {id=id, uid=left.uid, incoming=right})
+		and writeProfile(b, false, {id=id, uid=right.uid, incoming=left}) then
+		local known, result = decide(id, "commit")
+		if not known then
+			-- Never overwrite the prepared snapshots on an ambiguous timeout.
+			uncertain[a], uncertain[b] = true, true
+			for _, p in {a,b} do p:Kick("Verificando intercambio. Vuelve en unos minutos.") end
+		elseif result == "commit" then
+			Rules.replace(x, left.uid, right)
+			Rules.replace(y, right.uid, left)
+			committed = true
+		end
+	end
+	busy[a], busy[b] = nil, nil
+	return committed
 end
 
 function DataManager.release(player: Player)
 	DataManager.save(player, true)
 	profiles[player] = nil
 	loaded[player] = nil
+	uncertain[player] = nil
 end
 
 function DataManager:init()
