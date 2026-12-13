@@ -50,3 +50,5 @@ assert(rules.evolve(evo,"p") and #evo.pets == 1 and evo.pets[1].trait == "taco" 
 print("Trait carries over on evolve passed")
 assert(math.abs(rules.bonus({uid="t",id="ronnie",trait="toro"},.4) - .6) < 1e-9)
 print("Toro trait passed")
+assert(rules.extraPay(100, 0, 1000, .1) == 100 and rules.extraPay(100, 950, 1000, .1) == 55 and rules.extraPay(100, 2000, 1000, .1) == 10)
+print("Extras budget passed")

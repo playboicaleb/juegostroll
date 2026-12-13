@@ -126,7 +126,7 @@ local function finish(round)
 		local prize = 0
 		if f.player and f.player.Parent == Players and data.get(f.player) and not round.practice then
 			prize = Rules.reward(#round.roster,rank,economy.getMultiplier(f.player),false,economy.farmPerSecond(f.player))
-			if prize > 0 then economy.addGoo(f.player,prize) end
+			if prize > 0 then prize = economy.addExtra(f.player,prize) end
 		end
 		table.insert(rows,{name=f.name,kills=f.kills,prize=prize})
 	end

@@ -7,6 +7,13 @@ end
 
 -- Per Chacal de Tauro. Raids now bring groups of 5 again and again for 1:45
 -- (~30-40 kills solo), so one kill pays like the toughest Aldo district.
+-- Extras (Aldos, Chacales, Gym, El Bombo) pay in full until `earned` reaches
+-- `budget`; whatever goes past it pays `overflow` (a fraction). Returns the pay.
+function Rules.extraPay(amount: number, earned: number, budget: number, overflow: number): number
+	local full = math.clamp(budget - earned, 0, amount)
+	return math.floor(full + (amount - full) * overflow)
+end
+
 function Rules.raidReward(multiplier, farmRate)
 	return math.floor(3600 * multiplier + 12 * farmRate)
 end

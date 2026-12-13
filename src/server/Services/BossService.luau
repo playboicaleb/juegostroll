@@ -452,8 +452,7 @@ local function onBossDied()
 				profile.stats.bomboWins = (profile.stats.bomboWins or 0) + 1
 				profile.crystals += if firstWin then 250 else 50
 			end
-			local amount = rewardFor(player, if total > 0 then dmg / total else 1)
-			Economy.addGoo(player, amount)
+			local amount = Economy.addExtra(player, rewardFor(player, if total > 0 then dmg / total else 1))
 			Net.fireClient("Notify", player, ("¡EL BOMBO cayó! +%s Bombo y %d cristales"):format(Format.number(amount), if firstWin then 250 else 50))
 		end
 	end
@@ -867,7 +866,7 @@ local function buildPetCrate()
 		Size = Vector3.new(4.3, 0.28, 3.6), Material = Enum.Material.Metal, Color = Color3.fromRGB(213, 156, 58) })
 	local closed = lid.CFrame
 	addShopClerk(crate, Vector3.new(-15.2, 0.6, -85), "Cajas de mascotas", function(player, profile, count)
-			if (count ~= 1 and count ~= 10) or profile.goo < count * GameConfig.EggCost then return end
+			if (count ~= 1 and count ~= 10) or profile.goo < count * GameConfig.eggCost(profile.rebirths) then return end
 			if Registry.get("PetService").hatch(player, count) then
 				TweenService:Create(lid, TweenInfo.new(0.18), { CFrame = closed * CFrame.new(0, 0.7, 0.4)
 					* CFrame.Angles(math.rad(45), 0, 0) }):Play()
@@ -961,7 +960,7 @@ local function buildRivals()
 					aldoKills[winner] = kept
 					payout = math.floor(AldoRules.reward(rank.reward,rank.number,mult,rate) * AldoRules.fatigue(#kept))
 				end
-				Economy.addGoo(winner, payout)
+				payout = Economy.addExtra(winner, payout)
 				Net.fireClient("AldoReward", winner, rank.name, payout, profile.goo)
 			end
 		end

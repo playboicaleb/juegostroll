@@ -29,7 +29,7 @@ function Catalog.get(title, player, balance, rebirths, petCount)
 		return "¿Con qué vas a pelear hoy?", rows
 	elseif title == "Cajas de mascotas" then
 		for _, count in { 1, 10 } do
-			local cost = count * GameConfig.EggCost
+			local cost = count * GameConfig.eggCost(rebirths or 0)
 			local full = (petCount or 0) + count > GameConfig.MaxPets
 			table.insert(rows, { id = count, title = if count == 1 then "Una caja" else "Diez cajas",
 				detail = ("%d renacimientos"):format(GameConfig.BoxRebirths),
