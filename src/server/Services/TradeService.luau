@@ -2,6 +2,7 @@ local Players = game:GetService("Players")
 local Policy = game:GetService("PolicyService")
 local Http = game:GetService("HttpService")
 local Modules = game:GetService("ReplicatedStorage").Modules
+local Config = require(Modules.GameConfig)
 local Net = require(Modules.Net)
 local Rules = require(Modules.SiestaRules)
 local Data = require(script.Parent.DataManager)
@@ -27,12 +28,12 @@ local function finish(s, message)
 	end
 end
 
-local function sync(s, keepToken)
+local function sync(s, keepToken, warning)
 	if not keepToken then s.token = Http:GenerateGUID(false) end
 	for _, p in {s.a,s.b} do
 		local other = if p == s.a then s.b else s.a
 		Net.fireClient("TradeState", p, {
-			token=s.token, name=other.Name, active=s.active, invited=p == s.b,
+			warning=warning, token=s.token, name=other.Name, active=s.active, invited=p == s.b,
 			mine=s.offers[p], theirs=s.offers[other], ready=s.ready[p], waiting=s.ready[other], saving=s.saving,
 		})
 	end
@@ -68,7 +69,7 @@ local function action(p, verb, arg, token)
 		if sessions[other] then return notify(p, "Ese jugador está ocupado.") end
 		if os.clock() < (nextInvite[p] or 0) then return notify(p, "Espera unos segundos.") end
 		nextInvite[p] = os.clock() + 10
-		s = {a=p,b=other,offers={},ready={}}
+		s = {a=p,b=other,offers={[p]={},[other]={}},ready={}}
 		sessions[p], sessions[other] = s,s
 		sync(s)
 		notify(other, "@" .. p.Name .. " te invita a Trades 🔄")
@@ -89,12 +90,34 @@ local function action(p, verb, arg, token)
 		return
 	end
 	if verb == "offer" then
-		local pet = Rules.find(data, arg)
+		local mine = s.offers[p]
+		local pet = Rules.find(data,arg)
+		for i,item in mine do
+			if item.uid == arg then
+				table.remove(mine,i)
+				s.ready = {}
+				sync(s)
+				return
+			end
+		end
 		if not pet then return notify(p,"Desequipa esa mascota primero.") end
-		s.offers[p] = pet
+		if #mine >= Rules.TradeSlots then return notify(p,"Solo hay cuatro espacios.") end
+		table.insert(mine,pet)
 		s.ready = {}
 		sync(s)
-	elseif verb == "confirm" and s.offers[s.a] and s.offers[s.b] then
+	elseif verb == "confirm" then
+		local left,right = s.offers[s.a],s.offers[s.b]
+		if #left+#right==0 then return end
+		for _,who in {s.a,s.b} do
+			local profile = Data.get(who)
+			if not profile then return finish(s,"Intercambio cancelado.") end
+			local offered = s.offers[who]
+			if #profile.pets-#offered+(if who==s.a then #right else #left)>Config.MaxPets then
+				s.ready = {}
+				sync(s,false,"Falta espacio para @"..who.Name)
+				return
+			end
+		end
 		s.ready[p] = true
 		if not s.ready[s.a] or not s.ready[s.b] then sync(s,true); return end
 		s.saving = true

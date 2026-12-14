@@ -149,6 +149,8 @@ local function tacoRain(player)
 end
 
 local events = {
+	pig = {run = function(player) return Registry.get("PetService").adminPigs(player,false) end},
+	pigs = {run = function(player) return Registry.get("PetService").adminPigs(player,true) end},
 	tournament = { run = function(player)
 		return Registry.get("GymService").openSignup(player)
 	end },
@@ -188,6 +190,7 @@ local function runEvent(player, eventName)
 	if not ok then
 		warn("AdminEvent",eventName,result)
 		feedback(player,"No se pudo iniciar el evento. Intenta de nuevo.")
+	elseif typeof(result) == "string" then feedback(player,result)
 	elseif result == false then return
 	elseif eventName == "tacos" then
 		feedback(player, "🌮 Lluvia de tacos en todos los servidores.")
@@ -217,7 +220,7 @@ local function announce(player, input)
 	feedback(player, "Aviso publicado.")
 end
 
-local shortcuts = { gym = "tournament", npc = "gym", doble = "boost", cuadruple = "quad", bombo = "boss", tacos = "tacos", tauro = "tauro", crab = "crab", pipe = "pipe" }
+local shortcuts = { cerdito = "pig", llenar = "pigs", gym = "tournament", npc = "gym", doble = "boost", cuadruple = "quad", bombo = "boss", tacos = "tacos", tauro = "tauro", crab = "crab", pipe = "pipe" }
 local function runCommand(player, input)
 	if not canHost(player) then return end
 	local text = input:match("^%s*(.-)%s*$")
@@ -233,7 +236,7 @@ local function runCommand(player, input)
 	elseif shortcuts[command] and argument == "" then
 		runEvent(player, shortcuts[command])
 	else
-		feedback(player, "Comandos: ;gym · ;npc · ;aviso mensaje · ;doble · ;cuadruple · ;bombo · ;tauro · ;crab · ;pipe · ;tacos · ;cmds")
+		feedback(player, "Comandos: ;gym · ;npc · ;aviso mensaje · ;doble · ;cuadruple · ;bombo · ;tauro · ;crab · ;pipe · ;tacos · ;cerdito · ;llenar · ;cmds")
 	end
 end
 

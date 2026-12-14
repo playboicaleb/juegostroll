@@ -618,10 +618,14 @@ raid.Parent = ui.gui
 Instance.new("UICorner",raid)
 task.spawn(function()
 	while raid.Parent do
-		local crab = (workspace:GetAttribute("CrabEventUntil") or 0)>workspace:GetServerTimeNow()
-		local left = math.ceil((workspace:GetAttribute(if crab then "CrabEventUntil" else "TauroUntil") or 0) - workspace:GetServerTimeNow())
-		raid.Visible = left > 0 and not ui.priority and not player:GetAttribute("StreetMenuOpen")
-		if raid.Visible then raid.Text = (if crab then "🦀 Crab Rage · " else "Tauro · Mercado · ")..left.." s" end
+		local now = workspace:GetServerTimeNow()
+		local timers = {}
+		for _,event in {{"CrabEventUntil","🦀 Crab"},{"TauroUntil","Tauro"}} do
+			local left = math.ceil((workspace:GetAttribute(event[1]) or 0)-now)
+			if left>0 then table.insert(timers,event[2].." "..left.." s") end
+		end
+		raid.Visible = #timers > 0 and not ui.priority and not player:GetAttribute("StreetMenuOpen")
+		raid.Text = table.concat(timers,"  ·  ")
 		task.wait(.5)
 	end
 end)

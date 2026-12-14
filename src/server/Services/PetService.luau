@@ -129,7 +129,8 @@ local function newPet(id: string)
 	end
 	if active("CrabEventUntil") and rng:NextNumber() < 0.6 then
 		owned.trait = Rules.combine(owned.trait,"crab")
-	elseif active("TauroUntil") and rng:NextNumber() < GameConfig.ToroTraitChance then
+	end
+	if active("TauroUntil") and rng:NextNumber() < GameConfig.ToroTraitChance then
 		owned.trait = Rules.combine(owned.trait,"toro")
 	end
 	return owned
@@ -146,7 +147,7 @@ end
 
 function PetService.hasSpace(player: Player, count: number): boolean
 	local data = DataManager.get(player)
-	if not data then return false end
+	if not data or DataManager.trading(player) then return false end
 	if #data.pets + count > GameConfig.MaxPets then
 		Net.fireClient("Notify",player,("Máximo %d mascotas. Faltan espacios."):format(GameConfig.MaxPets))
 		return false
@@ -210,6 +211,15 @@ function PetService.hatch(player: Player, count: any)
 			Rules.TraitEmoji[trait] or "", count, Rules.TraitName[trait] or trait, tostring(Rules.TraitMult[trait] or 1)))
 	end
 	return true
+end
+
+function PetService.adminPigs(player,fill)
+	local data = DataManager.get(player)
+	if not data or DataManager.trading(player) then return "Espera a que termine el intercambio." end
+	local count = Rules.adminPigs(data,GameConfig.MaxPets,fill,function() return HttpService:GenerateGUID(false) end)
+	if count==0 then return "Inventario lleno. No se añadieron mascotas." end
+	Net.fireClient("PetInventory",player,data.pets,data.equipped)
+	return ("Recibiste %d cerdito(s) 🌮🐂🦀 · %d/%d"):format(count,#data.pets,GameConfig.MaxPets)
 end
 
 function PetService.grantPet(player: Player, petId: string)

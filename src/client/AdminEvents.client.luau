@@ -100,7 +100,7 @@ local function mount(role)
 	events.BackgroundTransparency = 1
 	events.BorderSizePixel = 0
 	events.ScrollBarThickness = 3
-	events.CanvasSize = UDim2.fromOffset(0, 445)
+	events.CanvasSize = UDim2.fromOffset(0, 545)
 	events.Active = true
 	events.ScrollingDirection = Enum.ScrollingDirection.Y
 	events.Parent = frame
@@ -136,6 +136,8 @@ local function mount(role)
 	execute.Activated:Connect(submit)
 	command.FocusLost:Connect(function(enterPressed) if enterPressed then submit() end end)
 	for index, event in {
+		{ id = "pig", title = "Recibir 1 cerdito", syntax = ";cerdito" },
+		{ id = "pigs", title = "Llenar espacios libres", syntax = ";llenar" },
 		{ id = "gym", title = "Probar con NPC", syntax = ";npc" },
 		{ id = "quad", title = "⚡ Bombo ×4", syntax = ";cuadruple" },
 		{ id = "boost", title = "⚡ Doble Bombo", syntax = ";doble" },

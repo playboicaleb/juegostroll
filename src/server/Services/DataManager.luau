@@ -125,7 +125,15 @@ function DataManager.load(player: Player)
 	local pending = data.pendingTrade
 	if pending then
 		local resolved, outcome = decide(pending.id, "abort")
-		if not resolved or (outcome == "commit" and not Rules.replace(data, pending.uid, pending.incoming)) then
+		if resolved and outcome == "commit" then
+			if pending.after then
+				data.pets = pending.after
+			else
+				-- Recover pre-multi-trade saves too.
+				resolved = Rules.replace(data, pending.uid, pending.incoming)
+			end
+		end
+		if not resolved then
 			player:Kick("Intercambio pendiente. Vuelve a entrar en unos minutos.")
 			return nil
 		end
@@ -199,26 +207,51 @@ function DataManager.save(player: Player, releaseLock: boolean?)
 	saving[player] = nil
 end
 
+-- Validate both final collections before either write. Keep untraded pets in order.
+local function afterTrade(data,outgoing,incoming)
+	local cap = require(game:GetService("ReplicatedStorage").Modules.GameConfig).MaxPets
+	if #outgoing>Rules.TradeSlots or #data.pets-#outgoing+#incoming>cap then return nil end
+	local remove,seen,result = {},{},{}
+	for _,pet in outgoing do
+		if remove[pet.uid] or Rules.find(data,pet.uid) ~= pet then return nil end
+		remove[pet.uid] = true
+	end
+	local i = 1
+	for _,pet in data.pets do
+		seen[pet.uid] = true
+		if not remove[pet.uid] then table.insert(result,pet)
+		elseif incoming[i] then
+			table.insert(result,incoming[i])
+			i += 1
+		end
+	end
+	for _,pet in incoming do
+		if seen[pet.uid] then return nil end
+		seen[pet.uid] = true
+	end
+	for j=i,#incoming do table.insert(result,incoming[j]) end
+	return result
+end
+
 function DataManager.exchange(a, b, left, right, id)
 	for _, p in {a, b} do
 		if saving[p] or DataManager.trading(p) or not profiles[p] or p.Parent ~= Players then return false end
 	end
 	local x, y = profiles[a], profiles[b]
-	if Rules.find(x, left.uid) ~= left or Rules.find(y, right.uid) ~= right then return false end
-	for _, pet in x.pets do if pet.uid == right.uid then return false end end
-	for _, pet in y.pets do if pet.uid == left.uid then return false end end
+	if #left+#right == 0 then return false end
+	local nextX,nextY = afterTrade(x,left,right),afterTrade(y,right,left)
+	if not nextX or not nextY then return false end
 	busy[a], busy[b] = true, true
 	local committed = false
-	if writeProfile(a, false, {id=id, uid=left.uid, incoming=right})
-		and writeProfile(b, false, {id=id, uid=right.uid, incoming=left}) then
+	if writeProfile(a, false, {id=id, after=nextX})
+		and writeProfile(b, false, {id=id, after=nextY}) then
 		local known, result = decide(id, "commit")
 		if not known then
 			-- Never overwrite the prepared snapshots on an ambiguous timeout.
 			uncertain[a], uncertain[b] = true, true
 			for _, p in {a,b} do p:Kick("Verificando intercambio. Vuelve en unos minutos.") end
 		elseif result == "commit" then
-			Rules.replace(x, left.uid, right)
-			Rules.replace(y, right.uid, left)
+			x.pets,y.pets = nextX,nextY
 			committed = true
 		end
 	end

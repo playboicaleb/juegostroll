@@ -27,7 +27,7 @@ Rules.TraitName = { taco = "Taco", toro = "Toro" }
 local order = {"taco","toro","crab","besito"}
 Rules.TraitMult.crab, Rules.TraitMult.besito = 2, 2
 Rules.TraitEmoji.crab, Rules.TraitEmoji.besito = "🦀", "💋"
-Rules.TraitName.crab, Rules.TraitName.besito = "Crab", "Besito"
+Rules.TraitName.crab, Rules.TraitName.besito = "Crab", "💋"
 function Rules.combine(a,b)
 	local result = {}
 	local keys = "+"..(a or "").."+"..(b or "").."+"
@@ -52,6 +52,15 @@ end
 
 function Rules.pipeRequired(count)
 	return math.max(2,math.ceil(count*7/10))
+end
+
+Rules.TradeSlots = 4
+function Rules.adminPigs(data,capacity,fill,uid)
+	local n = math.max(0,math.min(capacity-#data.pets,if fill then capacity else 1))
+	for _=1,n do
+		table.insert(data.pets,{id="apple_pig",uid=uid(),trait="taco+toro+crab"})
+	end
+	return n
 end
 
 function Rules.pigGift(data,capacity,uid)

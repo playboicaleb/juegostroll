@@ -211,6 +211,11 @@ function UIBuilder.build(player: Player)
 
 	ui.tradePanel = makePanel("Trades")
 	ui.tradePanel.ZIndex = 22
+	ui.tradePanel.Size = UDim2.fromOffset(540,376)
+	ui.tradePanel.BackgroundColor3 = Color3.fromRGB(236,231,255)
+	ui.tradePanel:FindFirstChildOfClass("UIStroke").Color = Color3.fromRGB(134,88,229)
+	local tradeTitle = ui.tradePanel:FindFirstChildOfClass("TextLabel")
+	tradeTitle.Text,tradeTitle.TextColor3 = "Intercambio",Color3.fromRGB(85,49,156)
 	local shade = Instance.new("TextButton")
 	shade.Size,shade.Text,shade.AutoButtonColor = UDim2.fromScale(1,1),"",false
 	shade.BackgroundColor3,shade.BackgroundTransparency = Color3.new(),.4
@@ -397,7 +402,7 @@ function UIBuilder.build(player: Player)
 		local function resize()
 			local vp = workspace.CurrentCamera.ViewportSize / scale.Scale
 			local shift = if panel == ui.tradePanel then 0 else math.clamp((510 - vp.X) / 2,0,40)
-			fit.Scale = math.min(1,(vp.Y-12)/400,(vp.X-2*shift-12)/340)
+			fit.Scale = math.min(1,(vp.Y-12)/panel.Size.Y.Offset,(vp.X-2*shift-12)/panel.Size.X.Offset)
 			panel.Position = UDim2.new(.5,shift,.5,0)
 		end
 		resize()
@@ -570,9 +575,6 @@ end
 
 local function petStats(pet,def)
 	local level = (pet.stage or 0)+1
-	if pet.trait and string.find(pet.trait,"besito",1,true) then
-		return ("Nv. %d · Besito ×2"):format(level)
-	end
 	return ("Nv. %d · +%.0f%%"):format(level,Rules.bonus(pet,def.mult)*100)
 end
 
@@ -624,68 +626,122 @@ end
 
 function UIBuilder.renderTrade(ui, state, s, send)
 	local panel = ui.tradePanel
+	panel:FindFirstChildOfClass("TextButton").Visible = not s
 	local old = panel:FindFirstChild("Body")
 	if old then old:Destroy() end
 	local body = Instance.new("Frame")
-	body.Name, body.BackgroundTransparency = "Body", 1
-	body.Size, body.Position = UDim2.fromOffset(316,334), UDim2.fromOffset(12,54)
+	body.Name,body.BackgroundTransparency = "Body",1
+	body.Size,body.Position = UDim2.fromOffset(516,310),UDim2.fromOffset(12,54)
 	body.Parent = panel
-	local blue, green, red = Color3.fromRGB(70,74,132), Color3.fromRGB(38,132,106), Color3.fromRGB(155,62,82)
-	local function line(text,y)
-		return label(body,text,UDim2.fromOffset(316,26),UDim2.fromOffset(0,y))
+	local purple,ink = Color3.fromRGB(123,71,220),Color3.fromRGB(69,40,125)
+	local green,red = Color3.fromRGB(31,151,91),Color3.fromRGB(200,54,82)
+	local function caption(text,x,y,w,h)
+		local l = label(body,text,UDim2.fromOffset(w,h),UDim2.fromOffset(x,y))
+		l.TextColor3 = ink
+		return l
 	end
-	local function action(parent,text,x,y,width,color,verb,arg)
-		local b = button(parent,text,UDim2.fromOffset(width,44),UDim2.fromOffset(x,y),color)
-		b.Activated:Connect(function() send(verb,arg or "-",if s then s.token else "-") end)
+	local function act(text,x,y,w,color,verb)
+		local b = button(body,text,UDim2.fromOffset(w,48),UDim2.fromOffset(x,y),color)
+		b.Activated:Connect(function() send(verb,"-",if s then s.token else "-") end)
 	end
-	local list = Instance.new("ScrollingFrame")
-	local top = if s then 120 else 42
-	list.Position, list.Size = UDim2.fromOffset(0,top), UDim2.fromOffset(316,if s then 158 else 290)
-	list.BackgroundTransparency, list.ScrollBarThickness = 1,4
-	list.Parent = body
-	local y = 0
+	local function listOf(parent)
+		local list = Instance.new("ScrollingFrame")
+		list.Size,list.Position = UDim2.fromOffset(500,258),UDim2.fromOffset(8,42)
+		list.BackgroundTransparency,list.ScrollBarThickness = 1,6
+		list.BorderSizePixel,list.Parent = 0,parent
+		return list
+	end
 	if not s then
+		local list = listOf(body)
 		local players = game:GetService("Players")
-		for _, p in players:GetPlayers() do
-			if p ~= players.LocalPlayer then
-				action(list,"Invitar a @"..p.Name,0,y,308,blue,"invite",p.Name)
-				y += 50
-			end
+		local y = 0
+		for _,p in players:GetPlayers() do
+			if p == players.LocalPlayer then continue end
+			local b = button(list,"Invitar a @"..p.Name,UDim2.fromOffset(482,48),UDim2.fromOffset(4,y),purple)
+			b.Activated:Connect(function() send("invite",p.Name,"-") end)
+			y += 55
 		end
-		line(if y == 0 then "Esperando a otro jugador…" else "Elige a alguien del servidor",0)
-	else
-		line("@"..s.name..(if s.waiting then " ✓" else ""),0)
-		if s.saving then line("Guardando intercambio…",60); return end
-		action(body,"Cancelar",0,288,146,red,"cancel")
-		if not s.active then
-			line(if s.invited then "¿Quieres intercambiar mascotas?" else "Esperando respuesta…",50)
-			if s.invited then action(body,"Aceptar",156,288,160,green,"accept") end
-		else
-			local function offer(x,title,pet,ready)
-				local card = label(body,title.."\n"..(if pet then petText(pet) else "—"),UDim2.fromOffset(141,82),UDim2.fromOffset(x,30))
-				card.BackgroundColor3 = if ready then green else blue
-				card.BackgroundTransparency = .15
-				card.TextWrapped = true
-				corner(card)
+		list.CanvasSize = UDim2.fromOffset(0,y)
+		caption(if y==0 then "Esperando a otro jugador…" else "Elige a alguien del servidor",0,0,516,30)
+		return
+	end
+	if s.saving then caption("Guardando intercambio…",20,120,476,40); return end
+	act("Rechazar",48,260,200,red,"cancel")
+	if not s.active then
+		caption("@"..s.name,18,64,480,42)
+		caption(if s.invited then "¿Quieres intercambiar mascotas?" else "Esperando respuesta…",12,126,492,32)
+		if s.invited then act("Aceptar",268,260,200,green,"accept") end
+		return
+	end
+
+	local selected = {}
+	for _,pet in s.mine do selected[pet.uid] = true end
+	local function pick()
+		if body:FindFirstChild("Picker") then return end
+		local layer = Instance.new("Frame")
+		layer.Name,layer.Size,layer.ZIndex = "Picker",UDim2.fromScale(1,1),5
+		layer.Active,layer.BorderSizePixel,layer.BackgroundColor3 = true,0,panel.BackgroundColor3
+		layer.Parent = body
+		local back = button(layer,"Volver",UDim2.fromOffset(104,36),UDim2.fromOffset(4,0),purple)
+		back.Activated:Connect(function() layer:Destroy() end)
+		local title = label(layer,"Elige una mascota",UDim2.fromOffset(376,32),UDim2.fromOffset(122,0))
+		title.TextColor3 = ink
+		local list = listOf(layer)
+		local count = 0
+		for _,pet in state.pets do
+			if selected[pet.uid] or table.find(state.equipped,pet.uid) then continue end
+			local pos = UDim2.fromOffset(4+count%3*163,math.floor(count/3)*88+3)
+			local b = button(list,petText(pet),UDim2.fromOffset(154,79),pos,purple)
+			b.Activated:Connect(function() send("offer",pet.uid,s.token) end)
+			count += 1
+		end
+		if count==0 then title.Text = "Sin mascotas disponibles para dar" end
+		list.CanvasSize = UDim2.fromOffset(0,math.ceil(count/3)*88)
+	end
+	local function grid(x,title,pets,mine,ready)
+		local color = if ready then green else purple
+		caption(title..(if ready then " ✓" else ""),x,0,205,24).TextColor3 = color
+		local frame = Instance.new("Frame")
+		frame.Size,frame.Position = UDim2.fromOffset(205,195),UDim2.fromOffset(x,29)
+		frame.BackgroundColor3,frame.Parent = color,body
+		corner(frame,11)
+		for index=1,Rules.TradeSlots do
+			local pet = pets[index]
+			local pos = UDim2.fromOffset(6+((index-1)%2)*99,6+math.floor((index-1)/2)*94)
+			local cell = button(frame,if pet then "" else (if mine then "+" else ""),UDim2.fromOffset(94,89),pos,Color3.fromRGB(252,252,255))
+			cell.TextColor3 = Color3.fromRGB(187,160,238)
+			cell.AutoButtonColor,cell.Selectable = mine,mine
+			if pet then
+				local def = GameConfig.getPet(pet.id)
+				local name = label(cell,if def then def.name else "Mascota",UDim2.fromOffset(86,36),UDim2.fromOffset(4,4))
+				name.TextWrapped,name.TextColor3 = true,ink
+				label(cell,Rules.TraitEmoji[pet.trait] or "",UDim2.fromOffset(88,22),UDim2.fromOffset(3,41)).TextColor3 = purple
+				if def then label(cell,petStats(pet,def),UDim2.fromOffset(88,15),UDim2.fromOffset(3,68)).TextColor3 = ink end
 			end
-			offer(0,if s.ready then "Das ✓" else "Das",s.mine,s.ready)
-			offer(175,if s.waiting then "Recibes ✓" else "Recibes",s.theirs,s.waiting)
-			label(body,"⇄",UDim2.fromOffset(30,34),UDim2.fromOffset(143,54))
-			for _, pet in state.pets do
-				if not table.find(state.equipped,pet.uid) then
-					action(list,petText(pet),0,y,308,if s.mine and pet.uid == s.mine.uid then green else blue,"offer",pet.uid)
-					y += 50
-				end
-			end
-			if y == 0 then line("Necesitas una mascota sin equipar.",135) end
-			if s.ready then
-				label(body,"Confirmado ✓",UDim2.fromOffset(160,44),UDim2.fromOffset(156,288))
-			elseif s.mine and s.theirs then
-				action(body,"Confirmar",156,288,160,green,"confirm")
+			if mine then
+				cell.Activated:Connect(function()
+					if pet then send("offer",pet.uid,s.token) else pick() end
+				end)
 			end
 		end
 	end
-	list.CanvasSize = UDim2.fromOffset(0,y)
+	grid(0,"Tú",s.mine,true,s.ready)
+	grid(311,"@"..s.name,s.theirs,false,s.waiting)
+	caption("⇄",212,60,92,78).TextColor3 = purple
+	caption(("%d  por  %d"):format(#s.mine,#s.theirs),212,145,92,22)
+	local n,m = #s.mine,#s.theirs
+	local hint = "Toca + para añadir o una mascota para quitarla"
+	if n>0 and m==0 then hint = "Regalas "..n.." sin recibir nada a cambio"
+	elseif m>0 and n==0 then hint = "Recibes "..m.." sin dar nada a cambio"
+	elseif n>0 then hint = ("Das %d y recibes %d"):format(n,m) end
+	caption(s.warning or hint,6,230,504,23).TextColor3 = if s.warning then red else ink
+	if s.ready then
+		caption("Aceptaste ✓",268,262,200,42).TextColor3 = green
+	elseif n+m>0 then
+		act(if m==0 then "Regalar" else "Aceptar",268,260,200,green,"confirm")
+	else
+		caption("Oferta vacía",268,267,200,34)
+	end
 end
 
 function UIBuilder.renderLeaderboard(ui, top)

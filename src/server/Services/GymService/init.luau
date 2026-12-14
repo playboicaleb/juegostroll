@@ -73,6 +73,33 @@ local function leave(f)
 	send(f.player,"exit")
 end
 
+local pipeActive = false
+function Service.blockForPipe(blocked)
+	pipeActive = blocked
+	if not blocked then
+		nextAt = clock()+Rules.period
+		return
+	end
+	if signup then
+		signup = nil
+		Net.fireAll("GymState","close")
+	end
+	local round = active
+	active = nil
+	if round then
+		for _,f in round.roster do
+			local ok,err = pcall(leave,f)
+			if not ok then warn("Salida del Gym",err) end
+		end
+	end
+end
+
+local function blocked(p)
+	if not pipeActive then return false end
+	if p then Net.fireClient("AdminFeedback",p,"Derroten a Pipe Cruz para reabrir el Gym.") end
+	return true
+end
+
 local function eliminate(f)
 	if f.out ~= math.huge then return end
 	active.out += 1
@@ -142,6 +169,7 @@ local function battle(round)
 	end
 	while clock() < round.deadline and count-round.out > 1 do
 		task.wait(.1)
+		if active ~= round then return end
 		for _,f in round.roster do
 			if f.returned then continue end
 			if f.player then
@@ -197,13 +225,14 @@ local function begin(entries,practice)
 			warn("Gimnasio",err)
 			for _,f in round.roster do pcall(leave,f) end
 		end
-		active = nil
+		if active == round then active = nil end
 	end)
 	return true
 end
 
 -- Both the timer and the authorized admin panel share a single signup window.
 function Service.openSignup(p)
+	if blocked(p) then return false end
 	local now = clock()
 	if signup then
 		-- Retrying from the panel never resets the timer or opens a second round.
@@ -228,6 +257,7 @@ function Service.openSignup(p)
 end
 
 function Service.practice(p)
+	if blocked(p) then return false end
 	if active or signup or not nextAt or nextAt-clock()<15 then
 		Net.fireClient("AdminFeedback",p,"Hay una pelea en curso o está por abrir la convocatoria.")
 		return false
@@ -267,7 +297,8 @@ function Service:start()
 	task.spawn(function()
 		while true do
 			task.wait(math.max(.25,nextAt-clock()))
-			if clock() >= nextAt then Service.openSignup(nil) end
+			if pipeActive then nextAt = clock()+Rules.period
+			elseif clock() >= nextAt then Service.openSignup(nil) end
 		end
 	end)
 end

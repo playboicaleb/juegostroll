@@ -60,3 +60,17 @@ for count,required in {2,2,3,3,4,5,5,6,7,7} do
 	assert(rules.pipeRequired(count)==required)
 end
 print("Crab stacks and Pipe quorum passed")
+
+local inventory = {pets={{uid="gift",trait="taco+toro+crab+besito"}}}
+local serial = 0
+local function uid()
+	serial += 1
+	return tostring(serial)
+end
+assert(rules.adminPigs(inventory,20,false,uid)==1)
+assert(rules.adminPigs(inventory,20,true,uid)==18)
+assert(rules.adminPigs(inventory,20,true,uid)==0)
+assert(rules.adminPigs(inventory,20,false,uid)==0 and serial==19)
+for i=2,20 do assert(inventory.pets[i].trait=="taco+toro+crab") end
+assert(inventory.pets[1].uid=="gift")
+print("Admin pigs respect capacity and never add a kiss")
