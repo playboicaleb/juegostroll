@@ -581,7 +581,7 @@ end
 -- `marked` is a set of uids drawn highlighted with `markText` (pet modes).
 function UIBuilder.renderPets(ui, pets, equipped, onClick, marked, markText)
 	marked = marked or {}
-	ui.petHint.Text = ("%d/%d mascotas · Máx. 3 activas"):format(#pets,GameConfig.MaxPets)
+	ui.petHint.Text = ("%d/%d mascotas · Máx. 3 activas"):format(Rules.usedSlots(pets),GameConfig.MaxPets)
 	for _, c in ui.petScroll:GetChildren() do
 		if c:IsA("GuiObject") then c:Destroy() end
 	end
@@ -689,7 +689,7 @@ function UIBuilder.renderTrade(ui, state, s, send)
 		local list = listOf(layer)
 		local count = 0
 		for _,pet in state.pets do
-			if selected[pet.uid] or table.find(state.equipped,pet.uid) then continue end
+			if Rules.boundGift(pet) or selected[pet.uid] or table.find(state.equipped,pet.uid) then continue end
 			local pos = UDim2.fromOffset(4+count%3*163,math.floor(count/3)*88+3)
 			local b = button(list,petText(pet),UDim2.fromOffset(154,79),pos,purple)
 			b.Activated:Connect(function() send("offer",pet.uid,s.token) end)

@@ -718,7 +718,7 @@ function BossService.callPipe()
 	local event = {model=model,ring=ring,last={},damage={},max=BOSS_HEALTH*4}
 	pipe = event
 	Registry.get("GymService").blockForPipe(true)
-	Net.fireAll("Announce","☄️ ¡Meteorito en el centro! Gym y Tauro cerrados hasta vencer a Pipe Cruz. «¡Ignacio, estoy furioso contigo!»")
+	Net.fireAll("Announce","☄️ ¡Meteorito en el centro! Gym cerrado y Tauro solo manual hasta vencer a Pipe Cruz. «¡Ignacio, estoy furioso contigo!»")
 	meteor()
 	task.delay(4,function()
 		model:PivotTo(CFrame.new(center+Vector3.yAxis*9.5))
@@ -801,9 +801,8 @@ local TAURO_HIT_EVERY = 2 -- seconds between hits of one Chacal
 local TAURO_SPEED = 14 -- players walk at 16, so you can run away
 -- Admin panel: call the Chacales de Tauro now (this server).
 function BossService.callTauro(): (boolean, string?)
-	if pipe then return false,"Tauro bloqueado hasta derrotar a Pipe Cruz." end
 	if not startTauroWave then return false, "Los Chacales todavía están cargando. Prueba en unos segundos." end
-	if not startTauroWave() then return false, "Los Chacales de Tauro ya están en la avenida." end
+	if not startTauroWave(true) then return false, "Los Chacales de Tauro ya están en la avenida." end
 	return true
 end
 
@@ -1260,9 +1259,9 @@ local function buildRivals()
 			end
 		end
 		-- Also used by the admin panel (AdminEvents "tauro"). False if a wave is on.
-		startTauroWave = function()
+		startTauroWave = function(manual)
 			local now = Workspace:GetServerTimeNow()
-			if pipe or (Workspace:GetAttribute("TauroUntil") or 0)>now then return false end
+			if (pipe and not manual) or (Workspace:GetAttribute("TauroUntil") or 0)>now then return false end
 			local wave = table.clone(rank)
 			currentWave = wave
 			wave.expires = os.clock()+TAURO_SECONDS
@@ -1270,8 +1269,14 @@ local function buildRivals()
 			wave.onDefeat = function()
 				wave.alive -= 1
 				if wave.alive > 0 then return end
+				if pipe and currentWave == wave then
+					-- A manual summon during Pipe grants one group, never an automatic refill.
+					wave.expires = 0
+					Workspace:SetAttribute("TauroUntil",0)
+					return
+				end
 				task.delay(1.5, function()
-					if currentWave == wave and os.clock() < wave.expires - 3 then
+					if not pipe and currentWave == wave and os.clock() < wave.expires - 3 then
 						Net.fireAll("Announce","¡Vienen más Chacales de Tauro!")
 						spawnGroup(wave)
 					end
@@ -1285,7 +1290,7 @@ local function buildRivals()
 		while true do
 			task.wait(math.max(0,nextStart-os.clock()))
 			nextStart = os.clock() + Siesta.delay(rng:NextInteger(1,10))
-			startTauroWave()
+			startTauroWave(false)
 		end
 	end)
 	for number, district in GameConfig.AldoDistricts do

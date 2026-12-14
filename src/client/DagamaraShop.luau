@@ -3,6 +3,7 @@ local GuiService = game:GetService("GuiService")
 local UserInputService = game:GetService("UserInputService")
 local Catalog = require(game:GetService("ReplicatedStorage"):WaitForChild("Modules").StreetCatalog)
 
+local Rules = require(game:GetService("ReplicatedStorage").Modules.SiestaRules)
 local DagamaraShop = {}
 
 local function rounded(parent, radius)
@@ -167,7 +168,7 @@ function DagamaraShop.new(gui, net, format, player, state, actions)
 	end
 
 	local function render(name, isOpening)
-		local tagline, offers = Catalog.get(name, player, state.goo, state.rebirths, #state.pets)
+		local tagline, offers = Catalog.get(name, player, state.goo, state.rebirths, Rules.usedSlots(state.pets))
 		if offers then show(name, tagline, offers, state.goo, isOpening) end
 	end
 	local function open(name)

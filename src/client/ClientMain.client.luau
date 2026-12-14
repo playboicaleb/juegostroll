@@ -314,6 +314,12 @@ local function onPetTapped(uid)
 		Net.fireServer("EquipPet", uid)
 		return
 	end
+	for _,owned in state.pets do
+		if owned.uid == uid and Rules.boundGift(owned) then
+			UIBuilder.toast(ui,"Esta mascota está protegida.")
+			return
+		end
+	end
 	local pet = Rules.find(state,uid)
 	if not pet then UIBuilder.toast(ui,"Desequípala primero."); return end
 	local def = GameConfig.getPet(pet.id)

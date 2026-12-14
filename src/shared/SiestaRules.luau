@@ -54,9 +54,27 @@ function Rules.pipeRequired(count)
 	return math.max(2,math.ceil(count*7/10))
 end
 
+-- Only the original giver can transfer the kiss pig. Detect older gifts on load too.
+function Rules.boundGift(pet,userId)
+	return pet.id=="apple_pig" and pet.trait and string.find(pet.trait,"besito",1,true) ~= nil
+		and (pet.boundTo ~= nil or (userId ~= nil and userId ~= 402034317))
+end
+
+function Rules.usedSlots(pets,userId)
+	local count = 0
+	for _,pet in pets do
+		if not Rules.boundGift(pet,userId) then count += 1 end
+	end
+	return count
+end
+
+function Rules.slotsAfter(pets,outgoing,incoming,userId)
+	return Rules.usedSlots(pets,userId)-Rules.usedSlots(outgoing,userId)+Rules.usedSlots(incoming,userId)
+end
+
 Rules.TradeSlots = 4
 function Rules.adminPigs(data,capacity,fill,uid)
-	local n = math.max(0,math.min(capacity-#data.pets,if fill then capacity else 1))
+	local n = math.max(0,math.min(capacity-Rules.usedSlots(data.pets),if fill then capacity else 1))
 	for _=1,n do
 		table.insert(data.pets,{id="apple_pig",uid=uid(),trait="taco+toro+crab"})
 	end
@@ -87,7 +105,7 @@ end
 
 function Rules.find(data, uid)
 	for i, pet in data.pets do
-		if pet.uid == uid and not table.find(data.equipped, uid) then return pet, i end
+		if pet.uid == uid and not Rules.boundGift(pet) and not table.find(data.equipped, uid) then return pet, i end
 	end
 end
 
@@ -97,7 +115,7 @@ function Rules.evolve(data, uid)
 	local remove = {}
 	for i, other in data.pets do
 		if other.id == pet.id and other.uid ~= uid and (other.stage or 0) == (pet.stage or 0)
-			and not table.find(data.equipped, other.uid) then
+			and not Rules.boundGift(other) and not table.find(data.equipped, other.uid) then
 			table.insert(remove, i)
 			if #remove == 2 then
 				-- A trait (🌮 Taco, 🐂 Toro) on any of the three carries over to the result.

@@ -112,7 +112,7 @@ local function action(p, verb, arg, token)
 			local profile = Data.get(who)
 			if not profile then return finish(s,"Intercambio cancelado.") end
 			local offered = s.offers[who]
-			if #profile.pets-#offered+(if who==s.a then #right else #left)>Config.MaxPets then
+			if Rules.slotsAfter(profile.pets,offered,if who==s.a then right else left,who.UserId)>Config.MaxPets then
 				s.ready = {}
 				sync(s,false,"Falta espacio para @"..who.Name)
 				return

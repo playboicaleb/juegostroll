@@ -155,6 +155,9 @@ function DataManager.load(player: Player)
 		end
 		data = snapshot
 	end
+	for _,pet in data.pets do
+		if Rules.boundGift(pet,player.UserId) then pet.boundTo = player.UserId end
+	end
 	data.__lock = nil
 	profiles[player] = data
 	loaded[player] = true
@@ -208,13 +211,22 @@ function DataManager.save(player: Player, releaseLock: boolean?)
 end
 
 -- Validate both final collections before either write. Keep untraded pets in order.
-local function afterTrade(data,outgoing,incoming)
+local function afterTrade(data,outgoing,incoming,userId)
 	local cap = require(game:GetService("ReplicatedStorage").Modules.GameConfig).MaxPets
-	if #outgoing>Rules.TradeSlots or #data.pets-#outgoing+#incoming>cap then return nil end
+	if #outgoing>Rules.TradeSlots or Rules.slotsAfter(data.pets,outgoing,incoming,userId)>cap then return nil end
 	local remove,seen,result = {},{},{}
 	for _,pet in outgoing do
-		if remove[pet.uid] or Rules.find(data,pet.uid) ~= pet then return nil end
+		if Rules.boundGift(pet,userId) or remove[pet.uid] or Rules.find(data,pet.uid) ~= pet then return nil end
 		remove[pet.uid] = true
+	end
+	-- Bind on the receiving snapshot only. An aborted write leaves the giver untouched.
+	incoming = table.clone(incoming)
+	for index,pet in incoming do
+		if Rules.boundGift(pet,userId) then
+			local copy = table.clone(pet)
+			copy.boundTo = userId
+			incoming[index] = copy
+		end
 	end
 	local i = 1
 	for _,pet in data.pets do
@@ -239,7 +251,7 @@ function DataManager.exchange(a, b, left, right, id)
 	end
 	local x, y = profiles[a], profiles[b]
 	if #left+#right == 0 then return false end
-	local nextX,nextY = afterTrade(x,left,right),afterTrade(y,right,left)
+	local nextX,nextY = afterTrade(x,left,right,a.UserId),afterTrade(y,right,left,b.UserId)
 	if not nextX or not nextY then return false end
 	busy[a], busy[b] = true, true
 	local committed = false

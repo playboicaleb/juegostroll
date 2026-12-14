@@ -148,7 +148,7 @@ end
 function PetService.hasSpace(player: Player, count: number): boolean
 	local data = DataManager.get(player)
 	if not data or DataManager.trading(player) then return false end
-	if #data.pets + count > GameConfig.MaxPets then
+	if Rules.usedSlots(data.pets) + count > GameConfig.MaxPets then
 		Net.fireClient("Notify",player,("Máximo %d mascotas. Faltan espacios."):format(GameConfig.MaxPets))
 		return false
 	end
@@ -219,7 +219,7 @@ function PetService.adminPigs(player,fill)
 	local count = Rules.adminPigs(data,GameConfig.MaxPets,fill,function() return HttpService:GenerateGUID(false) end)
 	if count==0 then return "Inventario lleno. No se añadieron mascotas." end
 	Net.fireClient("PetInventory",player,data.pets,data.equipped)
-	return ("Recibiste %d cerdito(s) 🌮🐂🦀 · %d/%d"):format(count,#data.pets,GameConfig.MaxPets)
+	return ("Recibiste %d cerdito(s) 🌮🐂🦀 · %d/%d"):format(count,Rules.usedSlots(data.pets),GameConfig.MaxPets)
 end
 
 function PetService.grantPet(player: Player, petId: string)

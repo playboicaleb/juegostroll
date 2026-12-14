@@ -36,9 +36,9 @@ local function player(name,id)
     return p
 end
 local a,b,c = player("A",1),player("B",2),player("C",3)
-local counter,send = 0,nil
+local counter,send,discardMany = 0,nil,nil
 local remote = {
-    onServer=function(name,fn) if name == "PetAction" then send = fn end end,
+    onServer=function(name,fn) if name == "PetAction" then send = fn elseif name == "DiscardPets" then discardMany = fn end end,
     fireClient=function(event,p,value)
         if event == "TradeState" then p.ui = clone(value) end
     end,
@@ -66,17 +66,16 @@ assert(#gift.pets==20 and #gift.equipped==0 and gift.pigGiftV1.pets[1].uid=="ori
 for i,pet in gift.pets do
     assert(pet.id=="apple_pig" and pet.trait==(if i==1 then "taco+toro+crab+besito" else "taco+toro+crab"))
 end
-local special = table.remove(gift.pets,1)
+local special = gift.pets[1]
 data.save(owner)
-assert(#data.load(owner).pets==19)
+assert(#data.load(owner).pets==20)
 
 for _,p in {a,b,c} do
     local profile = data.load(p)
     profile.pets = {{id="ronnie",uid=p.Name},{id="apple_pig",uid=p.Name.."2",stage=1}}
     trade:onPlayerAdded(p)
 end
-data.get(a).pets[1] = special
-special.uid = "A"
+data.get(a).pets[1].trait = "taco+toro+crab"
 send(a,"invite","B","-")
 send(c,"accept","-",b.ui.token)
 assert(not b.ui.active)
@@ -98,7 +97,7 @@ send(b,"confirm","-",current)
 assert(not a.ui and not b.ui)
 -- Crash after both prepares and decision, before either autosave.
 local x,y = data.load(a),data.load(b)
-assert(y.pets[2].trait == "taco+toro+crab+besito")
+assert(y.pets[2].trait == "taco+toro+crab")
 assert(x.pets[1].uid == "B2" and x.pets[1].stage == 1 and y.pets[2].uid == "A")
 data.save(a)
 data.save(b)
@@ -151,6 +150,40 @@ assert(not data.exchange(d,e,{giver.pets[1],giver.pets[2]},{},"full"))
 assert(data.exchange(d,e,{giver.pets[1],giver.pets[2]},{recipient.pets[18]},"twoForOne"))
 assert(#data.load(d).pets==2 and #data.load(e).pets==20)
 print("Multiple gifts, empty side, capacity, stale consent, recovery and 2-for-1 passed")
+-- A full recipient can accept the original gift. Recovery also preserves binding.
+trade:onPlayerAdded(owner)
+send(owner,"invite","E","-")
+send(e,"accept","-",e.ui.token)
+send(owner,"offer",special.uid,owner.ui.token)
+assert(#owner.ui.mine==1)
+send(owner,"confirm","-",owner.ui.token)
+send(e,"confirm","-",e.ui.token)
+assert(not e.ui and not owner.ui)
+local full = data.load(e)
+local bound = full.pets[21]
+assert(bound.uid==special.uid and bound.boundTo==e.UserId)
+assert(rules.usedSlots(full.pets)==20 and #data.load(owner).pets==19)
+send(e,"discard",bound.uid,"-")
+discardMany(e,{bound.uid})
+assert(#full.pets==21)
+send(e,"invite","D","-")
+send(d,"accept","-",d.ui.token)
+send(e,"offer",bound.uid,e.ui.token)
+assert(#e.ui.mine==0)
+send(e,"cancel","-",e.ui.token)
+assert(not data.exchange(e,d,{bound},{},"regift"))
+assert(not rules.evolve(full,bound.uid))
+local sample = {pets={bound,full.pets[1],full.pets[2]},equipped={}}
+assert(not rules.evolve(sample,full.pets[1].uid))
+assert(rules.adminPigs(full,20,true,function() error("full") end)==0)
+discardMany(e,{bound.uid,full.pets[1].uid})
+assert(#full.pets==20 and rules.usedSlots(full.pets)==19)
+-- A recipient from before this update will have no boundTo in their save.
+bound.boundTo=nil
+data.save(e)
+full=data.load(e)
+assert(full.pets[20].boundTo==e.UserId and rules.usedSlots(full.pets)==19)
+print("Gift binding, legacy load, full inventory and discard protection passed")
 """
 
 if __name__ == "__main__":
