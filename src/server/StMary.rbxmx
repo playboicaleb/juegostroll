@@ -69748,12 +69748,12 @@
           <Color3uint8 name="Color3uint8">4293054115</Color3uint8>
           <Vector3 name="size">
             <X>0.5</X>
-            <Y>23</Y>
+            <Y>35.0</Y>
             <Z>18.0</Z>
           </Vector3>
           <CoordinateFrame name="CFrame">
             <X>-1728.25</X>
-            <Y>111.5</Y>
+            <Y>105.5</Y>
             <Z>9.0</Z>
             <R00>1.0</R00>
             <R01>-0.0</R01>
@@ -69777,12 +69777,12 @@
           <Color3uint8 name="Color3uint8">4293054115</Color3uint8>
           <Vector3 name="size">
             <X>20</X>
-            <Y>23</Y>
+            <Y>35.0</Y>
             <Z>0.64286</Z>
           </Vector3>
           <CoordinateFrame name="CFrame">
             <X>-1738.0</X>
-            <Y>111.5</Y>
+            <Y>105.5</Y>
             <Z>-0.32143</Z>
             <R00>1.0</R00>
             <R01>-0.0</R01>
@@ -69840,7 +69840,7 @@
           </Vector3>
           <CoordinateFrame name="CFrame">
             <X>-1738.0</X>
-            <Y>99.7</Y>
+            <Y>87.7</Y>
             <Z>9.0</Z>
             <R00>1.0</R00>
             <R01>-0.0</R01>
@@ -69864,12 +69864,12 @@
           <Color3uint8 name="Color3uint8">4293054115</Color3uint8>
           <Vector3 name="size">
             <X>12</X>
-            <Y>13.8</Y>
+            <Y>25.8</Y>
             <Z>0.48857</Z>
           </Vector3>
           <CoordinateFrame name="CFrame">
             <X>-1742.0</X>
-            <Y>106.9</Y>
+            <Y>100.9</Y>
             <Z>9.0</Z>
             <R00>1.0</R00>
             <R01>-0.0</R01>
@@ -72232,64 +72232,6 @@
           </CoordinateFrame>
         </Properties>
       </Item>
-      <Item class="Part" referent="LEVEL655">
-        <Properties>
-          <string name="Name">Antepecho</string>
-          <bool name="Anchored">true</bool>
-          <bool name="CanCollide">true</bool>
-          <token name="shape">1</token>
-          <token name="Material">272</token>
-          <Color3uint8 name="Color3uint8">4293054115</Color3uint8>
-          <Vector3 name="size">
-            <X>12</X>
-            <Y>9.4</Y>
-            <Z>0.51429</Z>
-          </Vector3>
-          <CoordinateFrame name="CFrame">
-            <X>-1742.0</X>
-            <Y>104.7</Y>
-            <Z>17.74286</Z>
-            <R00>1.0</R00>
-            <R01>-0.0</R01>
-            <R02>0</R02>
-            <R10>0.0</R10>
-            <R11>1.0</R11>
-            <R12>0</R12>
-            <R20>0</R20>
-            <R21>0</R21>
-            <R22>1</R22>
-          </CoordinateFrame>
-        </Properties>
-      </Item>
-      <Item class="Part" referent="LEVEL656">
-        <Properties>
-          <string name="Name">Antepecho</string>
-          <bool name="Anchored">true</bool>
-          <bool name="CanCollide">true</bool>
-          <token name="shape">1</token>
-          <token name="Material">272</token>
-          <Color3uint8 name="Color3uint8">4293054115</Color3uint8>
-          <Vector3 name="size">
-            <X>7.5</X>
-            <Y>9.4</Y>
-            <Z>0.51429</Z>
-          </Vector3>
-          <CoordinateFrame name="CFrame">
-            <X>-1732.25</X>
-            <Y>104.7</Y>
-            <Z>17.74286</Z>
-            <R00>1.0</R00>
-            <R01>-0.0</R01>
-            <R02>0</R02>
-            <R10>0.0</R10>
-            <R11>1.0</R11>
-            <R12>0</R12>
-            <R20>0</R20>
-            <R21>0</R21>
-            <R22>1</R22>
-          </CoordinateFrame>
-        </Properties>
-      </Item>
       <Item class="Part" referent="LEVEL657">
         <Properties>
           <string name="Name">Baranda superior</string>
@@ -72348,93 +72290,6 @@
           </CoordinateFrame>
         </Properties>
       </Item>
-      <Item class="Part" referent="LEVEL659">
-        <Properties>
-          <string name="Name">Columna</string>
-          <bool name="Anchored">true</bool>
-          <bool name="CanCollide">true</bool>
-          <token name="shape">1</token>
-          <token name="Material">272</token>
-          <Color3uint8 name="Color3uint8">4293054115</Color3uint8>
-          <Vector3 name="size">
-            <X>0.6</X>
-            <Y>23</Y>
-            <Z>0.64286</Z>
-          </Vector3>
-          <CoordinateFrame name="CFrame">
-            <X>-1747.7</X>
-            <Y>111.5</Y>
-            <Z>17.67857</Z>
-            <R00>1.0</R00>
-            <R01>-0.0</R01>
-            <R02>0</R02>
-            <R10>0.0</R10>
-            <R11>1.0</R11>
-            <R12>0</R12>
-            <R20>0</R20>
-            <R21>0</R21>
-            <R22>1</R22>
-          </CoordinateFrame>
-        </Properties>
-      </Item>
-      <Item class="Part" referent="LEVEL660">
-        <Properties>
-          <string name="Name">Columna</string>
-          <bool name="Anchored">true</bool>
-          <bool name="CanCollide">true</bool>
-          <token name="shape">1</token>
-          <token name="Material">272</token>
-          <Color3uint8 name="Color3uint8">4293054115</Color3uint8>
-          <Vector3 name="size">
-            <X>0.6</X>
-            <Y>23</Y>
-            <Z>0.64286</Z>
-          </Vector3>
-          <CoordinateFrame name="CFrame">
-            <X>-1736.0</X>
-            <Y>111.5</Y>
-            <Z>17.67857</Z>
-            <R00>1.0</R00>
-            <R01>-0.0</R01>
-            <R02>0</R02>
-            <R10>0.0</R10>
-            <R11>1.0</R11>
-            <R12>0</R12>
-            <R20>0</R20>
-            <R21>0</R21>
-            <R22>1</R22>
-          </CoordinateFrame>
-        </Properties>
-      </Item>
-      <Item class="Part" referent="LEVEL661">
-        <Properties>
-          <string name="Name">Columna</string>
-          <bool name="Anchored">true</bool>
-          <bool name="CanCollide">true</bool>
-          <token name="shape">1</token>
-          <token name="Material">272</token>
-          <Color3uint8 name="Color3uint8">4293054115</Color3uint8>
-          <Vector3 name="size">
-            <X>0.6</X>
-            <Y>23</Y>
-            <Z>0.64286</Z>
-          </Vector3>
-          <CoordinateFrame name="CFrame">
-            <X>-1728.6</X>
-            <Y>111.5</Y>
-            <Z>17.67857</Z>
-            <R00>1.0</R00>
-            <R01>-0.0</R01>
-            <R02>0</R02>
-            <R10>0.0</R10>
-            <R11>1.0</R11>
-            <R12>0</R12>
-            <R20>0</R20>
-            <R21>0</R21>
-            <R22>1</R22>
-          </CoordinateFrame>
-        </Properties>
-      </Item>
       <Item class="Part" referent="LEVEL662">
         <Properties>
           <string name="Name">Fluorescente</string>
@@ -72481,470 +72336,6 @@
             <X>-1734.0</X>
             <Y>122.8</Y>
             <Z>9.0</Z>
-            <R00>1.0</R00>
-            <R01>-0.0</R01>
-            <R02>0</R02>
-            <R10>0.0</R10>
-            <R11>1.0</R11>
-            <R12>0</R12>
-            <R20>0</R20>
-            <R21>0</R21>
-            <R22>1</R22>
-          </CoordinateFrame>
-        </Properties>
-      </Item>
-      <Item class="Part" referent="LEVEL664">
-        <Properties>
-          <string name="Name">Reja inferior</string>
-          <bool name="Anchored">true</bool>
-          <bool name="CanCollide">true</bool>
-          <token name="shape">1</token>
-          <token name="Material">1088</token>
-          <Color3uint8 name="Color3uint8">4283455066</Color3uint8>
-          <Vector3 name="size">
-            <X>0.16</X>
-            <Y>8</Y>
-            <Z>0.16714</Z>
-          </Vector3>
-          <CoordinateFrame name="CFrame">
-            <X>-1747.88</X>
-            <Y>104</Y>
-            <Z>0.38571</Z>
-            <R00>1.0</R00>
-            <R01>-0.0</R01>
-            <R02>0</R02>
-            <R10>0.0</R10>
-            <R11>1.0</R11>
-            <R12>0</R12>
-            <R20>0</R20>
-            <R21>0</R21>
-            <R22>1</R22>
-          </CoordinateFrame>
-        </Properties>
-      </Item>
-      <Item class="Part" referent="LEVEL665">
-        <Properties>
-          <string name="Name">Reja inferior</string>
-          <bool name="Anchored">true</bool>
-          <bool name="CanCollide">true</bool>
-          <token name="shape">1</token>
-          <token name="Material">1088</token>
-          <Color3uint8 name="Color3uint8">4283455066</Color3uint8>
-          <Vector3 name="size">
-            <X>0.16</X>
-            <Y>8</Y>
-            <Z>0.16714</Z>
-          </Vector3>
-          <CoordinateFrame name="CFrame">
-            <X>-1747.88</X>
-            <Y>104</Y>
-            <Z>1.11857</Z>
-            <R00>1.0</R00>
-            <R01>-0.0</R01>
-            <R02>0</R02>
-            <R10>0.0</R10>
-            <R11>1.0</R11>
-            <R12>0</R12>
-            <R20>0</R20>
-            <R21>0</R21>
-            <R22>1</R22>
-          </CoordinateFrame>
-        </Properties>
-      </Item>
-      <Item class="Part" referent="LEVEL666">
-        <Properties>
-          <string name="Name">Reja inferior</string>
-          <bool name="Anchored">true</bool>
-          <bool name="CanCollide">true</bool>
-          <token name="shape">1</token>
-          <token name="Material">1088</token>
-          <Color3uint8 name="Color3uint8">4283455066</Color3uint8>
-          <Vector3 name="size">
-            <X>0.16</X>
-            <Y>8</Y>
-            <Z>0.16714</Z>
-          </Vector3>
-          <CoordinateFrame name="CFrame">
-            <X>-1747.88</X>
-            <Y>104</Y>
-            <Z>1.85143</Z>
-            <R00>1.0</R00>
-            <R01>-0.0</R01>
-            <R02>0</R02>
-            <R10>0.0</R10>
-            <R11>1.0</R11>
-            <R12>0</R12>
-            <R20>0</R20>
-            <R21>0</R21>
-            <R22>1</R22>
-          </CoordinateFrame>
-        </Properties>
-      </Item>
-      <Item class="Part" referent="LEVEL667">
-        <Properties>
-          <string name="Name">Reja inferior</string>
-          <bool name="Anchored">true</bool>
-          <bool name="CanCollide">true</bool>
-          <token name="shape">1</token>
-          <token name="Material">1088</token>
-          <Color3uint8 name="Color3uint8">4283455066</Color3uint8>
-          <Vector3 name="size">
-            <X>0.16</X>
-            <Y>8</Y>
-            <Z>0.16714</Z>
-          </Vector3>
-          <CoordinateFrame name="CFrame">
-            <X>-1747.88</X>
-            <Y>104</Y>
-            <Z>2.58429</Z>
-            <R00>1.0</R00>
-            <R01>-0.0</R01>
-            <R02>0</R02>
-            <R10>0.0</R10>
-            <R11>1.0</R11>
-            <R12>0</R12>
-            <R20>0</R20>
-            <R21>0</R21>
-            <R22>1</R22>
-          </CoordinateFrame>
-        </Properties>
-      </Item>
-      <Item class="Part" referent="LEVEL668">
-        <Properties>
-          <string name="Name">Reja inferior</string>
-          <bool name="Anchored">true</bool>
-          <bool name="CanCollide">true</bool>
-          <token name="shape">1</token>
-          <token name="Material">1088</token>
-          <Color3uint8 name="Color3uint8">4283455066</Color3uint8>
-          <Vector3 name="size">
-            <X>0.16</X>
-            <Y>8</Y>
-            <Z>0.16714</Z>
-          </Vector3>
-          <CoordinateFrame name="CFrame">
-            <X>-1747.88</X>
-            <Y>104</Y>
-            <Z>3.31714</Z>
-            <R00>1.0</R00>
-            <R01>-0.0</R01>
-            <R02>0</R02>
-            <R10>0.0</R10>
-            <R11>1.0</R11>
-            <R12>0</R12>
-            <R20>0</R20>
-            <R21>0</R21>
-            <R22>1</R22>
-          </CoordinateFrame>
-        </Properties>
-      </Item>
-      <Item class="Part" referent="LEVEL669">
-        <Properties>
-          <string name="Name">Reja inferior</string>
-          <bool name="Anchored">true</bool>
-          <bool name="CanCollide">true</bool>
-          <token name="shape">1</token>
-          <token name="Material">1088</token>
-          <Color3uint8 name="Color3uint8">4283455066</Color3uint8>
-          <Vector3 name="size">
-            <X>0.16</X>
-            <Y>8</Y>
-            <Z>0.16714</Z>
-          </Vector3>
-          <CoordinateFrame name="CFrame">
-            <X>-1747.88</X>
-            <Y>104</Y>
-            <Z>4.05</Z>
-            <R00>1.0</R00>
-            <R01>-0.0</R01>
-            <R02>0</R02>
-            <R10>0.0</R10>
-            <R11>1.0</R11>
-            <R12>0</R12>
-            <R20>0</R20>
-            <R21>0</R21>
-            <R22>1</R22>
-          </CoordinateFrame>
-        </Properties>
-      </Item>
-      <Item class="Part" referent="LEVEL670">
-        <Properties>
-          <string name="Name">Reja inferior</string>
-          <bool name="Anchored">true</bool>
-          <bool name="CanCollide">true</bool>
-          <token name="shape">1</token>
-          <token name="Material">1088</token>
-          <Color3uint8 name="Color3uint8">4283455066</Color3uint8>
-          <Vector3 name="size">
-            <X>0.16</X>
-            <Y>8</Y>
-            <Z>0.16714</Z>
-          </Vector3>
-          <CoordinateFrame name="CFrame">
-            <X>-1747.88</X>
-            <Y>104</Y>
-            <Z>4.78286</Z>
-            <R00>1.0</R00>
-            <R01>-0.0</R01>
-            <R02>0</R02>
-            <R10>0.0</R10>
-            <R11>1.0</R11>
-            <R12>0</R12>
-            <R20>0</R20>
-            <R21>0</R21>
-            <R22>1</R22>
-          </CoordinateFrame>
-        </Properties>
-      </Item>
-      <Item class="Part" referent="LEVEL671">
-        <Properties>
-          <string name="Name">Reja inferior</string>
-          <bool name="Anchored">true</bool>
-          <bool name="CanCollide">true</bool>
-          <token name="shape">1</token>
-          <token name="Material">1088</token>
-          <Color3uint8 name="Color3uint8">4283455066</Color3uint8>
-          <Vector3 name="size">
-            <X>0.16</X>
-            <Y>8</Y>
-            <Z>0.16714</Z>
-          </Vector3>
-          <CoordinateFrame name="CFrame">
-            <X>-1747.88</X>
-            <Y>104</Y>
-            <Z>5.51571</Z>
-            <R00>1.0</R00>
-            <R01>-0.0</R01>
-            <R02>0</R02>
-            <R10>0.0</R10>
-            <R11>1.0</R11>
-            <R12>0</R12>
-            <R20>0</R20>
-            <R21>0</R21>
-            <R22>1</R22>
-          </CoordinateFrame>
-        </Properties>
-      </Item>
-      <Item class="Part" referent="LEVEL672">
-        <Properties>
-          <string name="Name">Reja inferior</string>
-          <bool name="Anchored">true</bool>
-          <bool name="CanCollide">true</bool>
-          <token name="shape">1</token>
-          <token name="Material">1088</token>
-          <Color3uint8 name="Color3uint8">4283455066</Color3uint8>
-          <Vector3 name="size">
-            <X>0.16</X>
-            <Y>8</Y>
-            <Z>0.16714</Z>
-          </Vector3>
-          <CoordinateFrame name="CFrame">
-            <X>-1747.88</X>
-            <Y>104</Y>
-            <Z>6.24857</Z>
-            <R00>1.0</R00>
-            <R01>-0.0</R01>
-            <R02>0</R02>
-            <R10>0.0</R10>
-            <R11>1.0</R11>
-            <R12>0</R12>
-            <R20>0</R20>
-            <R21>0</R21>
-            <R22>1</R22>
-          </CoordinateFrame>
-        </Properties>
-      </Item>
-      <Item class="Part" referent="LEVEL673">
-        <Properties>
-          <string name="Name">Reja inferior</string>
-          <bool name="Anchored">true</bool>
-          <bool name="CanCollide">true</bool>
-          <token name="shape">1</token>
-          <token name="Material">1088</token>
-          <Color3uint8 name="Color3uint8">4283455066</Color3uint8>
-          <Vector3 name="size">
-            <X>0.16</X>
-            <Y>8</Y>
-            <Z>0.16714</Z>
-          </Vector3>
-          <CoordinateFrame name="CFrame">
-            <X>-1747.88</X>
-            <Y>104</Y>
-            <Z>6.98143</Z>
-            <R00>1.0</R00>
-            <R01>-0.0</R01>
-            <R02>0</R02>
-            <R10>0.0</R10>
-            <R11>1.0</R11>
-            <R12>0</R12>
-            <R20>0</R20>
-            <R21>0</R21>
-            <R22>1</R22>
-          </CoordinateFrame>
-        </Properties>
-      </Item>
-      <Item class="Part" referent="LEVEL674">
-        <Properties>
-          <string name="Name">Reja inferior</string>
-          <bool name="Anchored">true</bool>
-          <bool name="CanCollide">true</bool>
-          <token name="shape">1</token>
-          <token name="Material">1088</token>
-          <Color3uint8 name="Color3uint8">4283455066</Color3uint8>
-          <Vector3 name="size">
-            <X>0.16</X>
-            <Y>8</Y>
-            <Z>0.16714</Z>
-          </Vector3>
-          <CoordinateFrame name="CFrame">
-            <X>-1747.88</X>
-            <Y>104</Y>
-            <Z>7.71429</Z>
-            <R00>1.0</R00>
-            <R01>-0.0</R01>
-            <R02>0</R02>
-            <R10>0.0</R10>
-            <R11>1.0</R11>
-            <R12>0</R12>
-            <R20>0</R20>
-            <R21>0</R21>
-            <R22>1</R22>
-          </CoordinateFrame>
-        </Properties>
-      </Item>
-      <Item class="Part" referent="LEVEL675">
-        <Properties>
-          <string name="Name">Reja inferior</string>
-          <bool name="Anchored">true</bool>
-          <bool name="CanCollide">true</bool>
-          <token name="shape">1</token>
-          <token name="Material">1088</token>
-          <Color3uint8 name="Color3uint8">4283455066</Color3uint8>
-          <Vector3 name="size">
-            <X>0.16</X>
-            <Y>8</Y>
-            <Z>0.16714</Z>
-          </Vector3>
-          <CoordinateFrame name="CFrame">
-            <X>-1747.88</X>
-            <Y>104</Y>
-            <Z>8.44714</Z>
-            <R00>1.0</R00>
-            <R01>-0.0</R01>
-            <R02>0</R02>
-            <R10>0.0</R10>
-            <R11>1.0</R11>
-            <R12>0</R12>
-            <R20>0</R20>
-            <R21>0</R21>
-            <R22>1</R22>
-          </CoordinateFrame>
-        </Properties>
-      </Item>
-      <Item class="Part" referent="LEVEL676">
-        <Properties>
-          <string name="Name">Travesaño</string>
-          <bool name="Anchored">true</bool>
-          <bool name="CanCollide">true</bool>
-          <token name="shape">1</token>
-          <token name="Material">1088</token>
-          <Color3uint8 name="Color3uint8">4283455066</Color3uint8>
-          <Vector3 name="size">
-            <X>0.24</X>
-            <Y>0.23</Y>
-            <Z>9.0</Z>
-          </Vector3>
-          <CoordinateFrame name="CFrame">
-            <X>-1747.88</X>
-            <Y>100.25</Y>
-            <Z>4.5</Z>
-            <R00>1.0</R00>
-            <R01>-0.0</R01>
-            <R02>0</R02>
-            <R10>0.0</R10>
-            <R11>1.0</R11>
-            <R12>0</R12>
-            <R20>0</R20>
-            <R21>0</R21>
-            <R22>1</R22>
-          </CoordinateFrame>
-        </Properties>
-      </Item>
-      <Item class="Part" referent="LEVEL677">
-        <Properties>
-          <string name="Name">Travesaño</string>
-          <bool name="Anchored">true</bool>
-          <bool name="CanCollide">true</bool>
-          <token name="shape">1</token>
-          <token name="Material">1088</token>
-          <Color3uint8 name="Color3uint8">4283455066</Color3uint8>
-          <Vector3 name="size">
-            <X>0.24</X>
-            <Y>0.23</Y>
-            <Z>9.0</Z>
-          </Vector3>
-          <CoordinateFrame name="CFrame">
-            <X>-1747.88</X>
-            <Y>103.5</Y>
-            <Z>4.5</Z>
-            <R00>1.0</R00>
-            <R01>-0.0</R01>
-            <R02>0</R02>
-            <R10>0.0</R10>
-            <R11>1.0</R11>
-            <R12>0</R12>
-            <R20>0</R20>
-            <R21>0</R21>
-            <R22>1</R22>
-          </CoordinateFrame>
-        </Properties>
-      </Item>
-      <Item class="Part" referent="LEVEL678">
-        <Properties>
-          <string name="Name">Travesaño</string>
-          <bool name="Anchored">true</bool>
-          <bool name="CanCollide">true</bool>
-          <token name="shape">1</token>
-          <token name="Material">1088</token>
-          <Color3uint8 name="Color3uint8">4283455066</Color3uint8>
-          <Vector3 name="size">
-            <X>0.24</X>
-            <Y>0.23</Y>
-            <Z>9.0</Z>
-          </Vector3>
-          <CoordinateFrame name="CFrame">
-            <X>-1747.88</X>
-            <Y>107.9</Y>
-            <Z>4.5</Z>
-            <R00>1.0</R00>
-            <R01>-0.0</R01>
-            <R02>0</R02>
-            <R10>0.0</R10>
-            <R11>1.0</R11>
-            <R12>0</R12>
-            <R20>0</R20>
-            <R21>0</R21>
-            <R22>1</R22>
-          </CoordinateFrame>
-        </Properties>
-      </Item>
-      <Item class="Part" referent="LEVEL679">
-        <Properties>
-          <string name="Name">Cierre</string>
-          <bool name="Anchored">true</bool>
-          <bool name="CanCollide">true</bool>
-          <token name="shape">1</token>
-          <token name="Material">272</token>
-          <Color3uint8 name="Color3uint8">4293054115</Color3uint8>
-          <Vector3 name="size">
-            <X>0.45</X>
-            <Y>3.1</Y>
-            <Z>9.0</Z>
-          </Vector3>
-          <CoordinateFrame name="CFrame">
-            <X>-1747.88</X>
-            <Y>109.45</Y>
-            <Z>4.5</Z>
             <R00>1.0</R00>
             <R01>-0.0</R01>
             <R02>0</R02>
@@ -73017,9 +72408,9 @@
           <float name="Transparency">1</float>
         </Properties>
       </Item>
-      <Item class="Part" referent="LEVEL682">
+      <Item class="Part" referent="DESCENT0">
         <Properties>
-          <string name="Name">Protección lateral</string>
+          <string name="Name">Pared exterior</string>
           <bool name="Anchored">true</bool>
           <bool name="CanCollide">true</bool>
           <token name="shape">1</token>
@@ -73027,13 +72418,2391 @@
           <Color3uint8 name="Color3uint8">4293054115</Color3uint8>
           <Vector3 name="size">
             <X>20</X>
-            <Y>14</Y>
-            <Z>0.19286</Z>
+            <Y>35.0</Y>
+            <Z>0.64286</Z>
           </Vector3>
           <CoordinateFrame name="CFrame">
             <X>-1738.0</X>
-            <Y>116.2</Y>
-            <Z>18.15429</Z>
+            <Y>105.5</Y>
+            <Z>18.32</Z>
+            <R00>1.0</R00>
+            <R01>-0.0</R01>
+            <R02>0</R02>
+            <R10>0.0</R10>
+            <R11>1.0</R11>
+            <R12>0</R12>
+            <R20>0</R20>
+            <R21>0</R21>
+            <R22>1</R22>
+          </CoordinateFrame>
+        </Properties>
+      </Item>
+      <Item class="Part" referent="DESCENT1">
+        <Properties>
+          <string name="Name">Descanso</string>
+          <bool name="Anchored">true</bool>
+          <bool name="CanCollide">true</bool>
+          <token name="shape">1</token>
+          <token name="Material">848</token>
+          <Color3uint8 name="Color3uint8">4288236856</Color3uint8>
+          <Vector3 name="size">
+            <X>7.5</X>
+            <Y>0.6</Y>
+            <Z>18.0</Z>
+          </Vector3>
+          <CoordinateFrame name="CFrame">
+            <X>-1732.25</X>
+            <Y>93.7</Y>
+            <Z>9.0</Z>
+            <R00>1.0</R00>
+            <R01>-0.0</R01>
+            <R02>0</R02>
+            <R10>0.0</R10>
+            <R11>1.0</R11>
+            <R12>0</R12>
+            <R20>0</R20>
+            <R21>0</R21>
+            <R22>1</R22>
+          </CoordinateFrame>
+        </Properties>
+      </Item>
+      <Item class="Part" referent="DESCENT2">
+        <Properties>
+          <string name="Name">Peldaño</string>
+          <bool name="Anchored">true</bool>
+          <bool name="CanCollide">true</bool>
+          <token name="shape">1</token>
+          <token name="Material">848</token>
+          <Color3uint8 name="Color3uint8">4288236856</Color3uint8>
+          <Vector3 name="size">
+            <X>1</X>
+            <Y>0.64</Y>
+            <Z>8.64</Z>
+          </Vector3>
+          <CoordinateFrame name="CFrame">
+            <X>-1747.5</X>
+            <Y>99.18</Y>
+            <Z>4.5</Z>
+            <R00>1.0</R00>
+            <R01>-0.0</R01>
+            <R02>0</R02>
+            <R10>0.0</R10>
+            <R11>1.0</R11>
+            <R12>0</R12>
+            <R20>0</R20>
+            <R21>0</R21>
+            <R22>1</R22>
+          </CoordinateFrame>
+        </Properties>
+      </Item>
+      <Item class="Part" referent="DESCENT3">
+        <Properties>
+          <string name="Name">Borde</string>
+          <bool name="Anchored">true</bool>
+          <bool name="CanCollide">true</bool>
+          <token name="shape">1</token>
+          <token name="Material">272</token>
+          <Color3uint8 name="Color3uint8">4289354565</Color3uint8>
+          <Vector3 name="size">
+            <X>1</X>
+            <Y>0.14</Y>
+            <Z>8.65286</Z>
+          </Vector3>
+          <CoordinateFrame name="CFrame">
+            <X>-1747.5</X>
+            <Y>99.43</Y>
+            <Z>4.5</Z>
+            <R00>1.0</R00>
+            <R01>-0.0</R01>
+            <R02>0</R02>
+            <R10>0.0</R10>
+            <R11>1.0</R11>
+            <R12>0</R12>
+            <R20>0</R20>
+            <R21>0</R21>
+            <R22>1</R22>
+          </CoordinateFrame>
+        </Properties>
+      </Item>
+      <Item class="Part" referent="DESCENT4">
+        <Properties>
+          <string name="Name">Peldaño</string>
+          <bool name="Anchored">true</bool>
+          <bool name="CanCollide">true</bool>
+          <token name="shape">1</token>
+          <token name="Material">848</token>
+          <Color3uint8 name="Color3uint8">4288236856</Color3uint8>
+          <Vector3 name="size">
+            <X>1</X>
+            <Y>0.64</Y>
+            <Z>8.64</Z>
+          </Vector3>
+          <CoordinateFrame name="CFrame">
+            <X>-1747.5</X>
+            <Y>87.68</Y>
+            <Z>13.5</Z>
+            <R00>1.0</R00>
+            <R01>-0.0</R01>
+            <R02>0</R02>
+            <R10>0.0</R10>
+            <R11>1.0</R11>
+            <R12>0</R12>
+            <R20>0</R20>
+            <R21>0</R21>
+            <R22>1</R22>
+          </CoordinateFrame>
+        </Properties>
+      </Item>
+      <Item class="Part" referent="DESCENT5">
+        <Properties>
+          <string name="Name">Borde</string>
+          <bool name="Anchored">true</bool>
+          <bool name="CanCollide">true</bool>
+          <token name="shape">1</token>
+          <token name="Material">272</token>
+          <Color3uint8 name="Color3uint8">4289354565</Color3uint8>
+          <Vector3 name="size">
+            <X>1</X>
+            <Y>0.14</Y>
+            <Z>8.65286</Z>
+          </Vector3>
+          <CoordinateFrame name="CFrame">
+            <X>-1747.5</X>
+            <Y>87.93</Y>
+            <Z>13.5</Z>
+            <R00>1.0</R00>
+            <R01>-0.0</R01>
+            <R02>0</R02>
+            <R10>0.0</R10>
+            <R11>1.0</R11>
+            <R12>0</R12>
+            <R20>0</R20>
+            <R21>0</R21>
+            <R22>1</R22>
+          </CoordinateFrame>
+        </Properties>
+      </Item>
+      <Item class="Part" referent="DESCENT6">
+        <Properties>
+          <string name="Name">Peldaño</string>
+          <bool name="Anchored">true</bool>
+          <bool name="CanCollide">true</bool>
+          <token name="shape">1</token>
+          <token name="Material">848</token>
+          <Color3uint8 name="Color3uint8">4288236856</Color3uint8>
+          <Vector3 name="size">
+            <X>1</X>
+            <Y>0.64</Y>
+            <Z>8.64</Z>
+          </Vector3>
+          <CoordinateFrame name="CFrame">
+            <X>-1746.5</X>
+            <Y>98.68</Y>
+            <Z>4.5</Z>
+            <R00>1.0</R00>
+            <R01>-0.0</R01>
+            <R02>0</R02>
+            <R10>0.0</R10>
+            <R11>1.0</R11>
+            <R12>0</R12>
+            <R20>0</R20>
+            <R21>0</R21>
+            <R22>1</R22>
+          </CoordinateFrame>
+        </Properties>
+      </Item>
+      <Item class="Part" referent="DESCENT7">
+        <Properties>
+          <string name="Name">Borde</string>
+          <bool name="Anchored">true</bool>
+          <bool name="CanCollide">true</bool>
+          <token name="shape">1</token>
+          <token name="Material">272</token>
+          <Color3uint8 name="Color3uint8">4289354565</Color3uint8>
+          <Vector3 name="size">
+            <X>1</X>
+            <Y>0.14</Y>
+            <Z>8.65286</Z>
+          </Vector3>
+          <CoordinateFrame name="CFrame">
+            <X>-1746.5</X>
+            <Y>98.93</Y>
+            <Z>4.5</Z>
+            <R00>1.0</R00>
+            <R01>-0.0</R01>
+            <R02>0</R02>
+            <R10>0.0</R10>
+            <R11>1.0</R11>
+            <R12>0</R12>
+            <R20>0</R20>
+            <R21>0</R21>
+            <R22>1</R22>
+          </CoordinateFrame>
+        </Properties>
+      </Item>
+      <Item class="Part" referent="DESCENT8">
+        <Properties>
+          <string name="Name">Peldaño</string>
+          <bool name="Anchored">true</bool>
+          <bool name="CanCollide">true</bool>
+          <token name="shape">1</token>
+          <token name="Material">848</token>
+          <Color3uint8 name="Color3uint8">4288236856</Color3uint8>
+          <Vector3 name="size">
+            <X>1</X>
+            <Y>0.64</Y>
+            <Z>8.64</Z>
+          </Vector3>
+          <CoordinateFrame name="CFrame">
+            <X>-1746.5</X>
+            <Y>88.18</Y>
+            <Z>13.5</Z>
+            <R00>1.0</R00>
+            <R01>-0.0</R01>
+            <R02>0</R02>
+            <R10>0.0</R10>
+            <R11>1.0</R11>
+            <R12>0</R12>
+            <R20>0</R20>
+            <R21>0</R21>
+            <R22>1</R22>
+          </CoordinateFrame>
+        </Properties>
+      </Item>
+      <Item class="Part" referent="DESCENT9">
+        <Properties>
+          <string name="Name">Borde</string>
+          <bool name="Anchored">true</bool>
+          <bool name="CanCollide">true</bool>
+          <token name="shape">1</token>
+          <token name="Material">272</token>
+          <Color3uint8 name="Color3uint8">4289354565</Color3uint8>
+          <Vector3 name="size">
+            <X>1</X>
+            <Y>0.14</Y>
+            <Z>8.65286</Z>
+          </Vector3>
+          <CoordinateFrame name="CFrame">
+            <X>-1746.5</X>
+            <Y>88.43</Y>
+            <Z>13.5</Z>
+            <R00>1.0</R00>
+            <R01>-0.0</R01>
+            <R02>0</R02>
+            <R10>0.0</R10>
+            <R11>1.0</R11>
+            <R12>0</R12>
+            <R20>0</R20>
+            <R21>0</R21>
+            <R22>1</R22>
+          </CoordinateFrame>
+        </Properties>
+      </Item>
+      <Item class="Part" referent="DESCENT10">
+        <Properties>
+          <string name="Name">Peldaño</string>
+          <bool name="Anchored">true</bool>
+          <bool name="CanCollide">true</bool>
+          <token name="shape">1</token>
+          <token name="Material">848</token>
+          <Color3uint8 name="Color3uint8">4288236856</Color3uint8>
+          <Vector3 name="size">
+            <X>1</X>
+            <Y>0.64</Y>
+            <Z>8.64</Z>
+          </Vector3>
+          <CoordinateFrame name="CFrame">
+            <X>-1745.5</X>
+            <Y>98.18</Y>
+            <Z>4.5</Z>
+            <R00>1.0</R00>
+            <R01>-0.0</R01>
+            <R02>0</R02>
+            <R10>0.0</R10>
+            <R11>1.0</R11>
+            <R12>0</R12>
+            <R20>0</R20>
+            <R21>0</R21>
+            <R22>1</R22>
+          </CoordinateFrame>
+        </Properties>
+      </Item>
+      <Item class="Part" referent="DESCENT11">
+        <Properties>
+          <string name="Name">Borde</string>
+          <bool name="Anchored">true</bool>
+          <bool name="CanCollide">true</bool>
+          <token name="shape">1</token>
+          <token name="Material">272</token>
+          <Color3uint8 name="Color3uint8">4289354565</Color3uint8>
+          <Vector3 name="size">
+            <X>1</X>
+            <Y>0.14</Y>
+            <Z>8.65286</Z>
+          </Vector3>
+          <CoordinateFrame name="CFrame">
+            <X>-1745.5</X>
+            <Y>98.43</Y>
+            <Z>4.5</Z>
+            <R00>1.0</R00>
+            <R01>-0.0</R01>
+            <R02>0</R02>
+            <R10>0.0</R10>
+            <R11>1.0</R11>
+            <R12>0</R12>
+            <R20>0</R20>
+            <R21>0</R21>
+            <R22>1</R22>
+          </CoordinateFrame>
+        </Properties>
+      </Item>
+      <Item class="Part" referent="DESCENT12">
+        <Properties>
+          <string name="Name">Peldaño</string>
+          <bool name="Anchored">true</bool>
+          <bool name="CanCollide">true</bool>
+          <token name="shape">1</token>
+          <token name="Material">848</token>
+          <Color3uint8 name="Color3uint8">4288236856</Color3uint8>
+          <Vector3 name="size">
+            <X>1</X>
+            <Y>0.64</Y>
+            <Z>8.64</Z>
+          </Vector3>
+          <CoordinateFrame name="CFrame">
+            <X>-1745.5</X>
+            <Y>88.68</Y>
+            <Z>13.5</Z>
+            <R00>1.0</R00>
+            <R01>-0.0</R01>
+            <R02>0</R02>
+            <R10>0.0</R10>
+            <R11>1.0</R11>
+            <R12>0</R12>
+            <R20>0</R20>
+            <R21>0</R21>
+            <R22>1</R22>
+          </CoordinateFrame>
+        </Properties>
+      </Item>
+      <Item class="Part" referent="DESCENT13">
+        <Properties>
+          <string name="Name">Borde</string>
+          <bool name="Anchored">true</bool>
+          <bool name="CanCollide">true</bool>
+          <token name="shape">1</token>
+          <token name="Material">272</token>
+          <Color3uint8 name="Color3uint8">4289354565</Color3uint8>
+          <Vector3 name="size">
+            <X>1</X>
+            <Y>0.14</Y>
+            <Z>8.65286</Z>
+          </Vector3>
+          <CoordinateFrame name="CFrame">
+            <X>-1745.5</X>
+            <Y>88.93</Y>
+            <Z>13.5</Z>
+            <R00>1.0</R00>
+            <R01>-0.0</R01>
+            <R02>0</R02>
+            <R10>0.0</R10>
+            <R11>1.0</R11>
+            <R12>0</R12>
+            <R20>0</R20>
+            <R21>0</R21>
+            <R22>1</R22>
+          </CoordinateFrame>
+        </Properties>
+      </Item>
+      <Item class="Part" referent="DESCENT14">
+        <Properties>
+          <string name="Name">Peldaño</string>
+          <bool name="Anchored">true</bool>
+          <bool name="CanCollide">true</bool>
+          <token name="shape">1</token>
+          <token name="Material">848</token>
+          <Color3uint8 name="Color3uint8">4288236856</Color3uint8>
+          <Vector3 name="size">
+            <X>1</X>
+            <Y>0.64</Y>
+            <Z>8.64</Z>
+          </Vector3>
+          <CoordinateFrame name="CFrame">
+            <X>-1744.5</X>
+            <Y>97.68</Y>
+            <Z>4.5</Z>
+            <R00>1.0</R00>
+            <R01>-0.0</R01>
+            <R02>0</R02>
+            <R10>0.0</R10>
+            <R11>1.0</R11>
+            <R12>0</R12>
+            <R20>0</R20>
+            <R21>0</R21>
+            <R22>1</R22>
+          </CoordinateFrame>
+        </Properties>
+      </Item>
+      <Item class="Part" referent="DESCENT15">
+        <Properties>
+          <string name="Name">Borde</string>
+          <bool name="Anchored">true</bool>
+          <bool name="CanCollide">true</bool>
+          <token name="shape">1</token>
+          <token name="Material">272</token>
+          <Color3uint8 name="Color3uint8">4289354565</Color3uint8>
+          <Vector3 name="size">
+            <X>1</X>
+            <Y>0.14</Y>
+            <Z>8.65286</Z>
+          </Vector3>
+          <CoordinateFrame name="CFrame">
+            <X>-1744.5</X>
+            <Y>97.93</Y>
+            <Z>4.5</Z>
+            <R00>1.0</R00>
+            <R01>-0.0</R01>
+            <R02>0</R02>
+            <R10>0.0</R10>
+            <R11>1.0</R11>
+            <R12>0</R12>
+            <R20>0</R20>
+            <R21>0</R21>
+            <R22>1</R22>
+          </CoordinateFrame>
+        </Properties>
+      </Item>
+      <Item class="Part" referent="DESCENT16">
+        <Properties>
+          <string name="Name">Peldaño</string>
+          <bool name="Anchored">true</bool>
+          <bool name="CanCollide">true</bool>
+          <token name="shape">1</token>
+          <token name="Material">848</token>
+          <Color3uint8 name="Color3uint8">4288236856</Color3uint8>
+          <Vector3 name="size">
+            <X>1</X>
+            <Y>0.64</Y>
+            <Z>8.64</Z>
+          </Vector3>
+          <CoordinateFrame name="CFrame">
+            <X>-1744.5</X>
+            <Y>89.18</Y>
+            <Z>13.5</Z>
+            <R00>1.0</R00>
+            <R01>-0.0</R01>
+            <R02>0</R02>
+            <R10>0.0</R10>
+            <R11>1.0</R11>
+            <R12>0</R12>
+            <R20>0</R20>
+            <R21>0</R21>
+            <R22>1</R22>
+          </CoordinateFrame>
+        </Properties>
+      </Item>
+      <Item class="Part" referent="DESCENT17">
+        <Properties>
+          <string name="Name">Borde</string>
+          <bool name="Anchored">true</bool>
+          <bool name="CanCollide">true</bool>
+          <token name="shape">1</token>
+          <token name="Material">272</token>
+          <Color3uint8 name="Color3uint8">4289354565</Color3uint8>
+          <Vector3 name="size">
+            <X>1</X>
+            <Y>0.14</Y>
+            <Z>8.65286</Z>
+          </Vector3>
+          <CoordinateFrame name="CFrame">
+            <X>-1744.5</X>
+            <Y>89.43</Y>
+            <Z>13.5</Z>
+            <R00>1.0</R00>
+            <R01>-0.0</R01>
+            <R02>0</R02>
+            <R10>0.0</R10>
+            <R11>1.0</R11>
+            <R12>0</R12>
+            <R20>0</R20>
+            <R21>0</R21>
+            <R22>1</R22>
+          </CoordinateFrame>
+        </Properties>
+      </Item>
+      <Item class="Part" referent="DESCENT18">
+        <Properties>
+          <string name="Name">Peldaño</string>
+          <bool name="Anchored">true</bool>
+          <bool name="CanCollide">true</bool>
+          <token name="shape">1</token>
+          <token name="Material">848</token>
+          <Color3uint8 name="Color3uint8">4288236856</Color3uint8>
+          <Vector3 name="size">
+            <X>1</X>
+            <Y>0.64</Y>
+            <Z>8.64</Z>
+          </Vector3>
+          <CoordinateFrame name="CFrame">
+            <X>-1743.5</X>
+            <Y>97.18</Y>
+            <Z>4.5</Z>
+            <R00>1.0</R00>
+            <R01>-0.0</R01>
+            <R02>0</R02>
+            <R10>0.0</R10>
+            <R11>1.0</R11>
+            <R12>0</R12>
+            <R20>0</R20>
+            <R21>0</R21>
+            <R22>1</R22>
+          </CoordinateFrame>
+        </Properties>
+      </Item>
+      <Item class="Part" referent="DESCENT19">
+        <Properties>
+          <string name="Name">Borde</string>
+          <bool name="Anchored">true</bool>
+          <bool name="CanCollide">true</bool>
+          <token name="shape">1</token>
+          <token name="Material">272</token>
+          <Color3uint8 name="Color3uint8">4289354565</Color3uint8>
+          <Vector3 name="size">
+            <X>1</X>
+            <Y>0.14</Y>
+            <Z>8.65286</Z>
+          </Vector3>
+          <CoordinateFrame name="CFrame">
+            <X>-1743.5</X>
+            <Y>97.43</Y>
+            <Z>4.5</Z>
+            <R00>1.0</R00>
+            <R01>-0.0</R01>
+            <R02>0</R02>
+            <R10>0.0</R10>
+            <R11>1.0</R11>
+            <R12>0</R12>
+            <R20>0</R20>
+            <R21>0</R21>
+            <R22>1</R22>
+          </CoordinateFrame>
+        </Properties>
+      </Item>
+      <Item class="Part" referent="DESCENT20">
+        <Properties>
+          <string name="Name">Peldaño</string>
+          <bool name="Anchored">true</bool>
+          <bool name="CanCollide">true</bool>
+          <token name="shape">1</token>
+          <token name="Material">848</token>
+          <Color3uint8 name="Color3uint8">4288236856</Color3uint8>
+          <Vector3 name="size">
+            <X>1</X>
+            <Y>0.64</Y>
+            <Z>8.64</Z>
+          </Vector3>
+          <CoordinateFrame name="CFrame">
+            <X>-1743.5</X>
+            <Y>89.68</Y>
+            <Z>13.5</Z>
+            <R00>1.0</R00>
+            <R01>-0.0</R01>
+            <R02>0</R02>
+            <R10>0.0</R10>
+            <R11>1.0</R11>
+            <R12>0</R12>
+            <R20>0</R20>
+            <R21>0</R21>
+            <R22>1</R22>
+          </CoordinateFrame>
+        </Properties>
+      </Item>
+      <Item class="Part" referent="DESCENT21">
+        <Properties>
+          <string name="Name">Borde</string>
+          <bool name="Anchored">true</bool>
+          <bool name="CanCollide">true</bool>
+          <token name="shape">1</token>
+          <token name="Material">272</token>
+          <Color3uint8 name="Color3uint8">4289354565</Color3uint8>
+          <Vector3 name="size">
+            <X>1</X>
+            <Y>0.14</Y>
+            <Z>8.65286</Z>
+          </Vector3>
+          <CoordinateFrame name="CFrame">
+            <X>-1743.5</X>
+            <Y>89.93</Y>
+            <Z>13.5</Z>
+            <R00>1.0</R00>
+            <R01>-0.0</R01>
+            <R02>0</R02>
+            <R10>0.0</R10>
+            <R11>1.0</R11>
+            <R12>0</R12>
+            <R20>0</R20>
+            <R21>0</R21>
+            <R22>1</R22>
+          </CoordinateFrame>
+        </Properties>
+      </Item>
+      <Item class="Part" referent="DESCENT22">
+        <Properties>
+          <string name="Name">Peldaño</string>
+          <bool name="Anchored">true</bool>
+          <bool name="CanCollide">true</bool>
+          <token name="shape">1</token>
+          <token name="Material">848</token>
+          <Color3uint8 name="Color3uint8">4288236856</Color3uint8>
+          <Vector3 name="size">
+            <X>1</X>
+            <Y>0.64</Y>
+            <Z>8.64</Z>
+          </Vector3>
+          <CoordinateFrame name="CFrame">
+            <X>-1742.5</X>
+            <Y>96.68</Y>
+            <Z>4.5</Z>
+            <R00>1.0</R00>
+            <R01>-0.0</R01>
+            <R02>0</R02>
+            <R10>0.0</R10>
+            <R11>1.0</R11>
+            <R12>0</R12>
+            <R20>0</R20>
+            <R21>0</R21>
+            <R22>1</R22>
+          </CoordinateFrame>
+        </Properties>
+      </Item>
+      <Item class="Part" referent="DESCENT23">
+        <Properties>
+          <string name="Name">Borde</string>
+          <bool name="Anchored">true</bool>
+          <bool name="CanCollide">true</bool>
+          <token name="shape">1</token>
+          <token name="Material">272</token>
+          <Color3uint8 name="Color3uint8">4289354565</Color3uint8>
+          <Vector3 name="size">
+            <X>1</X>
+            <Y>0.14</Y>
+            <Z>8.65286</Z>
+          </Vector3>
+          <CoordinateFrame name="CFrame">
+            <X>-1742.5</X>
+            <Y>96.93</Y>
+            <Z>4.5</Z>
+            <R00>1.0</R00>
+            <R01>-0.0</R01>
+            <R02>0</R02>
+            <R10>0.0</R10>
+            <R11>1.0</R11>
+            <R12>0</R12>
+            <R20>0</R20>
+            <R21>0</R21>
+            <R22>1</R22>
+          </CoordinateFrame>
+        </Properties>
+      </Item>
+      <Item class="Part" referent="DESCENT24">
+        <Properties>
+          <string name="Name">Peldaño</string>
+          <bool name="Anchored">true</bool>
+          <bool name="CanCollide">true</bool>
+          <token name="shape">1</token>
+          <token name="Material">848</token>
+          <Color3uint8 name="Color3uint8">4288236856</Color3uint8>
+          <Vector3 name="size">
+            <X>1</X>
+            <Y>0.64</Y>
+            <Z>8.64</Z>
+          </Vector3>
+          <CoordinateFrame name="CFrame">
+            <X>-1742.5</X>
+            <Y>90.18</Y>
+            <Z>13.5</Z>
+            <R00>1.0</R00>
+            <R01>-0.0</R01>
+            <R02>0</R02>
+            <R10>0.0</R10>
+            <R11>1.0</R11>
+            <R12>0</R12>
+            <R20>0</R20>
+            <R21>0</R21>
+            <R22>1</R22>
+          </CoordinateFrame>
+        </Properties>
+      </Item>
+      <Item class="Part" referent="DESCENT25">
+        <Properties>
+          <string name="Name">Borde</string>
+          <bool name="Anchored">true</bool>
+          <bool name="CanCollide">true</bool>
+          <token name="shape">1</token>
+          <token name="Material">272</token>
+          <Color3uint8 name="Color3uint8">4289354565</Color3uint8>
+          <Vector3 name="size">
+            <X>1</X>
+            <Y>0.14</Y>
+            <Z>8.65286</Z>
+          </Vector3>
+          <CoordinateFrame name="CFrame">
+            <X>-1742.5</X>
+            <Y>90.43</Y>
+            <Z>13.5</Z>
+            <R00>1.0</R00>
+            <R01>-0.0</R01>
+            <R02>0</R02>
+            <R10>0.0</R10>
+            <R11>1.0</R11>
+            <R12>0</R12>
+            <R20>0</R20>
+            <R21>0</R21>
+            <R22>1</R22>
+          </CoordinateFrame>
+        </Properties>
+      </Item>
+      <Item class="Part" referent="DESCENT26">
+        <Properties>
+          <string name="Name">Peldaño</string>
+          <bool name="Anchored">true</bool>
+          <bool name="CanCollide">true</bool>
+          <token name="shape">1</token>
+          <token name="Material">848</token>
+          <Color3uint8 name="Color3uint8">4288236856</Color3uint8>
+          <Vector3 name="size">
+            <X>1</X>
+            <Y>0.64</Y>
+            <Z>8.64</Z>
+          </Vector3>
+          <CoordinateFrame name="CFrame">
+            <X>-1741.5</X>
+            <Y>96.18</Y>
+            <Z>4.5</Z>
+            <R00>1.0</R00>
+            <R01>-0.0</R01>
+            <R02>0</R02>
+            <R10>0.0</R10>
+            <R11>1.0</R11>
+            <R12>0</R12>
+            <R20>0</R20>
+            <R21>0</R21>
+            <R22>1</R22>
+          </CoordinateFrame>
+        </Properties>
+      </Item>
+      <Item class="Part" referent="DESCENT27">
+        <Properties>
+          <string name="Name">Borde</string>
+          <bool name="Anchored">true</bool>
+          <bool name="CanCollide">true</bool>
+          <token name="shape">1</token>
+          <token name="Material">272</token>
+          <Color3uint8 name="Color3uint8">4289354565</Color3uint8>
+          <Vector3 name="size">
+            <X>1</X>
+            <Y>0.14</Y>
+            <Z>8.65286</Z>
+          </Vector3>
+          <CoordinateFrame name="CFrame">
+            <X>-1741.5</X>
+            <Y>96.43</Y>
+            <Z>4.5</Z>
+            <R00>1.0</R00>
+            <R01>-0.0</R01>
+            <R02>0</R02>
+            <R10>0.0</R10>
+            <R11>1.0</R11>
+            <R12>0</R12>
+            <R20>0</R20>
+            <R21>0</R21>
+            <R22>1</R22>
+          </CoordinateFrame>
+        </Properties>
+      </Item>
+      <Item class="Part" referent="DESCENT28">
+        <Properties>
+          <string name="Name">Peldaño</string>
+          <bool name="Anchored">true</bool>
+          <bool name="CanCollide">true</bool>
+          <token name="shape">1</token>
+          <token name="Material">848</token>
+          <Color3uint8 name="Color3uint8">4288236856</Color3uint8>
+          <Vector3 name="size">
+            <X>1</X>
+            <Y>0.64</Y>
+            <Z>8.64</Z>
+          </Vector3>
+          <CoordinateFrame name="CFrame">
+            <X>-1741.5</X>
+            <Y>90.68</Y>
+            <Z>13.5</Z>
+            <R00>1.0</R00>
+            <R01>-0.0</R01>
+            <R02>0</R02>
+            <R10>0.0</R10>
+            <R11>1.0</R11>
+            <R12>0</R12>
+            <R20>0</R20>
+            <R21>0</R21>
+            <R22>1</R22>
+          </CoordinateFrame>
+        </Properties>
+      </Item>
+      <Item class="Part" referent="DESCENT29">
+        <Properties>
+          <string name="Name">Borde</string>
+          <bool name="Anchored">true</bool>
+          <bool name="CanCollide">true</bool>
+          <token name="shape">1</token>
+          <token name="Material">272</token>
+          <Color3uint8 name="Color3uint8">4289354565</Color3uint8>
+          <Vector3 name="size">
+            <X>1</X>
+            <Y>0.14</Y>
+            <Z>8.65286</Z>
+          </Vector3>
+          <CoordinateFrame name="CFrame">
+            <X>-1741.5</X>
+            <Y>90.93</Y>
+            <Z>13.5</Z>
+            <R00>1.0</R00>
+            <R01>-0.0</R01>
+            <R02>0</R02>
+            <R10>0.0</R10>
+            <R11>1.0</R11>
+            <R12>0</R12>
+            <R20>0</R20>
+            <R21>0</R21>
+            <R22>1</R22>
+          </CoordinateFrame>
+        </Properties>
+      </Item>
+      <Item class="Part" referent="DESCENT30">
+        <Properties>
+          <string name="Name">Peldaño</string>
+          <bool name="Anchored">true</bool>
+          <bool name="CanCollide">true</bool>
+          <token name="shape">1</token>
+          <token name="Material">848</token>
+          <Color3uint8 name="Color3uint8">4288236856</Color3uint8>
+          <Vector3 name="size">
+            <X>1</X>
+            <Y>0.64</Y>
+            <Z>8.64</Z>
+          </Vector3>
+          <CoordinateFrame name="CFrame">
+            <X>-1740.5</X>
+            <Y>95.68</Y>
+            <Z>4.5</Z>
+            <R00>1.0</R00>
+            <R01>-0.0</R01>
+            <R02>0</R02>
+            <R10>0.0</R10>
+            <R11>1.0</R11>
+            <R12>0</R12>
+            <R20>0</R20>
+            <R21>0</R21>
+            <R22>1</R22>
+          </CoordinateFrame>
+        </Properties>
+      </Item>
+      <Item class="Part" referent="DESCENT31">
+        <Properties>
+          <string name="Name">Borde</string>
+          <bool name="Anchored">true</bool>
+          <bool name="CanCollide">true</bool>
+          <token name="shape">1</token>
+          <token name="Material">272</token>
+          <Color3uint8 name="Color3uint8">4289354565</Color3uint8>
+          <Vector3 name="size">
+            <X>1</X>
+            <Y>0.14</Y>
+            <Z>8.65286</Z>
+          </Vector3>
+          <CoordinateFrame name="CFrame">
+            <X>-1740.5</X>
+            <Y>95.93</Y>
+            <Z>4.5</Z>
+            <R00>1.0</R00>
+            <R01>-0.0</R01>
+            <R02>0</R02>
+            <R10>0.0</R10>
+            <R11>1.0</R11>
+            <R12>0</R12>
+            <R20>0</R20>
+            <R21>0</R21>
+            <R22>1</R22>
+          </CoordinateFrame>
+        </Properties>
+      </Item>
+      <Item class="Part" referent="DESCENT32">
+        <Properties>
+          <string name="Name">Peldaño</string>
+          <bool name="Anchored">true</bool>
+          <bool name="CanCollide">true</bool>
+          <token name="shape">1</token>
+          <token name="Material">848</token>
+          <Color3uint8 name="Color3uint8">4288236856</Color3uint8>
+          <Vector3 name="size">
+            <X>1</X>
+            <Y>0.64</Y>
+            <Z>8.64</Z>
+          </Vector3>
+          <CoordinateFrame name="CFrame">
+            <X>-1740.5</X>
+            <Y>91.18</Y>
+            <Z>13.5</Z>
+            <R00>1.0</R00>
+            <R01>-0.0</R01>
+            <R02>0</R02>
+            <R10>0.0</R10>
+            <R11>1.0</R11>
+            <R12>0</R12>
+            <R20>0</R20>
+            <R21>0</R21>
+            <R22>1</R22>
+          </CoordinateFrame>
+        </Properties>
+      </Item>
+      <Item class="Part" referent="DESCENT33">
+        <Properties>
+          <string name="Name">Borde</string>
+          <bool name="Anchored">true</bool>
+          <bool name="CanCollide">true</bool>
+          <token name="shape">1</token>
+          <token name="Material">272</token>
+          <Color3uint8 name="Color3uint8">4289354565</Color3uint8>
+          <Vector3 name="size">
+            <X>1</X>
+            <Y>0.14</Y>
+            <Z>8.65286</Z>
+          </Vector3>
+          <CoordinateFrame name="CFrame">
+            <X>-1740.5</X>
+            <Y>91.43</Y>
+            <Z>13.5</Z>
+            <R00>1.0</R00>
+            <R01>-0.0</R01>
+            <R02>0</R02>
+            <R10>0.0</R10>
+            <R11>1.0</R11>
+            <R12>0</R12>
+            <R20>0</R20>
+            <R21>0</R21>
+            <R22>1</R22>
+          </CoordinateFrame>
+        </Properties>
+      </Item>
+      <Item class="Part" referent="DESCENT34">
+        <Properties>
+          <string name="Name">Peldaño</string>
+          <bool name="Anchored">true</bool>
+          <bool name="CanCollide">true</bool>
+          <token name="shape">1</token>
+          <token name="Material">848</token>
+          <Color3uint8 name="Color3uint8">4288236856</Color3uint8>
+          <Vector3 name="size">
+            <X>1</X>
+            <Y>0.64</Y>
+            <Z>8.64</Z>
+          </Vector3>
+          <CoordinateFrame name="CFrame">
+            <X>-1739.5</X>
+            <Y>95.18</Y>
+            <Z>4.5</Z>
+            <R00>1.0</R00>
+            <R01>-0.0</R01>
+            <R02>0</R02>
+            <R10>0.0</R10>
+            <R11>1.0</R11>
+            <R12>0</R12>
+            <R20>0</R20>
+            <R21>0</R21>
+            <R22>1</R22>
+          </CoordinateFrame>
+        </Properties>
+      </Item>
+      <Item class="Part" referent="DESCENT35">
+        <Properties>
+          <string name="Name">Borde</string>
+          <bool name="Anchored">true</bool>
+          <bool name="CanCollide">true</bool>
+          <token name="shape">1</token>
+          <token name="Material">272</token>
+          <Color3uint8 name="Color3uint8">4289354565</Color3uint8>
+          <Vector3 name="size">
+            <X>1</X>
+            <Y>0.14</Y>
+            <Z>8.65286</Z>
+          </Vector3>
+          <CoordinateFrame name="CFrame">
+            <X>-1739.5</X>
+            <Y>95.43</Y>
+            <Z>4.5</Z>
+            <R00>1.0</R00>
+            <R01>-0.0</R01>
+            <R02>0</R02>
+            <R10>0.0</R10>
+            <R11>1.0</R11>
+            <R12>0</R12>
+            <R20>0</R20>
+            <R21>0</R21>
+            <R22>1</R22>
+          </CoordinateFrame>
+        </Properties>
+      </Item>
+      <Item class="Part" referent="DESCENT36">
+        <Properties>
+          <string name="Name">Peldaño</string>
+          <bool name="Anchored">true</bool>
+          <bool name="CanCollide">true</bool>
+          <token name="shape">1</token>
+          <token name="Material">848</token>
+          <Color3uint8 name="Color3uint8">4288236856</Color3uint8>
+          <Vector3 name="size">
+            <X>1</X>
+            <Y>0.64</Y>
+            <Z>8.64</Z>
+          </Vector3>
+          <CoordinateFrame name="CFrame">
+            <X>-1739.5</X>
+            <Y>91.68</Y>
+            <Z>13.5</Z>
+            <R00>1.0</R00>
+            <R01>-0.0</R01>
+            <R02>0</R02>
+            <R10>0.0</R10>
+            <R11>1.0</R11>
+            <R12>0</R12>
+            <R20>0</R20>
+            <R21>0</R21>
+            <R22>1</R22>
+          </CoordinateFrame>
+        </Properties>
+      </Item>
+      <Item class="Part" referent="DESCENT37">
+        <Properties>
+          <string name="Name">Borde</string>
+          <bool name="Anchored">true</bool>
+          <bool name="CanCollide">true</bool>
+          <token name="shape">1</token>
+          <token name="Material">272</token>
+          <Color3uint8 name="Color3uint8">4289354565</Color3uint8>
+          <Vector3 name="size">
+            <X>1</X>
+            <Y>0.14</Y>
+            <Z>8.65286</Z>
+          </Vector3>
+          <CoordinateFrame name="CFrame">
+            <X>-1739.5</X>
+            <Y>91.93</Y>
+            <Z>13.5</Z>
+            <R00>1.0</R00>
+            <R01>-0.0</R01>
+            <R02>0</R02>
+            <R10>0.0</R10>
+            <R11>1.0</R11>
+            <R12>0</R12>
+            <R20>0</R20>
+            <R21>0</R21>
+            <R22>1</R22>
+          </CoordinateFrame>
+        </Properties>
+      </Item>
+      <Item class="Part" referent="DESCENT38">
+        <Properties>
+          <string name="Name">Peldaño</string>
+          <bool name="Anchored">true</bool>
+          <bool name="CanCollide">true</bool>
+          <token name="shape">1</token>
+          <token name="Material">848</token>
+          <Color3uint8 name="Color3uint8">4288236856</Color3uint8>
+          <Vector3 name="size">
+            <X>1</X>
+            <Y>0.64</Y>
+            <Z>8.64</Z>
+          </Vector3>
+          <CoordinateFrame name="CFrame">
+            <X>-1738.5</X>
+            <Y>94.68</Y>
+            <Z>4.5</Z>
+            <R00>1.0</R00>
+            <R01>-0.0</R01>
+            <R02>0</R02>
+            <R10>0.0</R10>
+            <R11>1.0</R11>
+            <R12>0</R12>
+            <R20>0</R20>
+            <R21>0</R21>
+            <R22>1</R22>
+          </CoordinateFrame>
+        </Properties>
+      </Item>
+      <Item class="Part" referent="DESCENT39">
+        <Properties>
+          <string name="Name">Borde</string>
+          <bool name="Anchored">true</bool>
+          <bool name="CanCollide">true</bool>
+          <token name="shape">1</token>
+          <token name="Material">272</token>
+          <Color3uint8 name="Color3uint8">4289354565</Color3uint8>
+          <Vector3 name="size">
+            <X>1</X>
+            <Y>0.14</Y>
+            <Z>8.65286</Z>
+          </Vector3>
+          <CoordinateFrame name="CFrame">
+            <X>-1738.5</X>
+            <Y>94.93</Y>
+            <Z>4.5</Z>
+            <R00>1.0</R00>
+            <R01>-0.0</R01>
+            <R02>0</R02>
+            <R10>0.0</R10>
+            <R11>1.0</R11>
+            <R12>0</R12>
+            <R20>0</R20>
+            <R21>0</R21>
+            <R22>1</R22>
+          </CoordinateFrame>
+        </Properties>
+      </Item>
+      <Item class="Part" referent="DESCENT40">
+        <Properties>
+          <string name="Name">Peldaño</string>
+          <bool name="Anchored">true</bool>
+          <bool name="CanCollide">true</bool>
+          <token name="shape">1</token>
+          <token name="Material">848</token>
+          <Color3uint8 name="Color3uint8">4288236856</Color3uint8>
+          <Vector3 name="size">
+            <X>1</X>
+            <Y>0.64</Y>
+            <Z>8.64</Z>
+          </Vector3>
+          <CoordinateFrame name="CFrame">
+            <X>-1738.5</X>
+            <Y>92.18</Y>
+            <Z>13.5</Z>
+            <R00>1.0</R00>
+            <R01>-0.0</R01>
+            <R02>0</R02>
+            <R10>0.0</R10>
+            <R11>1.0</R11>
+            <R12>0</R12>
+            <R20>0</R20>
+            <R21>0</R21>
+            <R22>1</R22>
+          </CoordinateFrame>
+        </Properties>
+      </Item>
+      <Item class="Part" referent="DESCENT41">
+        <Properties>
+          <string name="Name">Borde</string>
+          <bool name="Anchored">true</bool>
+          <bool name="CanCollide">true</bool>
+          <token name="shape">1</token>
+          <token name="Material">272</token>
+          <Color3uint8 name="Color3uint8">4289354565</Color3uint8>
+          <Vector3 name="size">
+            <X>1</X>
+            <Y>0.14</Y>
+            <Z>8.65286</Z>
+          </Vector3>
+          <CoordinateFrame name="CFrame">
+            <X>-1738.5</X>
+            <Y>92.43</Y>
+            <Z>13.5</Z>
+            <R00>1.0</R00>
+            <R01>-0.0</R01>
+            <R02>0</R02>
+            <R10>0.0</R10>
+            <R11>1.0</R11>
+            <R12>0</R12>
+            <R20>0</R20>
+            <R21>0</R21>
+            <R22>1</R22>
+          </CoordinateFrame>
+        </Properties>
+      </Item>
+      <Item class="Part" referent="DESCENT42">
+        <Properties>
+          <string name="Name">Peldaño</string>
+          <bool name="Anchored">true</bool>
+          <bool name="CanCollide">true</bool>
+          <token name="shape">1</token>
+          <token name="Material">848</token>
+          <Color3uint8 name="Color3uint8">4288236856</Color3uint8>
+          <Vector3 name="size">
+            <X>1</X>
+            <Y>0.64</Y>
+            <Z>8.64</Z>
+          </Vector3>
+          <CoordinateFrame name="CFrame">
+            <X>-1737.5</X>
+            <Y>94.18</Y>
+            <Z>4.5</Z>
+            <R00>1.0</R00>
+            <R01>-0.0</R01>
+            <R02>0</R02>
+            <R10>0.0</R10>
+            <R11>1.0</R11>
+            <R12>0</R12>
+            <R20>0</R20>
+            <R21>0</R21>
+            <R22>1</R22>
+          </CoordinateFrame>
+        </Properties>
+      </Item>
+      <Item class="Part" referent="DESCENT43">
+        <Properties>
+          <string name="Name">Borde</string>
+          <bool name="Anchored">true</bool>
+          <bool name="CanCollide">true</bool>
+          <token name="shape">1</token>
+          <token name="Material">272</token>
+          <Color3uint8 name="Color3uint8">4289354565</Color3uint8>
+          <Vector3 name="size">
+            <X>1</X>
+            <Y>0.14</Y>
+            <Z>8.65286</Z>
+          </Vector3>
+          <CoordinateFrame name="CFrame">
+            <X>-1737.5</X>
+            <Y>94.43</Y>
+            <Z>4.5</Z>
+            <R00>1.0</R00>
+            <R01>-0.0</R01>
+            <R02>0</R02>
+            <R10>0.0</R10>
+            <R11>1.0</R11>
+            <R12>0</R12>
+            <R20>0</R20>
+            <R21>0</R21>
+            <R22>1</R22>
+          </CoordinateFrame>
+        </Properties>
+      </Item>
+      <Item class="Part" referent="DESCENT44">
+        <Properties>
+          <string name="Name">Peldaño</string>
+          <bool name="Anchored">true</bool>
+          <bool name="CanCollide">true</bool>
+          <token name="shape">1</token>
+          <token name="Material">848</token>
+          <Color3uint8 name="Color3uint8">4288236856</Color3uint8>
+          <Vector3 name="size">
+            <X>1</X>
+            <Y>0.64</Y>
+            <Z>8.64</Z>
+          </Vector3>
+          <CoordinateFrame name="CFrame">
+            <X>-1737.5</X>
+            <Y>92.68</Y>
+            <Z>13.5</Z>
+            <R00>1.0</R00>
+            <R01>-0.0</R01>
+            <R02>0</R02>
+            <R10>0.0</R10>
+            <R11>1.0</R11>
+            <R12>0</R12>
+            <R20>0</R20>
+            <R21>0</R21>
+            <R22>1</R22>
+          </CoordinateFrame>
+        </Properties>
+      </Item>
+      <Item class="Part" referent="DESCENT45">
+        <Properties>
+          <string name="Name">Borde</string>
+          <bool name="Anchored">true</bool>
+          <bool name="CanCollide">true</bool>
+          <token name="shape">1</token>
+          <token name="Material">272</token>
+          <Color3uint8 name="Color3uint8">4289354565</Color3uint8>
+          <Vector3 name="size">
+            <X>1</X>
+            <Y>0.14</Y>
+            <Z>8.65286</Z>
+          </Vector3>
+          <CoordinateFrame name="CFrame">
+            <X>-1737.5</X>
+            <Y>92.93</Y>
+            <Z>13.5</Z>
+            <R00>1.0</R00>
+            <R01>-0.0</R01>
+            <R02>0</R02>
+            <R10>0.0</R10>
+            <R11>1.0</R11>
+            <R12>0</R12>
+            <R20>0</R20>
+            <R21>0</R21>
+            <R22>1</R22>
+          </CoordinateFrame>
+        </Properties>
+      </Item>
+      <Item class="Part" referent="DESCENT46">
+        <Properties>
+          <string name="Name">Peldaño</string>
+          <bool name="Anchored">true</bool>
+          <bool name="CanCollide">true</bool>
+          <token name="shape">1</token>
+          <token name="Material">848</token>
+          <Color3uint8 name="Color3uint8">4288236856</Color3uint8>
+          <Vector3 name="size">
+            <X>1</X>
+            <Y>0.64</Y>
+            <Z>8.64</Z>
+          </Vector3>
+          <CoordinateFrame name="CFrame">
+            <X>-1736.5</X>
+            <Y>93.68</Y>
+            <Z>4.5</Z>
+            <R00>1.0</R00>
+            <R01>-0.0</R01>
+            <R02>0</R02>
+            <R10>0.0</R10>
+            <R11>1.0</R11>
+            <R12>0</R12>
+            <R20>0</R20>
+            <R21>0</R21>
+            <R22>1</R22>
+          </CoordinateFrame>
+        </Properties>
+      </Item>
+      <Item class="Part" referent="DESCENT47">
+        <Properties>
+          <string name="Name">Borde</string>
+          <bool name="Anchored">true</bool>
+          <bool name="CanCollide">true</bool>
+          <token name="shape">1</token>
+          <token name="Material">272</token>
+          <Color3uint8 name="Color3uint8">4289354565</Color3uint8>
+          <Vector3 name="size">
+            <X>1</X>
+            <Y>0.14</Y>
+            <Z>8.65286</Z>
+          </Vector3>
+          <CoordinateFrame name="CFrame">
+            <X>-1736.5</X>
+            <Y>93.93</Y>
+            <Z>4.5</Z>
+            <R00>1.0</R00>
+            <R01>-0.0</R01>
+            <R02>0</R02>
+            <R10>0.0</R10>
+            <R11>1.0</R11>
+            <R12>0</R12>
+            <R20>0</R20>
+            <R21>0</R21>
+            <R22>1</R22>
+          </CoordinateFrame>
+        </Properties>
+      </Item>
+      <Item class="Part" referent="DESCENT48">
+        <Properties>
+          <string name="Name">Peldaño</string>
+          <bool name="Anchored">true</bool>
+          <bool name="CanCollide">true</bool>
+          <token name="shape">1</token>
+          <token name="Material">848</token>
+          <Color3uint8 name="Color3uint8">4288236856</Color3uint8>
+          <Vector3 name="size">
+            <X>1</X>
+            <Y>0.64</Y>
+            <Z>8.64</Z>
+          </Vector3>
+          <CoordinateFrame name="CFrame">
+            <X>-1736.5</X>
+            <Y>93.18</Y>
+            <Z>13.5</Z>
+            <R00>1.0</R00>
+            <R01>-0.0</R01>
+            <R02>0</R02>
+            <R10>0.0</R10>
+            <R11>1.0</R11>
+            <R12>0</R12>
+            <R20>0</R20>
+            <R21>0</R21>
+            <R22>1</R22>
+          </CoordinateFrame>
+        </Properties>
+      </Item>
+      <Item class="Part" referent="DESCENT49">
+        <Properties>
+          <string name="Name">Borde</string>
+          <bool name="Anchored">true</bool>
+          <bool name="CanCollide">true</bool>
+          <token name="shape">1</token>
+          <token name="Material">272</token>
+          <Color3uint8 name="Color3uint8">4289354565</Color3uint8>
+          <Vector3 name="size">
+            <X>1</X>
+            <Y>0.14</Y>
+            <Z>8.65286</Z>
+          </Vector3>
+          <CoordinateFrame name="CFrame">
+            <X>-1736.5</X>
+            <Y>93.43</Y>
+            <Z>13.5</Z>
+            <R00>1.0</R00>
+            <R01>-0.0</R01>
+            <R02>0</R02>
+            <R10>0.0</R10>
+            <R11>1.0</R11>
+            <R12>0</R12>
+            <R20>0</R20>
+            <R21>0</R21>
+            <R22>1</R22>
+          </CoordinateFrame>
+        </Properties>
+      </Item>
+      <Item class="Part" referent="DESCENT50">
+        <Properties>
+          <string name="Name">Pasamanos</string>
+          <bool name="Anchored">true</bool>
+          <bool name="CanCollide">true</bool>
+          <token name="shape">1</token>
+          <token name="Material">512</token>
+          <Color3uint8 name="Color3uint8">4284887847</Color3uint8>
+          <Vector3 name="size">
+            <X>13.42</X>
+            <Y>0.2</Y>
+            <Z>0.28286</Z>
+          </Vector3>
+          <CoordinateFrame name="CFrame">
+            <X>-1742.0</X>
+            <Y>99.7</Y>
+            <Z>0.41143</Z>
+            <R00>0.8944271909999159</R00>
+            <R01>0.4472135954999579</R01>
+            <R02>0</R02>
+            <R10>-0.4472135954999579</R10>
+            <R11>0.8944271909999159</R11>
+            <R12>0</R12>
+            <R20>0</R20>
+            <R21>0</R21>
+            <R22>1</R22>
+          </CoordinateFrame>
+        </Properties>
+      </Item>
+      <Item class="Part" referent="DESCENT51">
+        <Properties>
+          <string name="Name">Soporte</string>
+          <bool name="Anchored">true</bool>
+          <bool name="CanCollide">true</bool>
+          <token name="shape">1</token>
+          <token name="Material">1088</token>
+          <Color3uint8 name="Color3uint8">4286742391</Color3uint8>
+          <Vector3 name="size">
+            <X>0.13</X>
+            <Y>2.9</Y>
+            <Z>0.16714</Z>
+          </Vector3>
+          <CoordinateFrame name="CFrame">
+            <X>-1748.0</X>
+            <Y>101.25</Y>
+            <Z>0.41143</Z>
+            <R00>1.0</R00>
+            <R01>-0.0</R01>
+            <R02>0</R02>
+            <R10>0.0</R10>
+            <R11>1.0</R11>
+            <R12>0</R12>
+            <R20>0</R20>
+            <R21>0</R21>
+            <R22>1</R22>
+          </CoordinateFrame>
+        </Properties>
+      </Item>
+      <Item class="Part" referent="DESCENT52">
+        <Properties>
+          <string name="Name">Soporte</string>
+          <bool name="Anchored">true</bool>
+          <bool name="CanCollide">true</bool>
+          <token name="shape">1</token>
+          <token name="Material">1088</token>
+          <Color3uint8 name="Color3uint8">4286742391</Color3uint8>
+          <Vector3 name="size">
+            <X>0.13</X>
+            <Y>2.9</Y>
+            <Z>0.16714</Z>
+          </Vector3>
+          <CoordinateFrame name="CFrame">
+            <X>-1746.0</X>
+            <Y>100.25</Y>
+            <Z>0.41143</Z>
+            <R00>1.0</R00>
+            <R01>-0.0</R01>
+            <R02>0</R02>
+            <R10>0.0</R10>
+            <R11>1.0</R11>
+            <R12>0</R12>
+            <R20>0</R20>
+            <R21>0</R21>
+            <R22>1</R22>
+          </CoordinateFrame>
+        </Properties>
+      </Item>
+      <Item class="Part" referent="DESCENT53">
+        <Properties>
+          <string name="Name">Soporte</string>
+          <bool name="Anchored">true</bool>
+          <bool name="CanCollide">true</bool>
+          <token name="shape">1</token>
+          <token name="Material">1088</token>
+          <Color3uint8 name="Color3uint8">4286742391</Color3uint8>
+          <Vector3 name="size">
+            <X>0.13</X>
+            <Y>2.9</Y>
+            <Z>0.16714</Z>
+          </Vector3>
+          <CoordinateFrame name="CFrame">
+            <X>-1744.0</X>
+            <Y>99.25</Y>
+            <Z>0.41143</Z>
+            <R00>1.0</R00>
+            <R01>-0.0</R01>
+            <R02>0</R02>
+            <R10>0.0</R10>
+            <R11>1.0</R11>
+            <R12>0</R12>
+            <R20>0</R20>
+            <R21>0</R21>
+            <R22>1</R22>
+          </CoordinateFrame>
+        </Properties>
+      </Item>
+      <Item class="Part" referent="DESCENT54">
+        <Properties>
+          <string name="Name">Soporte</string>
+          <bool name="Anchored">true</bool>
+          <bool name="CanCollide">true</bool>
+          <token name="shape">1</token>
+          <token name="Material">1088</token>
+          <Color3uint8 name="Color3uint8">4286742391</Color3uint8>
+          <Vector3 name="size">
+            <X>0.13</X>
+            <Y>2.9</Y>
+            <Z>0.16714</Z>
+          </Vector3>
+          <CoordinateFrame name="CFrame">
+            <X>-1742.0</X>
+            <Y>98.25</Y>
+            <Z>0.41143</Z>
+            <R00>1.0</R00>
+            <R01>-0.0</R01>
+            <R02>0</R02>
+            <R10>0.0</R10>
+            <R11>1.0</R11>
+            <R12>0</R12>
+            <R20>0</R20>
+            <R21>0</R21>
+            <R22>1</R22>
+          </CoordinateFrame>
+        </Properties>
+      </Item>
+      <Item class="Part" referent="DESCENT55">
+        <Properties>
+          <string name="Name">Soporte</string>
+          <bool name="Anchored">true</bool>
+          <bool name="CanCollide">true</bool>
+          <token name="shape">1</token>
+          <token name="Material">1088</token>
+          <Color3uint8 name="Color3uint8">4286742391</Color3uint8>
+          <Vector3 name="size">
+            <X>0.13</X>
+            <Y>2.9</Y>
+            <Z>0.16714</Z>
+          </Vector3>
+          <CoordinateFrame name="CFrame">
+            <X>-1740.0</X>
+            <Y>97.25</Y>
+            <Z>0.41143</Z>
+            <R00>1.0</R00>
+            <R01>-0.0</R01>
+            <R02>0</R02>
+            <R10>0.0</R10>
+            <R11>1.0</R11>
+            <R12>0</R12>
+            <R20>0</R20>
+            <R21>0</R21>
+            <R22>1</R22>
+          </CoordinateFrame>
+        </Properties>
+      </Item>
+      <Item class="Part" referent="DESCENT56">
+        <Properties>
+          <string name="Name">Soporte</string>
+          <bool name="Anchored">true</bool>
+          <bool name="CanCollide">true</bool>
+          <token name="shape">1</token>
+          <token name="Material">1088</token>
+          <Color3uint8 name="Color3uint8">4286742391</Color3uint8>
+          <Vector3 name="size">
+            <X>0.13</X>
+            <Y>2.9</Y>
+            <Z>0.16714</Z>
+          </Vector3>
+          <CoordinateFrame name="CFrame">
+            <X>-1738.0</X>
+            <Y>96.25</Y>
+            <Z>0.41143</Z>
+            <R00>1.0</R00>
+            <R01>-0.0</R01>
+            <R02>0</R02>
+            <R10>0.0</R10>
+            <R11>1.0</R11>
+            <R12>0</R12>
+            <R20>0</R20>
+            <R21>0</R21>
+            <R22>1</R22>
+          </CoordinateFrame>
+        </Properties>
+      </Item>
+      <Item class="Part" referent="DESCENT57">
+        <Properties>
+          <string name="Name">Soporte</string>
+          <bool name="Anchored">true</bool>
+          <bool name="CanCollide">true</bool>
+          <token name="shape">1</token>
+          <token name="Material">1088</token>
+          <Color3uint8 name="Color3uint8">4286742391</Color3uint8>
+          <Vector3 name="size">
+            <X>0.13</X>
+            <Y>2.9</Y>
+            <Z>0.16714</Z>
+          </Vector3>
+          <CoordinateFrame name="CFrame">
+            <X>-1736.0</X>
+            <Y>95.25</Y>
+            <Z>0.41143</Z>
+            <R00>1.0</R00>
+            <R01>-0.0</R01>
+            <R02>0</R02>
+            <R10>0.0</R10>
+            <R11>1.0</R11>
+            <R12>0</R12>
+            <R20>0</R20>
+            <R21>0</R21>
+            <R22>1</R22>
+          </CoordinateFrame>
+        </Properties>
+      </Item>
+      <Item class="Part" referent="DESCENT58">
+        <Properties>
+          <string name="Name">Pasamanos</string>
+          <bool name="Anchored">true</bool>
+          <bool name="CanCollide">true</bool>
+          <token name="shape">1</token>
+          <token name="Material">512</token>
+          <Color3uint8 name="Color3uint8">4284887847</Color3uint8>
+          <Vector3 name="size">
+            <X>13.42</X>
+            <Y>0.2</Y>
+            <Z>0.28286</Z>
+          </Vector3>
+          <CoordinateFrame name="CFrame">
+            <X>-1742.0</X>
+            <Y>93.7</Y>
+            <Z>17.46</Z>
+            <R00>0.8944271909999159</R00>
+            <R01>-0.4472135954999579</R01>
+            <R02>0</R02>
+            <R10>0.4472135954999579</R10>
+            <R11>0.8944271909999159</R11>
+            <R12>0</R12>
+            <R20>0</R20>
+            <R21>0</R21>
+            <R22>1</R22>
+          </CoordinateFrame>
+        </Properties>
+      </Item>
+      <Item class="Part" referent="DESCENT59">
+        <Properties>
+          <string name="Name">Soporte</string>
+          <bool name="Anchored">true</bool>
+          <bool name="CanCollide">true</bool>
+          <token name="shape">1</token>
+          <token name="Material">1088</token>
+          <Color3uint8 name="Color3uint8">4286742391</Color3uint8>
+          <Vector3 name="size">
+            <X>0.13</X>
+            <Y>2.9</Y>
+            <Z>0.16714</Z>
+          </Vector3>
+          <CoordinateFrame name="CFrame">
+            <X>-1748.0</X>
+            <Y>89.25</Y>
+            <Z>17.46</Z>
+            <R00>1.0</R00>
+            <R01>-0.0</R01>
+            <R02>0</R02>
+            <R10>0.0</R10>
+            <R11>1.0</R11>
+            <R12>0</R12>
+            <R20>0</R20>
+            <R21>0</R21>
+            <R22>1</R22>
+          </CoordinateFrame>
+        </Properties>
+      </Item>
+      <Item class="Part" referent="DESCENT60">
+        <Properties>
+          <string name="Name">Soporte</string>
+          <bool name="Anchored">true</bool>
+          <bool name="CanCollide">true</bool>
+          <token name="shape">1</token>
+          <token name="Material">1088</token>
+          <Color3uint8 name="Color3uint8">4286742391</Color3uint8>
+          <Vector3 name="size">
+            <X>0.13</X>
+            <Y>2.9</Y>
+            <Z>0.16714</Z>
+          </Vector3>
+          <CoordinateFrame name="CFrame">
+            <X>-1746.0</X>
+            <Y>90.25</Y>
+            <Z>17.46</Z>
+            <R00>1.0</R00>
+            <R01>-0.0</R01>
+            <R02>0</R02>
+            <R10>0.0</R10>
+            <R11>1.0</R11>
+            <R12>0</R12>
+            <R20>0</R20>
+            <R21>0</R21>
+            <R22>1</R22>
+          </CoordinateFrame>
+        </Properties>
+      </Item>
+      <Item class="Part" referent="DESCENT61">
+        <Properties>
+          <string name="Name">Soporte</string>
+          <bool name="Anchored">true</bool>
+          <bool name="CanCollide">true</bool>
+          <token name="shape">1</token>
+          <token name="Material">1088</token>
+          <Color3uint8 name="Color3uint8">4286742391</Color3uint8>
+          <Vector3 name="size">
+            <X>0.13</X>
+            <Y>2.9</Y>
+            <Z>0.16714</Z>
+          </Vector3>
+          <CoordinateFrame name="CFrame">
+            <X>-1744.0</X>
+            <Y>91.25</Y>
+            <Z>17.46</Z>
+            <R00>1.0</R00>
+            <R01>-0.0</R01>
+            <R02>0</R02>
+            <R10>0.0</R10>
+            <R11>1.0</R11>
+            <R12>0</R12>
+            <R20>0</R20>
+            <R21>0</R21>
+            <R22>1</R22>
+          </CoordinateFrame>
+        </Properties>
+      </Item>
+      <Item class="Part" referent="DESCENT62">
+        <Properties>
+          <string name="Name">Soporte</string>
+          <bool name="Anchored">true</bool>
+          <bool name="CanCollide">true</bool>
+          <token name="shape">1</token>
+          <token name="Material">1088</token>
+          <Color3uint8 name="Color3uint8">4286742391</Color3uint8>
+          <Vector3 name="size">
+            <X>0.13</X>
+            <Y>2.9</Y>
+            <Z>0.16714</Z>
+          </Vector3>
+          <CoordinateFrame name="CFrame">
+            <X>-1742.0</X>
+            <Y>92.25</Y>
+            <Z>17.46</Z>
+            <R00>1.0</R00>
+            <R01>-0.0</R01>
+            <R02>0</R02>
+            <R10>0.0</R10>
+            <R11>1.0</R11>
+            <R12>0</R12>
+            <R20>0</R20>
+            <R21>0</R21>
+            <R22>1</R22>
+          </CoordinateFrame>
+        </Properties>
+      </Item>
+      <Item class="Part" referent="DESCENT63">
+        <Properties>
+          <string name="Name">Soporte</string>
+          <bool name="Anchored">true</bool>
+          <bool name="CanCollide">true</bool>
+          <token name="shape">1</token>
+          <token name="Material">1088</token>
+          <Color3uint8 name="Color3uint8">4286742391</Color3uint8>
+          <Vector3 name="size">
+            <X>0.13</X>
+            <Y>2.9</Y>
+            <Z>0.16714</Z>
+          </Vector3>
+          <CoordinateFrame name="CFrame">
+            <X>-1740.0</X>
+            <Y>93.25</Y>
+            <Z>17.46</Z>
+            <R00>1.0</R00>
+            <R01>-0.0</R01>
+            <R02>0</R02>
+            <R10>0.0</R10>
+            <R11>1.0</R11>
+            <R12>0</R12>
+            <R20>0</R20>
+            <R21>0</R21>
+            <R22>1</R22>
+          </CoordinateFrame>
+        </Properties>
+      </Item>
+      <Item class="Part" referent="DESCENT64">
+        <Properties>
+          <string name="Name">Soporte</string>
+          <bool name="Anchored">true</bool>
+          <bool name="CanCollide">true</bool>
+          <token name="shape">1</token>
+          <token name="Material">1088</token>
+          <Color3uint8 name="Color3uint8">4286742391</Color3uint8>
+          <Vector3 name="size">
+            <X>0.13</X>
+            <Y>2.9</Y>
+            <Z>0.16714</Z>
+          </Vector3>
+          <CoordinateFrame name="CFrame">
+            <X>-1738.0</X>
+            <Y>94.25</Y>
+            <Z>17.46</Z>
+            <R00>1.0</R00>
+            <R01>-0.0</R01>
+            <R02>0</R02>
+            <R10>0.0</R10>
+            <R11>1.0</R11>
+            <R12>0</R12>
+            <R20>0</R20>
+            <R21>0</R21>
+            <R22>1</R22>
+          </CoordinateFrame>
+        </Properties>
+      </Item>
+      <Item class="Part" referent="DESCENT65">
+        <Properties>
+          <string name="Name">Soporte</string>
+          <bool name="Anchored">true</bool>
+          <bool name="CanCollide">true</bool>
+          <token name="shape">1</token>
+          <token name="Material">1088</token>
+          <Color3uint8 name="Color3uint8">4286742391</Color3uint8>
+          <Vector3 name="size">
+            <X>0.13</X>
+            <Y>2.9</Y>
+            <Z>0.16714</Z>
+          </Vector3>
+          <CoordinateFrame name="CFrame">
+            <X>-1736.0</X>
+            <Y>95.25</Y>
+            <Z>17.46</Z>
+            <R00>1.0</R00>
+            <R01>-0.0</R01>
+            <R02>0</R02>
+            <R10>0.0</R10>
+            <R11>1.0</R11>
+            <R12>0</R12>
+            <R20>0</R20>
+            <R21>0</R21>
+            <R22>1</R22>
+          </CoordinateFrame>
+        </Properties>
+      </Item>
+      <Item class="Part" referent="DESCENT66">
+        <Properties>
+          <string name="Name">Pasamanos</string>
+          <bool name="Anchored">true</bool>
+          <bool name="CanCollide">true</bool>
+          <token name="shape">1</token>
+          <token name="Material">512</token>
+          <Color3uint8 name="Color3uint8">4284887847</Color3uint8>
+          <Vector3 name="size">
+            <X>13.42</X>
+            <Y>0.2</Y>
+            <Z>0.28286</Z>
+          </Vector3>
+          <CoordinateFrame name="CFrame">
+            <X>-1742.0</X>
+            <Y>99.7</Y>
+            <Z>8.44714</Z>
+            <R00>0.8944271909999159</R00>
+            <R01>0.4472135954999579</R01>
+            <R02>0</R02>
+            <R10>-0.4472135954999579</R10>
+            <R11>0.8944271909999159</R11>
+            <R12>0</R12>
+            <R20>0</R20>
+            <R21>0</R21>
+            <R22>1</R22>
+          </CoordinateFrame>
+        </Properties>
+      </Item>
+      <Item class="Part" referent="DESCENT67">
+        <Properties>
+          <string name="Name">Soporte</string>
+          <bool name="Anchored">true</bool>
+          <bool name="CanCollide">true</bool>
+          <token name="shape">1</token>
+          <token name="Material">1088</token>
+          <Color3uint8 name="Color3uint8">4286742391</Color3uint8>
+          <Vector3 name="size">
+            <X>0.13</X>
+            <Y>2.9</Y>
+            <Z>0.16714</Z>
+          </Vector3>
+          <CoordinateFrame name="CFrame">
+            <X>-1748.0</X>
+            <Y>101.25</Y>
+            <Z>8.44714</Z>
+            <R00>1.0</R00>
+            <R01>-0.0</R01>
+            <R02>0</R02>
+            <R10>0.0</R10>
+            <R11>1.0</R11>
+            <R12>0</R12>
+            <R20>0</R20>
+            <R21>0</R21>
+            <R22>1</R22>
+          </CoordinateFrame>
+        </Properties>
+      </Item>
+      <Item class="Part" referent="DESCENT68">
+        <Properties>
+          <string name="Name">Soporte</string>
+          <bool name="Anchored">true</bool>
+          <bool name="CanCollide">true</bool>
+          <token name="shape">1</token>
+          <token name="Material">1088</token>
+          <Color3uint8 name="Color3uint8">4286742391</Color3uint8>
+          <Vector3 name="size">
+            <X>0.13</X>
+            <Y>2.9</Y>
+            <Z>0.16714</Z>
+          </Vector3>
+          <CoordinateFrame name="CFrame">
+            <X>-1746.0</X>
+            <Y>100.25</Y>
+            <Z>8.44714</Z>
+            <R00>1.0</R00>
+            <R01>-0.0</R01>
+            <R02>0</R02>
+            <R10>0.0</R10>
+            <R11>1.0</R11>
+            <R12>0</R12>
+            <R20>0</R20>
+            <R21>0</R21>
+            <R22>1</R22>
+          </CoordinateFrame>
+        </Properties>
+      </Item>
+      <Item class="Part" referent="DESCENT69">
+        <Properties>
+          <string name="Name">Soporte</string>
+          <bool name="Anchored">true</bool>
+          <bool name="CanCollide">true</bool>
+          <token name="shape">1</token>
+          <token name="Material">1088</token>
+          <Color3uint8 name="Color3uint8">4286742391</Color3uint8>
+          <Vector3 name="size">
+            <X>0.13</X>
+            <Y>2.9</Y>
+            <Z>0.16714</Z>
+          </Vector3>
+          <CoordinateFrame name="CFrame">
+            <X>-1744.0</X>
+            <Y>99.25</Y>
+            <Z>8.44714</Z>
+            <R00>1.0</R00>
+            <R01>-0.0</R01>
+            <R02>0</R02>
+            <R10>0.0</R10>
+            <R11>1.0</R11>
+            <R12>0</R12>
+            <R20>0</R20>
+            <R21>0</R21>
+            <R22>1</R22>
+          </CoordinateFrame>
+        </Properties>
+      </Item>
+      <Item class="Part" referent="DESCENT70">
+        <Properties>
+          <string name="Name">Soporte</string>
+          <bool name="Anchored">true</bool>
+          <bool name="CanCollide">true</bool>
+          <token name="shape">1</token>
+          <token name="Material">1088</token>
+          <Color3uint8 name="Color3uint8">4286742391</Color3uint8>
+          <Vector3 name="size">
+            <X>0.13</X>
+            <Y>2.9</Y>
+            <Z>0.16714</Z>
+          </Vector3>
+          <CoordinateFrame name="CFrame">
+            <X>-1742.0</X>
+            <Y>98.25</Y>
+            <Z>8.44714</Z>
+            <R00>1.0</R00>
+            <R01>-0.0</R01>
+            <R02>0</R02>
+            <R10>0.0</R10>
+            <R11>1.0</R11>
+            <R12>0</R12>
+            <R20>0</R20>
+            <R21>0</R21>
+            <R22>1</R22>
+          </CoordinateFrame>
+        </Properties>
+      </Item>
+      <Item class="Part" referent="DESCENT71">
+        <Properties>
+          <string name="Name">Soporte</string>
+          <bool name="Anchored">true</bool>
+          <bool name="CanCollide">true</bool>
+          <token name="shape">1</token>
+          <token name="Material">1088</token>
+          <Color3uint8 name="Color3uint8">4286742391</Color3uint8>
+          <Vector3 name="size">
+            <X>0.13</X>
+            <Y>2.9</Y>
+            <Z>0.16714</Z>
+          </Vector3>
+          <CoordinateFrame name="CFrame">
+            <X>-1740.0</X>
+            <Y>97.25</Y>
+            <Z>8.44714</Z>
+            <R00>1.0</R00>
+            <R01>-0.0</R01>
+            <R02>0</R02>
+            <R10>0.0</R10>
+            <R11>1.0</R11>
+            <R12>0</R12>
+            <R20>0</R20>
+            <R21>0</R21>
+            <R22>1</R22>
+          </CoordinateFrame>
+        </Properties>
+      </Item>
+      <Item class="Part" referent="DESCENT72">
+        <Properties>
+          <string name="Name">Soporte</string>
+          <bool name="Anchored">true</bool>
+          <bool name="CanCollide">true</bool>
+          <token name="shape">1</token>
+          <token name="Material">1088</token>
+          <Color3uint8 name="Color3uint8">4286742391</Color3uint8>
+          <Vector3 name="size">
+            <X>0.13</X>
+            <Y>2.9</Y>
+            <Z>0.16714</Z>
+          </Vector3>
+          <CoordinateFrame name="CFrame">
+            <X>-1738.0</X>
+            <Y>96.25</Y>
+            <Z>8.44714</Z>
+            <R00>1.0</R00>
+            <R01>-0.0</R01>
+            <R02>0</R02>
+            <R10>0.0</R10>
+            <R11>1.0</R11>
+            <R12>0</R12>
+            <R20>0</R20>
+            <R21>0</R21>
+            <R22>1</R22>
+          </CoordinateFrame>
+        </Properties>
+      </Item>
+      <Item class="Part" referent="DESCENT73">
+        <Properties>
+          <string name="Name">Soporte</string>
+          <bool name="Anchored">true</bool>
+          <bool name="CanCollide">true</bool>
+          <token name="shape">1</token>
+          <token name="Material">1088</token>
+          <Color3uint8 name="Color3uint8">4286742391</Color3uint8>
+          <Vector3 name="size">
+            <X>0.13</X>
+            <Y>2.9</Y>
+            <Z>0.16714</Z>
+          </Vector3>
+          <CoordinateFrame name="CFrame">
+            <X>-1736.0</X>
+            <Y>95.25</Y>
+            <Z>8.44714</Z>
+            <R00>1.0</R00>
+            <R01>-0.0</R01>
+            <R02>0</R02>
+            <R10>0.0</R10>
+            <R11>1.0</R11>
+            <R12>0</R12>
+            <R20>0</R20>
+            <R21>0</R21>
+            <R22>1</R22>
+          </CoordinateFrame>
+        </Properties>
+      </Item>
+      <Item class="Part" referent="DESCENT74">
+        <Properties>
+          <string name="Name">Pasamanos</string>
+          <bool name="Anchored">true</bool>
+          <bool name="CanCollide">true</bool>
+          <token name="shape">1</token>
+          <token name="Material">512</token>
+          <Color3uint8 name="Color3uint8">4284887847</Color3uint8>
+          <Vector3 name="size">
+            <X>13.42</X>
+            <Y>0.2</Y>
+            <Z>0.28286</Z>
+          </Vector3>
+          <CoordinateFrame name="CFrame">
+            <X>-1742.0</X>
+            <Y>93.7</Y>
+            <Z>9.55286</Z>
+            <R00>0.8944271909999159</R00>
+            <R01>-0.4472135954999579</R01>
+            <R02>0</R02>
+            <R10>0.4472135954999579</R10>
+            <R11>0.8944271909999159</R11>
+            <R12>0</R12>
+            <R20>0</R20>
+            <R21>0</R21>
+            <R22>1</R22>
+          </CoordinateFrame>
+        </Properties>
+      </Item>
+      <Item class="Part" referent="DESCENT75">
+        <Properties>
+          <string name="Name">Soporte</string>
+          <bool name="Anchored">true</bool>
+          <bool name="CanCollide">true</bool>
+          <token name="shape">1</token>
+          <token name="Material">1088</token>
+          <Color3uint8 name="Color3uint8">4286742391</Color3uint8>
+          <Vector3 name="size">
+            <X>0.13</X>
+            <Y>2.9</Y>
+            <Z>0.16714</Z>
+          </Vector3>
+          <CoordinateFrame name="CFrame">
+            <X>-1748.0</X>
+            <Y>89.25</Y>
+            <Z>9.55286</Z>
+            <R00>1.0</R00>
+            <R01>-0.0</R01>
+            <R02>0</R02>
+            <R10>0.0</R10>
+            <R11>1.0</R11>
+            <R12>0</R12>
+            <R20>0</R20>
+            <R21>0</R21>
+            <R22>1</R22>
+          </CoordinateFrame>
+        </Properties>
+      </Item>
+      <Item class="Part" referent="DESCENT76">
+        <Properties>
+          <string name="Name">Soporte</string>
+          <bool name="Anchored">true</bool>
+          <bool name="CanCollide">true</bool>
+          <token name="shape">1</token>
+          <token name="Material">1088</token>
+          <Color3uint8 name="Color3uint8">4286742391</Color3uint8>
+          <Vector3 name="size">
+            <X>0.13</X>
+            <Y>2.9</Y>
+            <Z>0.16714</Z>
+          </Vector3>
+          <CoordinateFrame name="CFrame">
+            <X>-1746.0</X>
+            <Y>90.25</Y>
+            <Z>9.55286</Z>
+            <R00>1.0</R00>
+            <R01>-0.0</R01>
+            <R02>0</R02>
+            <R10>0.0</R10>
+            <R11>1.0</R11>
+            <R12>0</R12>
+            <R20>0</R20>
+            <R21>0</R21>
+            <R22>1</R22>
+          </CoordinateFrame>
+        </Properties>
+      </Item>
+      <Item class="Part" referent="DESCENT77">
+        <Properties>
+          <string name="Name">Soporte</string>
+          <bool name="Anchored">true</bool>
+          <bool name="CanCollide">true</bool>
+          <token name="shape">1</token>
+          <token name="Material">1088</token>
+          <Color3uint8 name="Color3uint8">4286742391</Color3uint8>
+          <Vector3 name="size">
+            <X>0.13</X>
+            <Y>2.9</Y>
+            <Z>0.16714</Z>
+          </Vector3>
+          <CoordinateFrame name="CFrame">
+            <X>-1744.0</X>
+            <Y>91.25</Y>
+            <Z>9.55286</Z>
+            <R00>1.0</R00>
+            <R01>-0.0</R01>
+            <R02>0</R02>
+            <R10>0.0</R10>
+            <R11>1.0</R11>
+            <R12>0</R12>
+            <R20>0</R20>
+            <R21>0</R21>
+            <R22>1</R22>
+          </CoordinateFrame>
+        </Properties>
+      </Item>
+      <Item class="Part" referent="DESCENT78">
+        <Properties>
+          <string name="Name">Soporte</string>
+          <bool name="Anchored">true</bool>
+          <bool name="CanCollide">true</bool>
+          <token name="shape">1</token>
+          <token name="Material">1088</token>
+          <Color3uint8 name="Color3uint8">4286742391</Color3uint8>
+          <Vector3 name="size">
+            <X>0.13</X>
+            <Y>2.9</Y>
+            <Z>0.16714</Z>
+          </Vector3>
+          <CoordinateFrame name="CFrame">
+            <X>-1742.0</X>
+            <Y>92.25</Y>
+            <Z>9.55286</Z>
+            <R00>1.0</R00>
+            <R01>-0.0</R01>
+            <R02>0</R02>
+            <R10>0.0</R10>
+            <R11>1.0</R11>
+            <R12>0</R12>
+            <R20>0</R20>
+            <R21>0</R21>
+            <R22>1</R22>
+          </CoordinateFrame>
+        </Properties>
+      </Item>
+      <Item class="Part" referent="DESCENT79">
+        <Properties>
+          <string name="Name">Soporte</string>
+          <bool name="Anchored">true</bool>
+          <bool name="CanCollide">true</bool>
+          <token name="shape">1</token>
+          <token name="Material">1088</token>
+          <Color3uint8 name="Color3uint8">4286742391</Color3uint8>
+          <Vector3 name="size">
+            <X>0.13</X>
+            <Y>2.9</Y>
+            <Z>0.16714</Z>
+          </Vector3>
+          <CoordinateFrame name="CFrame">
+            <X>-1740.0</X>
+            <Y>93.25</Y>
+            <Z>9.55286</Z>
+            <R00>1.0</R00>
+            <R01>-0.0</R01>
+            <R02>0</R02>
+            <R10>0.0</R10>
+            <R11>1.0</R11>
+            <R12>0</R12>
+            <R20>0</R20>
+            <R21>0</R21>
+            <R22>1</R22>
+          </CoordinateFrame>
+        </Properties>
+      </Item>
+      <Item class="Part" referent="DESCENT80">
+        <Properties>
+          <string name="Name">Soporte</string>
+          <bool name="Anchored">true</bool>
+          <bool name="CanCollide">true</bool>
+          <token name="shape">1</token>
+          <token name="Material">1088</token>
+          <Color3uint8 name="Color3uint8">4286742391</Color3uint8>
+          <Vector3 name="size">
+            <X>0.13</X>
+            <Y>2.9</Y>
+            <Z>0.16714</Z>
+          </Vector3>
+          <CoordinateFrame name="CFrame">
+            <X>-1738.0</X>
+            <Y>94.25</Y>
+            <Z>9.55286</Z>
+            <R00>1.0</R00>
+            <R01>-0.0</R01>
+            <R02>0</R02>
+            <R10>0.0</R10>
+            <R11>1.0</R11>
+            <R12>0</R12>
+            <R20>0</R20>
+            <R21>0</R21>
+            <R22>1</R22>
+          </CoordinateFrame>
+        </Properties>
+      </Item>
+      <Item class="Part" referent="DESCENT81">
+        <Properties>
+          <string name="Name">Soporte</string>
+          <bool name="Anchored">true</bool>
+          <bool name="CanCollide">true</bool>
+          <token name="shape">1</token>
+          <token name="Material">1088</token>
+          <Color3uint8 name="Color3uint8">4286742391</Color3uint8>
+          <Vector3 name="size">
+            <X>0.13</X>
+            <Y>2.9</Y>
+            <Z>0.16714</Z>
+          </Vector3>
+          <CoordinateFrame name="CFrame">
+            <X>-1736.0</X>
+            <Y>95.25</Y>
+            <Z>9.55286</Z>
+            <R00>1.0</R00>
+            <R01>-0.0</R01>
+            <R02>0</R02>
+            <R10>0.0</R10>
+            <R11>1.0</R11>
+            <R12>0</R12>
+            <R20>0</R20>
+            <R21>0</R21>
+            <R22>1</R22>
+          </CoordinateFrame>
+        </Properties>
+      </Item>
+      <Item class="Part" referent="DESCENT82">
+        <Properties>
+          <string name="Name">Barrera invisible de bajada</string>
+          <bool name="Anchored">true</bool>
+          <bool name="CanCollide">true</bool>
+          <token name="shape">1</token>
+          <token name="Material">272</token>
+          <Color3uint8 name="Color3uint8">4293054115</Color3uint8>
+          <Vector3 name="size">
+            <X>0.48</X>
+            <Y>12</Y>
+            <Z>9</Z>
+          </Vector3>
+          <CoordinateFrame name="CFrame">
+            <X>-1747.84</X>
+            <Y>105.5</Y>
+            <Z>4.5</Z>
             <R00>1.0</R00>
             <R01>-0.0</R01>
             <R02>0</R02>
@@ -73045,6 +74814,7 @@
             <R22>1</R22>
           </CoordinateFrame>
           <float name="Transparency">1</float>
+          <bool name="CastShadow">false</bool>
         </Properties>
       </Item>
     </Item>
