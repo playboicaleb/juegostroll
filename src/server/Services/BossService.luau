@@ -700,27 +700,31 @@ end
 
 function BossService.callPipe()
 	if not npcFolder then return false,"El mapa sigue cargando." end
-	if not pipeSkin then
-		if loadingPipe then return false,"Cargando el modelo de Pipe Cruz. Inténtalo en unos segundos." end
-		preparePipe()
-		if not pipeSkin then return false,"Roblox no cargó Pipe Cruz. Revisa el acceso al modelo 3317930683." end
-	end
 	if pipe then
 		meteor()
 		return true
 	end
+	-- Library access must never gate the event or delay the meteor.
+	local model = if pipeSkin then pipeSkin:Clone() else Models.localPipe()
+	model.Name = "Pipe Cruz"
 	cancelTauro()
-	local model = pipeSkin:Clone()
 	local ring = effect(center,Vector3.new(.18,32,32),Color3.fromRGB(255,71,28))
 	ring.Shape = Enum.PartType.Cylinder
 	ring.Orientation = Vector3.new(0,0,90)
 	ring.Transparency = .5
-	local event = {model=model,ring=ring,last={},damage={},max=BOSS_HEALTH*4}
+	local event = {model=model,catalog=pipeSkin~=nil,ring=ring,last={},damage={},max=BOSS_HEALTH*4}
 	pipe = event
 	Registry.get("GymService").blockForPipe(true)
 	Net.fireAll("Announce","☄️ ¡Meteorito en el centro! Gym cerrado y Tauro solo manual hasta vencer a Pipe Cruz. «¡Ignacio, estoy furioso contigo!»")
 	meteor()
 	task.delay(4,function()
+		-- Prefer the downloaded model if loading completed during the descent.
+		if pipeSkin and not event.catalog then
+			model:Destroy()
+			model = pipeSkin:Clone()
+			model.Name = "Pipe Cruz"
+			event.model = model
+		end
 		model:PivotTo(CFrame.new(center+Vector3.yAxis*9.5))
 		model.Parent = npcFolder
 		event.hp = event.max
