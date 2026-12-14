@@ -260,16 +260,18 @@ local function mount(role)
 		feedback.Text = "Guardando…"
 	end)
 	local songLayout = Instance.new("UIListLayout")
+	songLayout.SortOrder = Enum.SortOrder.LayoutOrder
 	songLayout.Padding = UDim.new(0, 5)
 	songLayout.Parent = songs
 	renderMusic = function()
 		resizeMusic()
 		nowLabel.Text = if musicNow then ("🎵 %s · puesta por %s"):format(musicNow.name, musicNow.by) else "Nada sonando"
 		for _, row in songs:GetChildren() do if row:IsA("Frame") then row:Destroy() end end
-		for _, song in musicSongs do
+		for index, song in musicSongs do
 			local row = Instance.new("Frame")
 			row.Size = UDim2.new(1, -5, 0, 44)
 			row.BackgroundColor3 = if musicNow and musicNow.id == song.id then Color3.fromRGB(52, 84, 70) else Color3.fromRGB(47, 45, 68)
+			row.LayoutOrder = if song.pinned then 0 else index
 			row.Parent = songs
 			UI.corner(row, 8)
 			local label = UI.label({ parent = row, text = ("%s  ·  %d  ·  %s"):format(song.name, song.id, song.by or "?"),
@@ -280,6 +282,11 @@ local function mount(role)
 			local play = UI.button({ parent = row, text = "▶", size = UDim2.new(0.18, 0, 1, 0),
 				position = UDim2.new(0.61, 0, 0, 0), colour = Color3.fromRGB(62, 120, 103) })
 			play.Activated:Connect(function() Net.fireServer("MusicAction", "play", tostring(song.id)) end)
+			if song.pinned then
+				UI.label({parent = row, text = "🔒 Fija", size = UDim2.new(.18,0,1,0),
+					position = UDim2.new(.81,0,0,0), scaled = false, textSize = 14})
+				continue
+			end
 			local remove = UI.button({ parent = row, text = "🗑", size = UDim2.new(0.18, 0, 1, 0),
 				position = UDim2.new(0.81, 0, 0, 0), colour = Color3.fromRGB(120, 66, 85) })
 			remove.Activated:Connect(function() Net.fireServer("MusicAction", "remove", tostring(song.id)) end)

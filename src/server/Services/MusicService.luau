@@ -64,10 +64,35 @@ local function sendNow(target: Player?)
 	end
 end
 
+-- Resolve the saved audio once by its playlist name, then protect its ID.
+local function pinnedSong(songs)
+	for _,song in songs do
+		if song.pinned then return song end
+	end
+	local titleOnly
+	for _,song in songs do
+		local key = string.lower(song.name):gsub("[^a-z0-9]","")
+		if key:find("astroboy",1,true) and key:find("devis",1,true) then
+			return song
+		end
+		if key == "astroboy" then
+			if string.lower(song.by or "") == "devis" then return song end
+			titleOnly = titleOnly or song
+		end
+	end
+	return titleOnly
+end
+
+local function pin(songs)
+	local song = pinnedSong(songs)
+	if song then song.pinned = true end
+end
+
 local function apply(newRecord)
 	newRecord = newRecord or { revision = 0, songs = {}, now = nil }
 	if newRecord.revision < record.revision then return false end
 	local changedNow = (newRecord.now and newRecord.now.at) ~= (record.now and record.now.at)
+	pin(newRecord.songs)
 	record = newRecord
 	if changedNow then
 		sendNow()
@@ -90,10 +115,13 @@ local function update(mutator): boolean
 		current = current or { revision = 0, songs = {}, now = nil }
 		local nextRecord = {
 			revision = current.revision + 1,
-			songs = table.clone(current.songs),
+			songs = {},
 			now = current.now,
 		}
+		for _,song in current.songs do table.insert(nextRecord.songs,table.clone(song)) end
+		pin(nextRecord.songs)
 		if mutator(nextRecord) == false then return nil end
+		pin(nextRecord.songs)
 		return nextRecord
 	end)
 	if not ok or not value then return false end
@@ -121,6 +149,13 @@ local function handle(player: Player, action: string, a: any, b: any)
 	end
 	lastAction[player] = t
 
+	if action == "add" or action == "remove" then
+		local locked = pinnedSong(record.songs)
+		if locked and locked.id == tonumber(tostring(a):match("(%d+)")) then
+			feedback(player,"🔒 Astroboy está fija. No se puede editar ni borrar.")
+			return
+		end
+	end
 	if action == "add" then
 		local id = tonumber((tostring(a):match("(%d+)")))
 		if not id or id < 1 then
@@ -145,6 +180,7 @@ local function handle(player: Player, action: string, a: any, b: any)
 			if #r.songs >= MAX_SONGS then return false end
 			for _, s in r.songs do
 				if s.id == id then
+					if s.pinned then return false end
 					s.name = name
 					s.by = by
 					return
@@ -159,6 +195,7 @@ local function handle(player: Player, action: string, a: any, b: any)
 		local saved = update(function(r)
 			for i, s in r.songs do
 				if s.id == id then
+					if s.pinned then return false end
 					table.remove(r.songs, i)
 					return
 				end
