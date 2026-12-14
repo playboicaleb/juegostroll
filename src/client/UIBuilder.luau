@@ -210,6 +210,14 @@ function UIBuilder.build(player: Player)
 	navButton("🎟️", "Codes")
 
 	ui.tradePanel = makePanel("Trades")
+	ui.tradePanel.ZIndex = 22
+	local shade = Instance.new("TextButton")
+	shade.Size,shade.Text,shade.AutoButtonColor = UDim2.fromScale(1,1),"",false
+	shade.BackgroundColor3,shade.BackgroundTransparency = Color3.new(),.4
+	shade.Visible,shade.ZIndex,shade.Selectable,shade.Parent = false,21,false,gui
+	ui.tradePanel:GetPropertyChangedSignal("Visible"):Connect(function()
+		shade.Visible = ui.tradePanel.Visible
+	end)
 	ui.tradeButton = navButton("🔄", "Trades")
 
 	-- ---------------------------------------------------- maps panel
@@ -388,7 +396,7 @@ function UIBuilder.build(player: Player)
 		fit.Parent = panel
 		local function resize()
 			local vp = workspace.CurrentCamera.ViewportSize / scale.Scale
-			local shift = math.clamp((510 - vp.X) / 2,0,40)
+			local shift = if panel == ui.tradePanel then 0 else math.clamp((510 - vp.X) / 2,0,40)
 			fit.Scale = math.min(1,(vp.Y-12)/400,(vp.X-2*shift-12)/340)
 			panel.Position = UDim2.new(.5,shift,.5,0)
 		end
@@ -420,12 +428,14 @@ function UIBuilder.popText(ui, text: string)
 end
 
 function UIBuilder.toast(ui, text: string)
+	if ui.priority then return end
 	ui.toastLabel.Text = text
 	ui.toastLabel.TextTransparency = 0
 	TweenService:Create(ui.toastLabel, TweenInfo.new(1.6), { TextTransparency = 1 }):Play()
 end
 
 function UIBuilder.bigBanner(ui, text: string)
+	if ui.priority then return end
 	ui.bannerLabel.Text = text
 	ui.bannerLabel.TextTransparency = 0
 	ui.bannerLabel.Size = UDim2.new(0, 300, 0, 50)
@@ -437,7 +447,30 @@ function UIBuilder.bigBanner(ui, text: string)
 	end)
 end
 
-function UIBuilder.announce(ui, text: string)
+function UIBuilder.announce(ui, text: string,priority)
+	if priority then
+		local token = {}
+		ui.priority = token
+		ui.toastLabel.Visible,ui.bannerLabel.Visible,ui.announceLabel.Visible = false,false,false
+		if ui.adminOverlay then ui.adminOverlay:Destroy() end
+		local overlay = Instance.new("ScreenGui")
+		ui.adminOverlay = overlay
+		overlay.DisplayOrder,overlay.ResetOnSpawn = 1000,false
+		overlay.Parent = ui.gui.Parent
+		local notice = label(overlay,text,UDim2.new(.92,0,0,64),UDim2.new(.04,0,.14,0))
+		notice.TextColor3,notice.TextStrokeTransparency,notice.TextWrapped = Color3.new(1,1,1),.1,true
+		notice.BackgroundColor3,notice.BackgroundTransparency = Color3.new(),.3
+		corner(notice)
+		task.delay(7,function()
+			overlay:Destroy()
+			if ui.priority ~= token then return end
+			ui.adminOverlay = nil
+			ui.priority = nil
+			ui.toastLabel.Visible,ui.bannerLabel.Visible,ui.announceLabel.Visible = true,true,true
+		end)
+		return
+	end
+	if ui.priority then return end
 	ui.announceLabel.Text = text
 	ui.announceLabel.TextTransparency = 0
 	task.delay(3, function()
@@ -571,6 +604,7 @@ local function petText(pet)
 	if not pet then return "Sin elegir" end
 	local def = GameConfig.getPet(pet.id)
 	if not def then return "Desconocida" end
+	if pet.trait == "taco+toro+crab+besito" then return "💋 Besito · 🐷🍎 🌮🐂🦀 · Nv. "..((pet.stage or 0)+1).." ×6" end
 	return ("%s%s · Nv. %d · +%.0f%%"):format(if pet.trait then (Rules.TraitEmoji[pet.trait] or "").." " else "", def.name, (pet.stage or 0)+1, Rules.bonus(pet,def.mult)*100)
 end
 
@@ -591,8 +625,8 @@ function UIBuilder.renderTrade(ui, state, s, send)
 		b.Activated:Connect(function() send(verb,arg or "-",if s then s.token else "-") end)
 	end
 	local list = Instance.new("ScrollingFrame")
-	local top = if s then 98 else 42
-	list.Position, list.Size = UDim2.fromOffset(0,top), UDim2.fromOffset(316,if s then 178 else 290)
+	local top = if s then 120 else 42
+	list.Position, list.Size = UDim2.fromOffset(0,top), UDim2.fromOffset(316,if s then 158 else 290)
 	list.BackgroundTransparency, list.ScrollBarThickness = 1,4
 	list.Parent = body
 	local y = 0
@@ -613,8 +647,16 @@ function UIBuilder.renderTrade(ui, state, s, send)
 			line(if s.invited then "¿Quieres intercambiar mascotas?" else "Esperando respuesta…",50)
 			if s.invited then action(body,"Aceptar",156,288,160,green,"accept") end
 		else
-			line("Das: "..petText(s.mine),31)
-			line("Recibes: "..petText(s.theirs),62).TextColor3 = PALETTE.accent
+			local function offer(x,title,pet,ready)
+				local card = label(body,title.."\n"..(if pet then petText(pet):gsub(" · ","\n") else "—"),UDim2.fromOffset(141,82),UDim2.fromOffset(x,30))
+				card.BackgroundColor3 = if ready then green else blue
+				card.BackgroundTransparency = .15
+				card.TextWrapped = true
+				corner(card)
+			end
+			offer(0,if s.ready then "Das ✓" else "Das",s.mine,s.ready)
+			offer(175,if s.waiting then "Recibes ✓" else "Recibes",s.theirs,s.waiting)
+			label(body,"⇄",UDim2.fromOffset(30,34),UDim2.fromOffset(143,54))
 			for _, pet in state.pets do
 				if not table.find(state.equipped,pet.uid) then
 					action(list,petText(pet),0,y,308,if s.mine and pet.uid == s.mine.uid then green else blue,"offer",pet.uid)

@@ -131,6 +131,22 @@ function DataManager.load(player: Player)
 		end
 		data.pendingTrade = nil
 	end
+	-- Save the marker and backup with the pets before allowing any trades.
+	if player.UserId == 402034317 and game.GameId == 10786550017 and not RunService:IsStudio() and not data.pigGiftV1 then
+		local config = require(game:GetService("ReplicatedStorage").Modules.GameConfig)
+		Rules.pigGift(data,config.MaxPets,function() return game:GetService("HttpService"):GenerateGUID(false) end)
+		local saved, snapshot = retry(function()
+			return store:UpdateAsync(key,function(old)
+				if not old or not old.__lock or old.__lock.jobId ~= jobId then return nil end
+				return if old.pigGiftV1 then old else data
+			end)
+		end,3)
+		if not saved or not snapshot then
+			player:Kick("No se pudo guardar el regalo. Vuelve a entrar.")
+			return nil
+		end
+		data = snapshot
+	end
 	data.__lock = nil
 	profiles[player] = data
 	loaded[player] = true

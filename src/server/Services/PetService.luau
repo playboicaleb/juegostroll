@@ -115,7 +115,7 @@ end
 
 -- During the "Tacos" event (AdminEvents sets TacoEventUntil) new pets can
 -- come with the "taco" trait; during a Chacales de Tauro raid (BossService
--- sets TauroUntil), with the "toro" trait. One trait per pet.
+-- sets TauroUntil), with the "toro" trait. Independent rolls can stack.
 -- Old saved pets simply have no `trait` field.
 local function active(attribute: string): boolean
 	local untilAt = workspace:GetAttribute(attribute)
@@ -126,8 +126,11 @@ local function newPet(id: string)
 	local owned: any = { id = id, uid = HttpService:GenerateGUID(false) }
 	if active("TacoEventUntil") and rng:NextNumber() < GameConfig.TacoEvent.traitChance then
 		owned.trait = "taco"
+	end
+	if active("CrabEventUntil") and rng:NextNumber() < 0.6 then
+		owned.trait = Rules.combine(owned.trait,"crab")
 	elseif active("TauroUntil") and rng:NextNumber() < GameConfig.ToroTraitChance then
-		owned.trait = "toro"
+		owned.trait = Rules.combine(owned.trait,"toro")
 	end
 	return owned
 end

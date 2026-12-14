@@ -178,7 +178,7 @@ local function makeFollower(owned): Model?
 		local _, size = follower:GetBoundingBox()
 		local tag = Instance.new("BillboardGui")
 		tag.Name = "Trait"
-		tag.Size = UDim2.fromScale(1.6, 1.6)
+		tag.Size = UDim2.fromScale(5, 1.6)
 		tag.StudsOffsetWorldSpace = Vector3.new(0, size.Y / 2 + 1, 0)
 		tag.LightInfluence = 0
 		tag.Parent = follower
@@ -272,6 +272,11 @@ Players.PlayerAdded:Connect(renderTrade)
 Players.PlayerRemoving:Connect(function() task.defer(renderTrade) end)
 Net.onClient("TradeState",function(s)
 	trade = s
+	if s then
+		for _,panel in ui.panels do panel.Visible = panel == ui.tradePanel end
+	else
+		ui.tradePanel.Visible = false
+	end
 	ui.tradeButton.Text = if s then "🔄 !" else "🔄"
 	renderTrade()
 end)
@@ -591,8 +596,8 @@ Net.onClient("DailyClaimed", function(day, reward, nextIn)
 	UIBuilder.bigBanner(ui, ("Día %d reclamado! +%s 💎"):format(day, Format.number(reward.crystals)))
 end)
 
-Net.onClient("Announce", function(msg)
-	UIBuilder.announce(ui, msg)
+Net.onClient("Announce", function(msg,priority)
+	UIBuilder.announce(ui, msg,priority)
 end)
 
 local raid = Instance.new("TextLabel")
@@ -608,9 +613,10 @@ raid.Parent = ui.gui
 Instance.new("UICorner",raid)
 task.spawn(function()
 	while raid.Parent do
-		local left = math.ceil((workspace:GetAttribute("TauroUntil") or 0) - workspace:GetServerTimeNow())
-		raid.Visible = left > 0 and not player:GetAttribute("StreetMenuOpen")
-		if raid.Visible then raid.Text = "Tauro · Mercado · "..left.." s" end
+		local crab = (workspace:GetAttribute("CrabEventUntil") or 0)>workspace:GetServerTimeNow()
+		local left = math.ceil((workspace:GetAttribute(if crab then "CrabEventUntil" else "TauroUntil") or 0) - workspace:GetServerTimeNow())
+		raid.Visible = left > 0 and not ui.priority and not player:GetAttribute("StreetMenuOpen")
+		if raid.Visible then raid.Text = (if crab then "🦀 Crab Rage · " else "Tauro · Mercado · ")..left.." s" end
 		task.wait(.5)
 	end
 end)

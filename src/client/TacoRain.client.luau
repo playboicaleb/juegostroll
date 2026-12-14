@@ -87,7 +87,7 @@ local function stop()
 	running.active = false
 	running.folder:Destroy()
 	running = nil
-	AudioEngine.stopEventSong()
+
 end
 
 local function start(startedAt: number, untilAt: number)
@@ -97,10 +97,6 @@ local function start(startedAt: number, untilAt: number)
 	folder.Parent = workspace
 	local this = { active = true, folder = folder }
 	running = this
-	local ids = table.clone(GameConfig.TacoEvent.songIds)
-	local chosen = workspace:GetAttribute("TacoEventSong")
-	if typeof(chosen) == "number" and chosen > 0 then table.insert(ids, 1, chosen) end
-	AudioEngine.playEventSong(ids, startedAt)
 	task.spawn(function()
 		while this.active and workspace:GetServerTimeNow() < untilAt do
 			local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
@@ -129,3 +125,59 @@ end
 
 workspace:GetAttributeChangedSignal("TacoEventUntil"):Connect(sync)
 sync()
+
+-- Independent visuals share a single event channel. Newer manual plays win.
+local track
+local function syncMusic()
+	local now = workspace:GetServerTimeNow()
+	local latest = AudioEngine.lastManualPlay or 0
+	local selected
+	for _,name in {"TacoEvent","CrabEvent"} do
+		local at = workspace:GetAttribute(name.."Start") or 0
+		if at > latest and now < (workspace:GetAttribute(name.."Until") or 0) then
+			selected,latest = name,at
+		end
+	end
+	local key = selected and selected..tostring(latest)
+	if track == key then return end
+	track = key
+	if not selected then AudioEngine.stopEventSong(); return end
+	local ids = if selected=="TacoEvent" then table.clone(GameConfig.TacoEvent.songIds) else {5410086218}
+	local chosen = workspace:GetAttribute(selected.."Song")
+	if chosen and chosen>0 and not table.find(ids,chosen) then table.insert(ids,1,chosen) end
+	AudioEngine.playEventSong(ids,latest)
+end
+
+local fallback = require(ReplicatedStorage.Modules.EventModels).build(nil,true)
+fallback:ScaleTo(fallback:GetScale()*.32)
+local function crab(pos,life,travel)
+	local model = (ReplicatedStorage:FindFirstChild("CrabSkin") or fallback):Clone()
+	local base = CFrame.new(pos)*CFrame.Angles(0,rng:NextNumber(-3,3),0)
+	model:PivotTo(base)
+	model.Parent = workspace
+	local startAt = os.clock()
+	task.spawn(function()
+		while model.Parent and workspace:GetServerTimeNow() < (workspace:GetAttribute("CrabEventUntil") or 0) do
+			local t = (os.clock()-startAt)/life
+			if t>=1 then break end
+			model:PivotTo(base*CFrame.new(travel*t,math.abs(math.sin(t*14))*.3,0))
+			task.wait(.05)
+		end
+		model:Destroy()
+	end)
+end
+
+local nextSpawn = 0
+while task.wait(.2) do
+	syncMusic()
+	local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
+	if root and not player:GetAttribute("InGym") and workspace:GetServerTimeNow() < (workspace:GetAttribute("CrabEventUntil") or 0) then
+		crab((root.CFrame*CFrame.new(0,-2.4,2)).Position,1.4,0)
+		if os.clock()>=nextSpawn then
+			nextSpawn = os.clock()+.8
+			local spot = root.Position+Vector3.new(rng:NextNumber(-20,20),5,rng:NextNumber(-20,20))
+			local hit = workspace:Raycast(spot,Vector3.new(0,-25,0))
+			if hit then crab(hit.Position+Vector3.yAxis*.45,5,6) end
+		end
+	end
+end

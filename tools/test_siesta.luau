@@ -52,3 +52,11 @@ assert(math.abs(rules.bonus({uid="t",id="ronnie",trait="toro"},.4) - .6) < 1e-9)
 print("Toro trait passed")
 assert(rules.extraPay(100, 0, 1000, .1) == 100 and rules.extraPay(100, 950, 1000, .1) == 55 and rules.extraPay(100, 2000, 1000, .1) == 10)
 print("Extras budget passed")
+
+assert(rules.combine("crab","taco")=="taco+crab")
+assert(rules.combine("taco+crab","crab")=="taco+crab")
+assert(rules.bonus({trait="taco+crab"},1)==4)
+for count,required in {2,2,3,3,4,5,5,6,7,7} do
+	assert(rules.pipeRequired(count)==required)
+end
+print("Crab stacks and Pipe quorum passed")

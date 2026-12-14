@@ -149,22 +149,30 @@ local function tacoRain(player)
 end
 
 local events = {
-	tournament = { cooldown = 1, run = function(player)
+	tournament = { run = function(player)
 		return Registry.get("GymService").openSignup(player)
 	end },
-	gym = { cooldown = 10, run = function(player)
+	gym = { run = function(player)
 		return Registry.get("GymService").practice(player)
 	end },
-	boost = { cooldown = 210, run = function(player) economy.grantServerBoost(player, 2, 180) end },
-	tauro = { cooldown = 110, run = function(player)
+	quad = { run = function(player) economy.grantServerBoost(player,4,180) end },
+	boost = { run = function(player) economy.grantServerBoost(player, 2, 180) end },
+	crab = { run = function(player)
+		local ok,why = Registry.get("BossService").callCrab()
+		if not ok then feedback(player,why); return false end
+	end },
+	pipe = { run = function(player)
+		if not Registry.get("BossService").callPipe() then feedback(player,"Pipe Cruz ya está aquí."); return false end
+	end },
+	tauro = { run = function(player)
 		local ok, why = Registry.get("BossService").callTauro()
 		if not ok then
 			feedback(player, why or "No se pudo llamar a los Chacales.")
 			return false
 		end
 	end },
-	tacos = { cooldown = require(Modules.GameConfig).TacoEvent.seconds + 5, run = tacoRain },
-	boss = { cooldown = 120, run = function(player)
+	tacos = { run = tacoRain },
+	boss = { run = function(player)
 		if not Registry.get("BossService").spawnEventBoss() then
 			Net.fireClient("Notify", player, "El Bombo ya está en la arena.")
 			return false
@@ -175,20 +183,11 @@ local events = {
 local function runEvent(player, eventName)
 	local event = events[eventName]
 	if not event then return end
-	local now = os.clock()
-	local remaining = (readyAt[eventName] or 0) - now
-	if remaining > 0 then
-		feedback(player, ("Disponible en %d s."):format(math.ceil(remaining)))
-		return
-	end
-	readyAt[eventName] = now + event.cooldown
 	local ok, result = pcall(event.run, player)
 	if not ok then
 		warn("AdminEvent",eventName,result)
 		feedback(player,"No se pudo iniciar el evento. Intenta de nuevo.")
-		readyAt[eventName] = now + 1
-	elseif result == false then
-		readyAt[eventName] = now + 3
+	elseif result == false then return
 	elseif eventName == "tacos" then
 		feedback(player, "🌮 Lluvia de tacos en todos los servidores.")
 	else
@@ -213,11 +212,11 @@ local function announce(player, input)
 		return
 	end
 	if player.Parent ~= Players or not canHost(player) then return end
-	Net.fireAll("Announce", "📣 " .. filtered)
+	Net.fireAll("Announce", "📣 " .. filtered,true)
 	feedback(player, "Aviso publicado.")
 end
 
-local shortcuts = { gym = "tournament", npc = "gym", doble = "boost", bombo = "boss", tacos = "tacos", tauro = "tauro" }
+local shortcuts = { gym = "tournament", npc = "gym", doble = "boost", cuadruple = "quad", bombo = "boss", tacos = "tacos", tauro = "tauro", crab = "crab", pipe = "pipe" }
 local function runCommand(player, input)
 	if not canHost(player) then return end
 	local text = input:match("^%s*(.-)%s*$")
@@ -233,7 +232,7 @@ local function runCommand(player, input)
 	elseif shortcuts[command] and argument == "" then
 		runEvent(player, shortcuts[command])
 	else
-		feedback(player, "Comandos: ;gym · ;npc · ;aviso mensaje · ;doble · ;bombo · ;tauro · ;tacos · ;cmds")
+		feedback(player, "Comandos: ;gym · ;npc · ;aviso mensaje · ;doble · ;cuadruple · ;bombo · ;tauro · ;crab · ;pipe · ;tacos · ;cmds")
 	end
 end
 

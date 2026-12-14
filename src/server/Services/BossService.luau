@@ -606,7 +606,174 @@ function spawnBoss()
 end
 
 -- ============================================================ SWORD
-local startTauroWave: (() -> boolean)? = nil
+local Models = require(Modules.EventModels)
+local currentWave, pipe
+local pipeSkin = Models.build(nil,false)
+local function cancelTauro()
+	if not currentWave then return end
+	currentWave.expires = 0
+	Workspace:SetAttribute("TauroUntil",0)
+	for model,rival in rivals do
+		if rival.expires then
+			rivals[model] = nil
+			model:Destroy()
+		end
+	end
+end
+
+local center = Vector3.new(0,.65,0)
+local function nearby(player,radius)
+	local char = player.Character
+	local root = char and char:FindFirstChild("HumanoidRootPart")
+	local hum = char and char:FindFirstChildOfClass("Humanoid")
+	if root and hum and hum.Health > 0 and not player:GetAttribute("InGym") and (root.Position-center).Magnitude <= radius then
+		return hum
+	end
+end
+
+local function participants(event)
+	local count = 0
+	local players = Players:GetPlayers()
+	for _,p in players do
+		if nearby(p,32) and os.clock()-(event.last[p] or -100)<10 then count += 1 end
+	end
+	return count,Siesta.pipeRequired(#players)
+end
+
+local function effect(pos,size,color)
+	local p = Instance.new("Part")
+	p.Anchored,p.CanCollide,p.CanQuery,p.CanTouch = true,false,false,false
+	p.Size,p.Position,p.Color = size,pos,color
+	p.Material = Enum.Material.Neon
+	p.Parent = npcFolder
+	return p
+end
+
+local function finishPipe(event,won)
+	if event ~= pipe then return end
+	pipe = nil
+	event.model:Destroy()
+	event.ring:Destroy()
+	Net.fireAll("Announce",if won then "¡Derrotaron a Pipe Cruz!" else "Pipe Cruz se fue buscando a Ignacio…")
+	if won then
+		for player,damage in event.damage do
+			if player.Parent == Players and Data.get(player) then
+				local pay = Economy.addExtra(player,10*rewardFor(player,damage/event.max))
+				Net.fireClient("Notify",player,"☄️ Pipe Cruz · +"..Format.number(pay).." Bombo")
+			end
+		end
+	end
+end
+
+local function meteor()
+	local rock = effect(center+Vector3.new(80,185,0),Vector3.one*26,Color3.fromRGB(57,35,33))
+	rock.Shape,rock.Material = Enum.PartType.Ball,Enum.Material.Slate
+	local fire = Instance.new("Fire")
+	fire.Size,fire.Heat,fire.Parent = 30,25,rock
+	TweenService:Create(rock,TweenInfo.new(4,Enum.EasingStyle.Quad,Enum.EasingDirection.In),{Position=center+Vector3.yAxis*10}):Play()
+	task.delay(4,function()
+		rock:Destroy()
+		for i=1,14 do
+			local angle = i*math.pi/7
+			local chunk = effect(center+Vector3.yAxis*6,Vector3.one*4,Color3.fromRGB(245,96,25))
+			TweenService:Create(chunk,TweenInfo.new(.8),{Position=center+Vector3.new(math.sin(angle)*24,i%4*4,math.cos(angle)*24),Transparency=1}):Play()
+			game:GetService("Debris"):AddItem(chunk,1)
+		end
+	end)
+end
+
+function BossService.callPipe()
+	if not npcFolder then return false end
+	if pipe then
+		pipe.deadline = os.clock()+304
+		meteor()
+		return true
+	end
+	cancelTauro()
+	local model = pipeSkin:Clone()
+	local ring = effect(center,Vector3.new(.18,32,32),Color3.fromRGB(255,71,28))
+	ring.Shape = Enum.PartType.Cylinder
+	ring.Orientation = Vector3.new(0,0,90)
+	ring.Transparency = .5
+	local event = {model=model,ring=ring,last={},damage={},max=BOSS_HEALTH*4,deadline=os.clock()+304}
+	pipe = event
+	Net.fireAll("Announce","☄️ ¡Meteorito en el centro! Pipe Cruz grita «¡Ignacio, estoy furioso contigo!»")
+	meteor()
+	task.delay(4,function()
+		model:PivotTo(CFrame.new(center+Vector3.yAxis*9.5))
+		model.Parent = npcFolder
+		event.hp = event.max
+		local board = Instance.new("BillboardGui")
+		board.Size,board.StudsOffset,board.MaxDistance = UDim2.fromOffset(290,66),Vector3.yAxis*13,140
+		board.AlwaysOnTop = true
+		board.Parent = ring
+		local label = Instance.new("TextLabel")
+		label.Size,label.BackgroundTransparency = UDim2.fromScale(1,1),.25
+		label.BackgroundColor3,label.TextColor3 = Color3.fromRGB(32,20,45),Color3.new(1,1,1)
+		label.Font,label.TextScaled,label.Parent = Enum.Font.GothamBold,true,board
+		local bar = Instance.new("Frame")
+		bar.Size,bar.Position = UDim2.new(1,0,0,12),UDim2.fromScale(0,1)
+		bar.BackgroundColor3,bar.BorderSizePixel,bar.Parent = Color3.fromRGB(60,16,40),0,label
+		local fill = Instance.new("Frame")
+		fill.BackgroundColor3,fill.BorderSizePixel,fill.Parent = Color3.fromRGB(255,65,82),0,bar
+		local start = os.clock()
+		local slam,shout = start+4,start+14
+		local lines = {"¡Ignacio, se me acabó la paciencia!", "¡¿Dónde está Ignacio?! ¡Sigo enojadísimo!", "¡Ignacio, hasta el meteorito se me quedó chico del coraje!"}
+		local index = 1
+		while event == pipe do
+			local now = os.clock()
+			if now>=event.deadline then finishPipe(event,false); break end
+			local count,needed = participants(event)
+			fill.Size = UDim2.fromScale(event.hp/event.max,1)
+			label.Text = ("PIPE CRUZ   ♥ %d / %d\n%s  %d/%d · %ds"):format(event.hp,event.max,if count>=needed then "Vulnerable" else "🛡 Ataquen juntos",count,needed,math.ceil(event.deadline-now))
+			ring.Transparency = if slam-now < 1 then .14 else .84
+			if now>=slam then
+				slam = now+4
+				for _,p in Players:GetPlayers() do
+					local hum = nearby(p,16)
+					if hum then hum:TakeDamage(35) end
+				end
+			end
+			if now>=shout then
+				shout = now+28
+				Net.fireAll("Announce","☄️ Pipe Cruz · "..lines[index])
+				index = index%#lines+1
+			end
+			task.wait(.25)
+		end
+	end)
+	return true
+end
+
+local function hitPipe(player,damage)
+	local event = pipe
+	if not event or not event.hp or not nearby(player,13) then return false end
+	event.last[player] = os.clock()
+	local count,needed = participants(event)
+	if count < needed then
+		bossHint(player,("Escudo de Pipe · %d/%d atacantes. Golpeen juntos cada 10 s."):format(count,needed))
+		return true
+	end
+	local dealt = math.min(damage,event.hp)
+	event.hp -= dealt
+	event.damage[player] = (event.damage[player] or 0)+dealt
+	Net.fireClient("Impact",player,event.ring,dealt)
+	if event.hp <= 0 then finishPipe(event,true) end
+	return true
+end
+
+
+local startTauroWave
+function BossService.callCrab()
+	cancelTauro()
+	local now = Workspace:GetServerTimeNow()
+	local music = Registry.get("MusicService")
+	Workspace:SetAttribute("CrabEventSong",music.findSong("crab") or 5410086218)
+	Workspace:SetAttribute("CrabEventStart",now)
+	Workspace:SetAttribute("CrabEventUntil",now+105)
+	Net.fireAll("Announce","🦀 Crab Rage · 1:45 · ¡Las mascotas pueden ganar Crab ×2!")
+	return true
+end
 local TAURO_SECONDS = 105 -- 1:45 per raid
 local TAURO_GROUP = 5 -- Chacales per group; a new group comes when all die
 local TAURO_HEALTH = 900
@@ -615,6 +782,7 @@ local TAURO_HIT_EVERY = 2 -- seconds between hits of one Chacal
 local TAURO_SPEED = 14 -- players walk at 16, so you can run away
 -- Admin panel: call the Chacales de Tauro now (this server).
 function BossService.callTauro(): (boolean, string?)
+	if pipe or (Workspace:GetAttribute("CrabEventUntil") or 0)>Workspace:GetServerTimeNow() then return false,"Tauro bloqueado por Pipe Cruz o Crab Rage." end
 	if not startTauroWave then return false, "Los Chacales todavía están cargando. Prueba en unos segundos." end
 	if not startTauroWave() then return false, "Los Chacales de Tauro ya están en la avenida." end
 	return true
@@ -675,6 +843,7 @@ local function onSwing(player: Player, tool: Tool, weapon)
 
 	local hrp = char:FindFirstChild("HumanoidRootPart")
 	if not hrp then return end
+	if hitPipe(player,hitDamage) then return end
 	local bestDistance = 8
 	local rival
 	for _, candidate in rivals do
@@ -1073,15 +1242,17 @@ local function buildRivals()
 		end
 		-- Also used by the admin panel (AdminEvents "tauro"). False if a wave is on.
 		startTauroWave = function()
-			if (Workspace:GetAttribute("TauroUntil") or 0) > Workspace:GetServerTimeNow() then return false end
+			local now = Workspace:GetServerTimeNow()
+			if pipe or (Workspace:GetAttribute("CrabEventUntil") or 0)>now or (Workspace:GetAttribute("TauroUntil") or 0)>now then return false end
 			local wave = table.clone(rank)
+			currentWave = wave
 			wave.expires = os.clock()+TAURO_SECONDS
 			wave.alive = 0
 			wave.onDefeat = function()
 				wave.alive -= 1
 				if wave.alive > 0 then return end
 				task.delay(1.5, function()
-					if os.clock() < wave.expires - 3 then
+					if currentWave == wave and os.clock() < wave.expires - 3 then
 						Net.fireAll("Announce","¡Vienen más Chacales de Tauro!")
 						spawnGroup(wave)
 					end
@@ -1126,6 +1297,14 @@ function BossService:start()
 	npcFolder = Instance.new("Folder")
 	npcFolder.Name = "NPCs"
 	npcFolder.Parent = Workspace
+	task.spawn(function()
+		pipeSkin = Models.build(ImportedModels.load(3317930683),false)
+	end)
+	task.spawn(function()
+		local trail = Models.build(ImportedModels.load(84459458625535),true)
+		trail:ScaleTo(trail:GetScale()*.32)
+		trail.Parent = ReplicatedStorage
+	end)
 	Net.onServer("DagamaraBuy", function(player, title, id)
 		local shop = shopsByTitle[title]
 		local profile = Data.get(player)

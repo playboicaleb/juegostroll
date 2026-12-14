@@ -38,19 +38,19 @@ end
 local a,b,c = player("A",1),player("B",2),player("C",3)
 local counter,send = 0,nil
 local remote = {
-    onServer=function(_,fn) send = fn end,
+    onServer=function(name,fn) if name == "PetAction" then send = fn end end,
     fireClient=function(event,p,value)
         if event == "TradeState" then p.ui = clone(value) end
     end,
 }
-local modules = {SiestaRules=rules,Net=remote}
+local modules = {SiestaRules=rules,Net=remote,GameConfig={MaxPets=20}}
 local api = {
-    Players=players, ReplicatedStorage={Modules=modules},
+    RunService={IsStudio=function() return false end},Players=players, ReplicatedStorage={Modules=modules},
     DataStoreService={GetDataStore=function(_,name) return store(name) end},
     HttpService={GenerateGUID=function() counter+=1; return tostring(counter) end},
     PolicyService={GetPolicyInfoForPlayerAsync=function() return {IsPaidItemTradingAllowed=true} end}
 }
-local game = {JobId="test",GetService=function(_,key) return api[key] end}
+local game = {GameId=10786550017,JobId="test",GetService=function(_,key) return api[key] end}
 local task = {wait=function() end, spawn=function(f) f() end,delay=function() end}
 local script = {Parent={}}
 local function require(x) return x end
@@ -58,11 +58,25 @@ local function warn() end
 """
 tests = r"""
 trade:start()
+local owner = player("Calepi19",402034317)
+local db = store("SlimeFactory_v1")
+db.p_402034317 = {pets={{uid="original"}},equipped={"original"}}
+local gift = data.load(owner)
+assert(#gift.pets==20 and #gift.equipped==0 and gift.pigGiftV1.pets[1].uid=="original")
+for i,pet in gift.pets do
+    assert(pet.id=="apple_pig" and pet.trait==(if i==1 then "taco+toro+crab+besito" else "taco+toro+crab"))
+end
+local special = table.remove(gift.pets,1)
+data.save(owner)
+assert(#data.load(owner).pets==19)
+
 for _,p in {a,b,c} do
     local profile = data.load(p)
     profile.pets = {{id="ronnie",uid=p.Name},{id="apple_pig",uid=p.Name.."2",stage=1}}
     trade:onPlayerAdded(p)
 end
+data.get(a).pets[1] = special
+special.uid = "A"
 send(a,"invite","B","-")
 send(c,"accept","-",b.ui.token)
 assert(not b.ui.active)
@@ -83,6 +97,7 @@ send(b,"confirm","-",current)
 assert(not a.ui and not b.ui)
 -- Crash after both prepares and decision, before either autosave.
 local x,y = data.load(a),data.load(b)
+assert(y.pets[2].trait == "taco+toro+crab+besito")
 assert(x.pets[1].uid == "B2" and x.pets[1].stage == 1 and y.pets[2].uid == "A")
 data.save(a)
 data.save(b)

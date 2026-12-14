@@ -22,7 +22,7 @@ local EconomyService = {}
 local runtime: { [Player]: any } = {}
 
 -- Server-wide boost from the ServerBoost dev product.
-local serverBoost = { mult = 1, expires = 0 }
+local serverBoosts = {}
 
 function EconomyService:onPlayerAdded(player: Player)
 	EconomyService.setupPlayer(player)
@@ -78,14 +78,16 @@ function EconomyService.getMultiplier(player: Player): number
 
 	-- pets (only equipped ones count)
 	local petMult = 1
+	local kiss = false
 	local byUid = {}
 	for _, owned in data.pets do byUid[owned.uid] = owned end
 	for _, uid in data.equipped do
 		local pet = byUid[uid]
 		local def = pet and GameConfig.getPet(pet.id)
+		if def and pet.trait and string.find(pet.trait,"besito",1,true) then kiss = true end
 		if def then petMult += Rules.bonus(pet, def.mult) end
 	end
-	mult *= math.min(petMult, GameConfig.PetMultCap)
+	mult *= math.min(petMult, GameConfig.PetMultCap) * (if kiss then 2 else 1)
 
 	-- gamepass
 	if EconomyService.hasPass and EconomyService.hasPass(player, "DoubleGoo") then
@@ -101,7 +103,11 @@ function EconomyService.getMultiplier(player: Player): number
 	if os.clock() < rt.boostExpires then mult *= rt.boostMult end
 
 	-- server-wide boost
-	if os.clock() < serverBoost.expires then mult *= serverBoost.mult end
+	local strongest = 1
+	for factor,expires in serverBoosts do
+		if os.clock() < expires then strongest = math.max(strongest,factor) end
+	end
+	mult *= strongest
 
 	return mult
 end
@@ -258,10 +264,9 @@ function EconomyService.grantBoost(player: Player, mult: number, seconds: number
 end
 
 function EconomyService.grantServerBoost(buyer: Player, mult: number, seconds: number)
-	serverBoost.mult = math.max(serverBoost.mult, mult)
-	serverBoost.expires = math.max(serverBoost.expires, os.clock()) + seconds
-	-- The social broadcast IS the product. Everyone sees who paid.
-	Net.fireAll("Announce", ("%s activated a server-wide %dx boost!"):format(buyer.DisplayName, mult))
+	-- Keep purchased boosts separate from the admin x4 duration.
+	serverBoosts[mult] = math.max(serverBoosts[mult] or 0, os.clock()) + seconds
+	Net.fireAll("Announce", ("%s activó Bombo ×%d por %d s"):format(buyer.DisplayName,mult,seconds))
 end
 
 -- ---------------------------------------------------------- offline earnings

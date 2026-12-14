@@ -173,7 +173,7 @@ local function handle(player: Player, action: string, a: any, b: any)
 		local saved = update(function(r)
 			for _, s in r.songs do
 				if s.id == id then
-					r.now = { id = s.id, name = s.name, by = by, at = os.time() }
+					r.now = { id = s.id, name = s.name, by = by, at = workspace:GetServerTimeNow() }
 					return
 				end
 			end
@@ -192,9 +192,10 @@ local function handle(player: Player, action: string, a: any, b: any)
 	end
 end
 
--- First saved song whose name contains `word` (case-insensitive), or nil.
+-- Most recently saved song whose name contains `word` (case-insensitive), or nil.
 function MusicService.findSong(word: string): number?
-	for _, song in record.songs do
+	for i = #record.songs,1,-1 do
+		local song = record.songs[i]
 		if string.find(string.lower(tostring(song.name)), string.lower(word), 1, true) then
 			return tonumber(song.id)
 		end

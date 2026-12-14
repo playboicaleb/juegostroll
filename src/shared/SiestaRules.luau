@@ -23,6 +23,47 @@ Rules.TraitMult = { taco = 2, toro = 1.5 }
 Rules.TraitEmoji = { taco = "🌮", toro = "🐂" }
 Rules.TraitName = { taco = "Taco", toro = "Toro" }
 
+-- Stable keys keep legacy single traits compatible with saves and trades.
+local order = {"taco","toro","crab","besito"}
+Rules.TraitMult.crab, Rules.TraitMult.besito = 2, 2
+Rules.TraitEmoji.crab, Rules.TraitEmoji.besito = "🦀", "💋"
+Rules.TraitName.crab, Rules.TraitName.besito = "Crab", "Besito"
+function Rules.combine(a,b)
+	local result = {}
+	local keys = "+"..(a or "").."+"..(b or "").."+"
+	for _, key in order do
+		if string.find(keys,"+"..key.."+",1,true) then table.insert(result,key) end
+	end
+	return if #result > 0 then table.concat(result,"+") else nil
+end
+for mask = 1,15 do
+	local keys, names, icons, mult = {}, {}, {}, 1
+	for i,key in order do
+		if bit32.btest(mask,2^(i-1)) then
+			table.insert(keys,key)
+			table.insert(names,Rules.TraitName[key])
+			table.insert(icons,Rules.TraitEmoji[key])
+			mult *= Rules.TraitMult[key]
+		end
+	end
+	local id = table.concat(keys,"+")
+	Rules.TraitMult[id], Rules.TraitName[id], Rules.TraitEmoji[id] = mult, table.concat(names," + "), table.concat(icons)
+end
+
+function Rules.pipeRequired(count)
+	return math.max(2,math.ceil(count*7/10))
+end
+
+function Rules.pigGift(data,capacity,uid)
+	if data.pigGiftV1 then return end
+	local pigs = {}
+	for i=1,capacity do
+		pigs[i] = {id="apple_pig",uid=uid(),trait=if i==1 then "taco+toro+crab+besito" else "taco+toro+crab"}
+	end
+	data.pigGiftV1 = {pets=data.pets,equipped=data.equipped}
+	data.pets, data.equipped = pigs, {}
+end
+
 function Rules.bonus(pet, base)
 	return base * 2 ^ (pet.stage or 0) * (Rules.TraitMult[pet.trait] or 1)
 end
@@ -52,7 +93,7 @@ function Rules.evolve(data, uid)
 			if #remove == 2 then
 				-- A trait (🌮 Taco, 🐂 Toro) on any of the three carries over to the result.
 				for _, j in remove do
-					pet.trait = pet.trait or data.pets[j].trait
+					pet.trait = Rules.combine(pet.trait,data.pets[j].trait)
 				end
 				table.remove(data.pets, remove[2])
 				table.remove(data.pets, remove[1])

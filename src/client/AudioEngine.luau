@@ -72,6 +72,7 @@ end
 -- `onFail` runs if Roblox does not load the audio in 10 s (usually because it
 -- is private or the game is not allowed to use it).
 function AudioEngine.playMusic(assetId: number, startedAt: number?, onFail: (() -> ())?)
+	AudioEngine.lastManualPlay = startedAt or 0
 	if not musicGroup then
 		local g = Instance.new("SoundGroup")
 		g.Name = "MusicaDelBarrio"
@@ -102,7 +103,7 @@ function AudioEngine.playMusic(assetId: number, startedAt: number?, onFail: (() 
 			return
 		end
 		if startedAt and s.TimeLength > 0 then
-			s.TimePosition = math.max(0, os.time() - startedAt) % s.TimeLength
+			s.TimePosition = math.max(0, workspace:GetServerTimeNow() - startedAt) % s.TimeLength
 		end
 		-- an event song is playing: stopEventSong resumes this one later
 		if eventSong and eventSong.IsPlaying then return end
