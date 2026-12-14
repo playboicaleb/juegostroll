@@ -476,8 +476,42 @@ for _, id in GameConfig.StreetRankOrder do
 	end)
 end
 
+local function refreshSchool()
+	local role = player:GetAttribute("StreetAdminRole")
+	local allowed = role == "owner" or role == "admin" or player.UserId == GameConfig.EventOwnerUserId
+	local b = ui.mapButtons.stmary
+	b.Text = if allowed then "TP · St Mary (prueba)" else "St Mary\nPRÓXIMAMENTE"
+	b.AutoButtonColor = allowed
+	b.Active = allowed
+	b.Selectable = allowed
+	b.BackgroundColor3 = if allowed then Color3.fromRGB(48,144,100) else Color3.fromRGB(82,76,97)
+end
+player:GetAttributeChangedSignal("StreetAdminRole"):Connect(refreshSchool)
+refreshSchool()
+
+-- Arrival only. Restore normal camera immediately on movement or after 3 seconds.
+Net.onClient("SchoolView",function(pos)
+	local camera = workspace.CurrentCamera
+	local char = player.Character
+	local hum = char and char:FindFirstChildOfClass("Humanoid")
+	if not camera or not hum or camera.CameraType ~= Enum.CameraType.Custom then return end
+	local original = camera.FieldOfView
+	local eye = pos + Vector3.new(-1.3,1.35,0)
+	camera.CameraType = Enum.CameraType.Scriptable
+	camera.FieldOfView = 76
+	camera.CFrame = CFrame.lookAt(eye,eye+Vector3.new(-100,-5,-5))
+	local start = os.clock()
+	repeat RunService.RenderStepped:Wait()
+	until hum.MoveDirection.Magnitude > .05 or os.clock()-start > 3 or player.Character ~= char
+	if camera.CameraType == Enum.CameraType.Scriptable then
+		camera.CameraType = Enum.CameraType.Custom
+		camera.FieldOfView = original
+	end
+end)
+
 for id, b in ui.mapButtons do
 	b.Activated:Connect(function()
+		if not b.Active then return end
 		Net.fireServer("TravelMap", id)
 		ui.panels.Mapas.Visible = false
 	end)
@@ -626,7 +660,7 @@ task.spawn(function()
 	while raid.Parent do
 		local now = workspace:GetServerTimeNow()
 		local timers = {}
-		for _,event in {{"CrabEventUntil","🦀 Crab"},{"TauroUntil","Tauro"}} do
+		for _,event in {{"CrabEventUntil","🦀 Crab"},{if player.Character and player.Character:GetAttribute("StMary") then "SchoolTauroUntil" else "TauroUntil","Tauro"}} do
 			local left = math.ceil((workspace:GetAttribute(event[1]) or 0)-now)
 			if left>0 then table.insert(timers,event[2].." "..left.." s") end
 		end

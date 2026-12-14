@@ -59,6 +59,7 @@ local REMOTES: { [string]: RemoteDef } = {
 		end
 		return count == #list
 	end }, cooldown = 0.5 },
+	SchoolView = { direction = "ServerToClient" },
 	TravelMap = { direction = "ClientToServer", args = { t.stringMax(20) }, cooldown = 1 },
 	TradeState = { direction = "ServerToClient" },
 	PetInventory = { direction = "ServerToClient" },

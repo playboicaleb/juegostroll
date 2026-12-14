@@ -19,6 +19,7 @@
       "ImportedModels": {
         "$path": "src/server/ImportedModels.luau"
       },
+      "StMary": { "$path": "src/server/StMary.rbxmx" },
       "MapaFavela": {
         "$path": "src/server/MapaFavela.server.luau"
       }

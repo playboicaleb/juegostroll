@@ -45,6 +45,7 @@ end
 
 local function place(f,position)
 	local char = f.char
+	if f.player then f.player:SetAttribute("InGym",true) end
 	f.home = char:GetPivot()
 	f.root = char:FindFirstChild("HumanoidRootPart") or char.PrimaryPart
 	char:PivotTo(CFrame.lookAt(position,Vector3.new(center.X,position.Y,center.Z)))
@@ -66,6 +67,7 @@ local function leave(f)
 	f.returned = true
 	if f.tag then f.tag:Destroy() end
 	if not f.player then f.char:Destroy(); return end
+	f.player:SetAttribute("InGym",false)
 	if f.player.Character == f.char and f.root and f.root.Parent and f.home then
 		f.char:PivotTo(f.home)
 		f.root.AssemblyLinearVelocity = Vector3.zero
@@ -73,6 +75,9 @@ local function leave(f)
 	send(f.player,"exit")
 end
 
+local function atSchool(p)
+	return p and p.Character and p.Character:GetAttribute("StMary")
+end
 local pipeActive = false
 function Service.blockForPipe(blocked)
 	pipeActive = blocked
@@ -80,11 +85,12 @@ function Service.blockForPipe(blocked)
 		nextAt = clock()+Rules.period
 		return
 	end
-	if signup then
+	if signup and not signup.school then
 		signup = nil
 		Net.fireAll("GymState","close")
 	end
 	local round = active
+	if round and round.school then return end
 	active = nil
 	if round then
 		for _,f in round.roster do
@@ -95,7 +101,7 @@ function Service.blockForPipe(blocked)
 end
 
 local function blocked(p)
-	if not pipeActive then return false end
+	if not pipeActive or atSchool(p) then return false end
 	if p then Net.fireClient("AdminFeedback",p,"Derroten a Pipe Cruz para reabrir el Gym.") end
 	return true
 end
@@ -191,9 +197,9 @@ local function battle(round)
 	finish(round)
 end
 
-local function begin(entries,practice)
+local function begin(entries,practice,school)
 	local now = clock()
-	local round = {practice=practice, roster={}, out=0, deadline=if practice then math.min(now+Rules.duration,nextAt) else now+Rules.duration}
+	local round = {school=school,practice=practice, roster={}, out=0, deadline=if practice then math.min(now+Rules.duration,nextAt) else now+Rules.duration}
 	local function add(player,char,name,profile)
 		local health,power = 100,10
 		if profile then
@@ -244,14 +250,16 @@ function Service.openSignup(p)
 		return false
 	end
 	nextAt = now + Rules.period
-	local window = {entries={},deadline=now+Rules.signup}
+	local window = {school=atSchool(p),entries={},deadline=now+Rules.signup}
 	signup = window
-	Net.fireAll("GymState","invite",window.deadline)
+	for _,other in Players:GetPlayers() do
+		if not pipeActive or atSchool(other) then send(other,"invite",window.deadline) end
+	end
 	task.delay(Rules.signup,function()
 		if signup ~= window then return end
 		signup = nil
 		Net.fireAll("GymState","close")
-		begin(window.entries,false)
+		begin(window.entries,false,window.school)
 	end)
 	return true
 end
@@ -262,7 +270,7 @@ function Service.practice(p)
 		Net.fireClient("AdminFeedback",p,"Hay una pelea en curso o está por abrir la convocatoria.")
 		return false
 	end
-	return begin({[p]=true},true)
+	return begin({[p]=true},true,atSchool(p))
 end
 
 local function updateWaiting()
@@ -272,7 +280,7 @@ local function updateWaiting()
 end
 
 function Service:onPlayerAdded(p)
-	if signup then send(p,"invite",signup.deadline) end
+	if signup and (not pipeActive or atSchool(p)) then send(p,"invite",signup.deadline) end
 end
 function Service:onPlayerRemoving(p)
 	if signup and signup.entries[p] then signup.entries[p]=nil; updateWaiting() end
@@ -288,7 +296,7 @@ function Service:start()
 	Gym.build()
 	nextAt = clock()+Rules.period
 	Net.onServer("GymJoin",function(p,answer)
-		if signup and clock()<signup.deadline then
+		if signup and clock()<signup.deadline and (not pipeActive or atSchool(p)) then
 			signup.entries[p] = if answer=="yes" then true else nil
 			updateWaiting()
 		end

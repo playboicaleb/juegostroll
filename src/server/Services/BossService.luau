@@ -404,6 +404,16 @@ local function buildDagamara()
 end
 
 -- ============================================================ BOSS
+local function atSchool(p)
+	return p.Character ~= nil and p.Character:GetAttribute("StMary") == true
+end
+
+local function announceMap(school, text)
+	for _,p in Players:GetPlayers() do
+		if atSchool(p) == school then Net.fireClient("Announce",p,text) end
+	end
+end
+
 local boss: Model? = nil
 local bossHum: Humanoid? = nil
 local damageBy: { [Player]: number } = {}
@@ -456,7 +466,7 @@ local function onBossDied()
 			Net.fireClient("Notify", player, ("¡EL BOMBO cayó! +%s Bombo y %d cristales"):format(Format.number(amount), if firstWin then 250 else 50))
 		end
 	end
-	Net.fireAll("Announce", ("¡EL BOMBO cayó! Vuelve en %d segundos..."):format(BOSS_RESPAWN))
+	announceMap(false, ("¡EL BOMBO cayó! Vuelve en %d segundos..."):format(BOSS_RESPAWN))
 	local defeated = boss
 	task.delay(4, function()
 		if defeated then defeated:Destroy() end
@@ -522,7 +532,7 @@ function spawnBoss()
 	bossSpawning = false
 	damageBy = {}
 	hum.Died:Once(onBossDied)
-	Net.fireAll("Announce", "¡El Bombo apareció en la arena al final de la calle!")
+	announceMap(false, "¡El Bombo apareció en la arena al final de la calle!")
 
 	-- AI: chase the closest player near home, hit whoever is close
 	task.spawn(function()
@@ -539,7 +549,7 @@ function spawnBoss()
 				aura.FillTransparency = 0.7
 				aura.OutlineColor = Color3.fromRGB(255, 183, 54)
 				aura.Parent = model
-				Net.fireAll("Announce", "¡EL BOMBO se enfureció! Sus golpes ahora son más fuertes.")
+				announceMap(false, "¡EL BOMBO se enfureció! Sus golpes ahora son más fuertes.")
 			end
 			local target: BasePart? = nil
 			local best = math.huge
@@ -631,7 +641,7 @@ local function cancelTauro()
 	currentWave.expires = 0
 	Workspace:SetAttribute("TauroUntil",0)
 	for model,rival in rivals do
-		if rival.expires then
+		if rival.expires and not rival.school then
 			rivals[model] = nil
 			model:Destroy()
 		end
@@ -650,7 +660,10 @@ end
 
 local function participants(event)
 	local count = 0
-	local players = Players:GetPlayers()
+	local players = {}
+	for _,p in Players:GetPlayers() do
+		if not atSchool(p) then table.insert(players,p) end
+	end
 	for _,p in players do
 		if nearby(p,32) and os.clock()-(event.last[p] or -100)<10 then count += 1 end
 	end
@@ -672,7 +685,7 @@ local function finishPipe(event)
 	Registry.get("GymService").blockForPipe(false)
 	event.model:Destroy()
 	event.ring:Destroy()
-	Net.fireAll("Announce","¡Derrotaron a Pipe Cruz! Gym y Tauro disponibles.")
+	announceMap(false,"¡Derrotaron a Pipe Cruz! Gym y Tauro disponibles.")
 	for player,damage in event.damage do
 		if player.Parent == Players and Data.get(player) then
 			local pay = Economy.addExtra(player,10*rewardFor(player,damage/event.max))
@@ -715,7 +728,7 @@ function BossService.callPipe()
 	local event = {model=model,catalog=pipeSkin~=nil,ring=ring,last={},damage={},max=BOSS_HEALTH*4}
 	pipe = event
 	Registry.get("GymService").blockForPipe(true)
-	Net.fireAll("Announce","☄️ ¡Meteorito en el centro! Gym cerrado y Tauro solo manual hasta vencer a Pipe Cruz. «¡Ignacio, estoy furioso contigo!»")
+	announceMap(false,"☄️ ¡Meteorito en el centro! Gym cerrado y Tauro solo manual hasta vencer a Pipe Cruz. «¡Ignacio, estoy furioso contigo!»")
 	meteor()
 	task.delay(4,function()
 		-- Prefer the downloaded model if loading completed during the descent.
@@ -760,7 +773,7 @@ function BossService.callPipe()
 			end
 			if now>=shout then
 				shout = now+28
-				Net.fireAll("Announce","☄️ Pipe Cruz · "..lines[index])
+				announceMap(false,"☄️ Pipe Cruz · "..lines[index])
 				index = index%#lines+1
 			end
 			task.wait(.25)
@@ -1109,7 +1122,7 @@ local function buildRivals()
 		root.Anchored = false
 		if root:CanSetNetworkOwnership() then root:SetNetworkOwner(nil) end
 		animateWalk(hum)
-		local rival = { root = root, hum = hum, expires = rank.expires }
+		local rival = { root = root, hum = hum, expires = rank.expires, school = rank.school }
 		if rank.expires then
 			hum.WalkSpeed = TAURO_SPEED
 			local outline = Instance.new("Highlight")
@@ -1236,7 +1249,7 @@ local function buildRivals()
 				local char = player.Character
 				local targetRoot = char and char:FindFirstChild("HumanoidRootPart")
 				local targetHum = char and char:FindFirstChildOfClass("Humanoid")
-				if targetRoot and targetHum and targetHum.Health > 0 and not player:GetAttribute("InGym") then
+				if atSchool(player) == wave.school and targetRoot and targetHum and targetHum.Health > 0 and not player:GetAttribute("InGym") then
 					table.insert(targets, targetRoot.Position)
 				end
 			end
@@ -1247,6 +1260,7 @@ local function buildRivals()
 				if player.Character then table.insert(ignore, player.Character) end
 			end
 			params.FilterDescendantsInstances = ignore
+			if wave.school and #targets == 0 then return end
 			wave.alive = TAURO_GROUP
 			for i = 1, TAURO_GROUP do
 				local spot = Vector3.new(if i%2==0 then 6 else -6,.6,23+i*10)
@@ -1255,6 +1269,11 @@ local function buildRivals()
 					local center = targets[(i - 1) % #targets + 1]
 					local angle = rng:NextNumber(0, math.pi * 2)
 					local around = center + Vector3.new(math.cos(angle), 0, math.sin(angle)) * rng:NextNumber(14, 22)
+					-- The upper gallery has a roof and a narrow open side.
+					if wave.school and center.Y >= 98 then
+						local dx = if center.X < -1870 then 16 elseif center.X > -1780 then -16 elseif i%2==0 then 16 else -16
+						around = Vector3.new(math.clamp(center.X+dx,-1896,-1764),101,2+i)
+					end
 					local hit = Workspace:Raycast(around + Vector3.new(0, 6, 0), Vector3.new(0, -40, 0), params)
 					spot = if hit then hit.Position else around - Vector3.new(0, 3, 0)
 					lookAt = center
@@ -1263,33 +1282,45 @@ local function buildRivals()
 			end
 		end
 		-- Also used by the admin panel (AdminEvents "tauro"). False if a wave is on.
-		startTauroWave = function(manual)
+		local function startMapWave(manual, school)
+			local key = if school then "SchoolTauroUntil" else "TauroUntil"
 			local now = Workspace:GetServerTimeNow()
-			if (pipe and not manual) or (Workspace:GetAttribute("TauroUntil") or 0)>now then return false end
+			if (pipe and not school and not manual) or (Workspace:GetAttribute(key) or 0)>now then return false end
+			if school then
+				local present = false
+				for _,p in Players:GetPlayers() do
+					if atSchool(p) and not p:GetAttribute("InGym") then present = true break end
+				end
+				if not present then return false end
+			end
 			local wave = table.clone(rank)
-			currentWave = wave
+			wave.school = school
+			if not school then currentWave = wave end
 			wave.expires = os.clock()+TAURO_SECONDS
-			wave.alive = 0
 			wave.onDefeat = function()
 				wave.alive -= 1
 				if wave.alive > 0 then return end
 				if pipe and currentWave == wave then
-					-- A manual summon during Pipe grants one group, never an automatic refill.
 					wave.expires = 0
-					Workspace:SetAttribute("TauroUntil",0)
+					Workspace:SetAttribute(key,0)
 					return
 				end
 				task.delay(1.5, function()
-					if not pipe and currentWave == wave and os.clock() < wave.expires - 3 then
-						Net.fireAll("Announce","¡Vienen más Chacales de Tauro!")
+					if (school or (not pipe and currentWave == wave)) and os.clock() < wave.expires - 3 then
+						announceMap(school,"¡Vienen más Chacales de Tauro!")
 						spawnGroup(wave)
 					end
 				end)
 			end
-			Workspace:SetAttribute("TauroUntil",Workspace:GetServerTimeNow()+TAURO_SECONDS)
-			Net.fireAll("Announce","¡Llegaron los Chacales de Tauro! Te van a buscar · 1:45 · 🐂 Las mascotas que saques ahora pueden salir con trait Toro")
+			Workspace:SetAttribute(key,now+TAURO_SECONDS)
+			announceMap(school,"¡Llegaron los Chacales de Tauro! Te van a buscar · 1:45 · 🐂 Las mascotas que saques ahora pueden salir con trait Toro")
 			spawnGroup(wave)
 			return true
+		end
+		startTauroWave = function(manual)
+			local street = startMapWave(manual,false)
+			local school = startMapWave(manual,true)
+			return street or school
 		end
 		while true do
 			task.wait(math.max(0,nextStart-os.clock()))

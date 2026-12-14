@@ -122,7 +122,7 @@ local function active(attribute: string): boolean
 	return typeof(untilAt) == "number" and workspace:GetServerTimeNow() < untilAt
 end
 
-local function newPet(id: string)
+local function newPet(id: string, player: Player)
 	local owned: any = { id = id, uid = HttpService:GenerateGUID(false) }
 	if active("TacoEventUntil") and rng:NextNumber() < GameConfig.TacoEvent.traitChance then
 		owned.trait = "taco"
@@ -130,7 +130,7 @@ local function newPet(id: string)
 	if active("CrabEventUntil") and rng:NextNumber() < 0.6 then
 		owned.trait = Rules.combine(owned.trait,"crab")
 	end
-	if active("TauroUntil") and rng:NextNumber() < GameConfig.ToroTraitChance then
+	if active(if player.Character and player.Character:GetAttribute("StMary") then "SchoolTauroUntil" else "TauroUntil") and rng:NextNumber() < GameConfig.ToroTraitChance then
 		owned.trait = Rules.combine(owned.trait,"toro")
 	end
 	return owned
@@ -175,7 +175,7 @@ function PetService.hatch(player: Player, count: any)
 	for _ = 1, amount do
 		if data.goo < price then break end
 		data.goo -= price
-		local owned = newPet(rollPetId())
+		local owned = newPet(rollPetId(),player)
 		table.insert(data.pets, owned)
 		table.insert(results, owned)
 	end
@@ -225,7 +225,7 @@ end
 function PetService.grantPet(player: Player, petId: string)
 	local data = DataManager.get(player)
 	if not data or not GameConfig.getPet(petId) or not PetService.hasSpace(player, 1) then return end
-	local owned = newPet(petId)
+	local owned = newPet(petId,player)
 	table.insert(data.pets, owned)
 	Net.fireClient("HatchResult", player, { owned })
 end

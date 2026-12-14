@@ -92,7 +92,7 @@ GameConfig.GamepassPetSlots = 5 -- extra
 -- "🗺️ Mapas" panel (MapService). `spawn` is the name of the part to land on.
 GameConfig.Maps = {
 	{ id = "siesta", name = "La Siesta", spawn = "Spawn", open = true },
-	{ id = "stmary", name = "St Mary", spawn = "", open = false },
+	{ id = "stmary", name = "St Mary", spawn = "Destino", open = false },
 }
 
 -- Pets obtained while the Chacales de Tauro are out (workspace.TauroUntil)
