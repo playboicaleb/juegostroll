@@ -64,28 +64,20 @@ local function sendNow(target: Player?)
 	end
 end
 
--- Resolve the saved audio once by its playlist name, then protect its ID.
-local function pinnedSong(songs)
-	for _,song in songs do
-		if song.pinned then return song end
-	end
-	local titleOnly
-	for _,song in songs do
-		local key = string.lower(song.name):gsub("[^a-z0-9]","")
-		if key:find("astroboy",1,true) and key:find("devis",1,true) then
-			return song
-		end
-		if key == "astroboy" then
-			if string.lower(song.by or "") == "devis" then return song end
-			titleOnly = titleOnly or song
-		end
-	end
-	return titleOnly
-end
-
+-- Always include the exact audio, even on a fresh playlist. Clear legacy title matches.
+local ASTROBOY_ID = 92041593562967
 local function pin(songs)
-	local song = pinnedSong(songs)
-	if song then song.pinned = true end
+	local by = "Devis"
+	for i=#songs,1,-1 do
+		local song = songs[i]
+		if tonumber(song.id) == ASTROBOY_ID then
+			by = song.by or by
+			table.remove(songs,i)
+		else
+			song.pinned = nil
+		end
+	end
+	table.insert(songs,1,{id=ASTROBOY_ID,name="Astroboy · Devis",by=by,pinned=true})
 end
 
 local function apply(newRecord)
@@ -121,7 +113,6 @@ local function update(mutator): boolean
 		for _,song in current.songs do table.insert(nextRecord.songs,table.clone(song)) end
 		pin(nextRecord.songs)
 		if mutator(nextRecord) == false then return nil end
-		pin(nextRecord.songs)
 		return nextRecord
 	end)
 	if not ok or not value then return false end
@@ -150,8 +141,7 @@ local function handle(player: Player, action: string, a: any, b: any)
 	lastAction[player] = t
 
 	if action == "add" or action == "remove" then
-		local locked = pinnedSong(record.songs)
-		if locked and locked.id == tonumber(tostring(a):match("(%d+)")) then
+		if ASTROBOY_ID == tonumber(tostring(a):match("(%d+)")) then
 			feedback(player,"🔒 Astroboy está fija. No se puede editar ni borrar.")
 			return
 		end
@@ -177,7 +167,7 @@ local function handle(player: Player, action: string, a: any, b: any)
 		end
 		local by = player.DisplayName
 		local saved = update(function(r)
-			if #r.songs >= MAX_SONGS then return false end
+			if #r.songs-1 >= MAX_SONGS then return false end
 			for _, s in r.songs do
 				if s.id == id then
 					if s.pinned then return false end

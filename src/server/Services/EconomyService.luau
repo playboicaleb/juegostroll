@@ -87,7 +87,9 @@ function EconomyService.getMultiplier(player: Player): number
 		if def and pet.trait and string.find(pet.trait,"besito",1,true) then kiss = true end
 		if def then petMult += Rules.bonus(pet, def.mult) end
 	end
-	mult *= math.min(petMult, GameConfig.PetMultCap) * (if kiss then 2 else 1)
+	-- The trait is already in the pet bonus. Raise only the cap, once.
+	local petCap = GameConfig.PetMultCap * (if kiss then Rules.TraitMult.besito else 1)
+	mult *= math.min(petMult, petCap)
 
 	-- gamepass
 	if EconomyService.hasPass and EconomyService.hasPass(player, "DoubleGoo") then

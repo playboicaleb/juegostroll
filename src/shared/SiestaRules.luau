@@ -25,7 +25,7 @@ Rules.TraitName = { taco = "Taco", toro = "Toro" }
 
 -- Stable keys keep legacy single traits compatible with saves and trades.
 local order = {"taco","toro","crab","besito"}
-Rules.TraitMult.crab, Rules.TraitMult.besito = 2, 2
+Rules.TraitMult.crab, Rules.TraitMult.besito = 2, 1.10
 Rules.TraitEmoji.crab, Rules.TraitEmoji.besito = "🦀", "💋"
 Rules.TraitName.crab, Rules.TraitName.besito = "Crab", "💋"
 function Rules.combine(a,b)

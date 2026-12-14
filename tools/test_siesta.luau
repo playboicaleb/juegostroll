@@ -74,3 +74,8 @@ assert(rules.adminPigs(inventory,20,false,uid)==0 and serial==19)
 for i=2,20 do assert(inventory.pets[i].trait=="taco+toro+crab") end
 assert(inventory.pets[1].uid=="gift")
 print("Admin pigs respect capacity and never add a kiss")
+
+local normal = rules.bonus({trait="taco+toro+crab"},2)
+local gift = rules.bonus({trait="taco+toro+crab+besito"},2)
+assert(math.abs(gift/normal-1.1)<1e-9)
+assert(math.abs(3*rules.TraitMult.besito-3.3)<1e-9)
