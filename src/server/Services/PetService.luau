@@ -198,7 +198,7 @@ function PetService.hatch(player: Player, count: any)
 	for _, owned in results do
 		local def = GameConfig.getPet(owned.id)
 		if def and def.rarity == "Legendary" then
-			Net.fireAll("Announce", ("¡%s consiguió %s%s!"):format(player.DisplayName, def.name, if owned.trait then " " .. (Rules.TraitEmoji[owned.trait] or "") else ""))
+			Net.fireAll("Announce", ("¡%s consiguió %s%s!"):format(player.DisplayName, def.name, if owned.trait then "\n" .. (Rules.TraitEmoji[owned.trait] or "") else ""))
 		end
 	end
 	local traits = {}

@@ -162,7 +162,8 @@ local events = {
 		if not ok then feedback(player,why); return false end
 	end },
 	pipe = { run = function(player)
-		if not Registry.get("BossService").callPipe() then feedback(player,"Pipe Cruz ya está aquí."); return false end
+		local ok,why = Registry.get("BossService").callPipe()
+		if not ok then feedback(player,why); return false end
 	end },
 	tauro = { run = function(player)
 		local ok, why = Registry.get("BossService").callTauro()

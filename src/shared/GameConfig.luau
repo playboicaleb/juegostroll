@@ -149,7 +149,7 @@ end
 GameConfig.Pets = {
 	{ id = "paolo_fish", name = "Peces muertos de Paolo", rarity = "Common", mult = 0.06, icon = "" },
 	{ id = "ronnie", name = "Ronnie", rarity = "Rare", mult = 0.45, icon = "" },
-	{ id = "apple_pig", name = "🐷🍎", rarity = "Legendary", mult = 2.0, icon = "" },
+	{ id = "apple_pig", name = "Cerdito con manzana", rarity = "Legendary", mult = 2.0, icon = "" },
 
 	{ id = "green_blob",  name = "Calcetín perdido",   rarity = "Common",    mult = 0.10, icon = "rbxassetid://0" },
 	{ id = "blue_blob",   name = "Control sin pilas",    rarity = "Common",    mult = 0.12, icon = "rbxassetid://0" },

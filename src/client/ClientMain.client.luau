@@ -173,21 +173,26 @@ local function makeFollower(owned): Model?
 		glow.FillColor = glow.OutlineColor
 		glow.Parent = follower
 	end
-	local traitEmoji = owned.trait and require(Modules.SiestaRules).TraitEmoji[owned.trait]
-	if traitEmoji then
+	local def = GameConfig.getPet(owned.id)
+	if def then
+		local traits = require(Modules.SiestaRules).TraitEmoji[owned.trait]
 		local _, size = follower:GetBoundingBox()
 		local tag = Instance.new("BillboardGui")
-		tag.Name = "Trait"
-		tag.Size = UDim2.fromScale(5, 1.6)
-		tag.StudsOffsetWorldSpace = Vector3.new(0, size.Y / 2 + 1, 0)
-		tag.LightInfluence = 0
+		tag.Name = "PetName"
+		tag.Size = UDim2.fromScale(5, if traits then 1.65 else .85)
+		tag.StudsOffsetWorldSpace = Vector3.new(0, size.Y / 2 + (if traits then 1.1 else .7), 0)
+		tag.MaxDistance,tag.LightInfluence = 50,0
+		tag.Adornee = follower:FindFirstChildWhichIsA("BasePart",true)
 		tag.Parent = follower
-		local emoji = Instance.new("TextLabel")
-		emoji.Size = UDim2.fromScale(1, 1)
-		emoji.BackgroundTransparency = 1
-		emoji.Text = traitEmoji
-		emoji.TextScaled = true
-		emoji.Parent = tag
+		local function line(text,y,height)
+			local l = Instance.new("TextLabel")
+			l.Size,l.Position = UDim2.fromScale(1,height),UDim2.fromScale(0,y)
+			l.BackgroundTransparency,l.TextStrokeTransparency = 1,.15
+			l.TextColor3,l.Font = Color3.new(1,1,1),Enum.Font.GothamBold
+			l.Text,l.TextScaled,l.Parent = text,true,tag
+		end
+		line(def.name,0,if traits then .5 else 1)
+		if traits then line(traits,.52,.48) end
 	end
 	return follower
 end

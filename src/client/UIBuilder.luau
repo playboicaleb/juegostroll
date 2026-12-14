@@ -520,7 +520,7 @@ function UIBuilder.hatchReveal(ui, results, playSound)
 	stroke(cursor,Color3.fromRGB(255,215,78),3)
 	local footer = label(frame,"▼",UDim2.new(1,-18,0,29),UDim2.fromOffset(9,146))
 	footer.TextColor3 = Color3.fromRGB(255,215,78)
-	local icons = {paolo_fish="🐟",ronnie="🐾",apple_pig="🐷🍎"}
+	local icons = {paolo_fish="🐟",ronnie="🐾",apple_pig="🍎"}
 	local counts,summary = {},{}
 	local winner = results[1]
 	local traits = {}
@@ -531,8 +531,10 @@ function UIBuilder.hatchReveal(ui, results, playSound)
 		if def and best and def.mult > best.mult then winner = owned end
 	end
 	for _,pet in GameConfig.Pets do
-		if counts[pet.id] then table.insert(summary,("%s ×%d"):format(icons[pet.id] or pet.name,counts[pet.id])) end
+		if counts[pet.id] then table.insert(summary,("%s ×%d"):format(pet.name,counts[pet.id])) end
 	end
+	local names = table.concat(summary,"    ")
+	table.clear(summary)
 	for trait,count in traits do
 		table.insert(summary,("%s %s ×%d"):format(Rules.TraitEmoji[trait] or "",Rules.TraitName[trait] or trait,count))
 	end
@@ -553,7 +555,7 @@ function UIBuilder.hatchReveal(ui, results, playSound)
 	spin.Completed:Once(function()
 		if not frame.Parent then return end
 		title.Text = if #results>1 then "¡Tus 10 mascotas!" else "¡Nueva mascota!"
-		footer.Text = table.concat(summary,"    ")
+		footer.Text = names .. (if #summary>0 then "\n"..table.concat(summary,"    ") else "")
 		local def = GameConfig.getPet(winner.id)
 		if def then playSound(def.rarity) end
 		task.delay(2.6,function() frame:Destroy() end)
@@ -564,6 +566,14 @@ end
 function UIBuilder.offlinePopup(ui, amount: number, seconds: number)
 	UIBuilder.bigBanner(ui, ("¡Volviste! Ganaste %s %s mientras estabas fuera (%s)")
 		:format(Format.number(amount), GameConfig.CurrencyName, Format.time(seconds)))
+end
+
+local function petStats(pet,def)
+	local level = (pet.stage or 0)+1
+	if pet.trait and string.find(pet.trait,"besito",1,true) then
+		return ("Nv. %d · Besito ×2"):format(level)
+	end
+	return ("Nv. %d · +%.0f%%"):format(level,Rules.bonus(pet,def.mult)*100)
 end
 
 -- `marked` is a set of uids drawn highlighted with `markText` (pet modes).
@@ -584,12 +594,15 @@ function UIBuilder.renderPets(ui, pets, equipped, onClick, marked, markText)
 			local card = Instance.new("TextButton")
 			card.Size = UDim2.new(0, 96, 0, 96)
 			card.BackgroundColor3 = Color3.fromRGB(30, 24, 48)
-			card.Text = ("%s%s\nNv. %d · +%.0f%%\n%s"):format(if owned.trait then (Rules.TraitEmoji[owned.trait] or "").." " else "", def.name, (owned.stage or 0)+1, Rules.bonus(owned,def.mult)*100,
-				if marked[owned.uid] then (markText or "ELEGIDA") elseif equippedSet[owned.uid] then "EQUIPADA" else "")
-			card.Font = Enum.Font.GothamBold
-			card.TextColor3 = Color3.fromRGB(255, 255, 255)
-			card.TextSize = 13
-			card.TextWrapped = true
+			card.Text = ""
+			local name = label(card,def.name,UDim2.fromOffset(88,30),UDim2.fromOffset(4,3))
+			name.TextWrapped = true
+			local traits = label(card,Rules.TraitEmoji[owned.trait] or "",UDim2.fromOffset(88,20),UDim2.fromOffset(4,34))
+			traits.TextColor3 = PALETTE.accent
+			local stats = petStats(owned,def)
+			label(card,stats,UDim2.fromOffset(88,15),UDim2.fromOffset(4,56))
+			local status = if marked[owned.uid] then (markText or "ELEGIDA") elseif equippedSet[owned.uid] then "EQUIPADA" else ""
+			label(card,status,UDim2.fromOffset(88,14),UDim2.fromOffset(4,76)).TextColor3 = PALETTE.accent
 			card.Parent = ui.petScroll
 			corner(card, 10)
 			stroke(card, if marked[owned.uid] then Color3.new(1, 1, 1) else rarity.colour,
@@ -604,8 +617,9 @@ local function petText(pet)
 	if not pet then return "Sin elegir" end
 	local def = GameConfig.getPet(pet.id)
 	if not def then return "Desconocida" end
-	if pet.trait == "taco+toro+crab+besito" then return "💋 Besito · 🐷🍎 🌮🐂🦀 · Nv. "..((pet.stage or 0)+1).." ×6" end
-	return ("%s%s · Nv. %d · +%.0f%%"):format(if pet.trait then (Rules.TraitEmoji[pet.trait] or "").." " else "", def.name, (pet.stage or 0)+1, Rules.bonus(pet,def.mult)*100)
+	local traits = Rules.TraitEmoji[pet.trait]
+	local stats = petStats(pet,def)
+	return def.name .. (if traits then "\n"..traits else "") .. "\n"..stats
 end
 
 function UIBuilder.renderTrade(ui, state, s, send)
@@ -648,7 +662,7 @@ function UIBuilder.renderTrade(ui, state, s, send)
 			if s.invited then action(body,"Aceptar",156,288,160,green,"accept") end
 		else
 			local function offer(x,title,pet,ready)
-				local card = label(body,title.."\n"..(if pet then petText(pet):gsub(" · ","\n") else "—"),UDim2.fromOffset(141,82),UDim2.fromOffset(x,30))
+				local card = label(body,title.."\n"..(if pet then petText(pet) else "—"),UDim2.fromOffset(141,82),UDim2.fromOffset(x,30))
 				card.BackgroundColor3 = if ready then green else blue
 				card.BackgroundTransparency = .15
 				card.TextWrapped = true

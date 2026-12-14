@@ -608,7 +608,24 @@ end
 -- ============================================================ SWORD
 local Models = require(Modules.EventModels)
 local currentWave, pipe
-local pipeSkin = Models.build(nil,false)
+local PIPE_ASSET = 3317930683 -- Fat WildyThomas
+local pipeSkin, loadingPipe
+local function preparePipe()
+	if loadingPipe or pipeSkin then return end
+	loadingPipe = true
+	for attempt=1,3 do
+		local ok,skin = pcall(function()
+			return Models.build(ImportedModels.load(PIPE_ASSET,true),false)
+		end)
+		if ok and skin then
+			pipeSkin = skin
+			break
+		end
+		warn("Pipe Cruz: no se pudo cargar el modelo",PIPE_ASSET,attempt,skin)
+		if attempt<3 then task.wait(attempt) end
+	end
+	loadingPipe = false
+end
 local function cancelTauro()
 	if not currentWave then return end
 	currentWave.expires = 0
@@ -683,7 +700,12 @@ local function meteor()
 end
 
 function BossService.callPipe()
-	if not npcFolder then return false end
+	if not npcFolder then return false,"El mapa sigue cargando." end
+	if not pipeSkin then
+		if loadingPipe then return false,"Cargando el modelo de Pipe Cruz. Inténtalo en unos segundos." end
+		preparePipe()
+		if not pipeSkin then return false,"Roblox no cargó Pipe Cruz. Revisa el acceso al modelo 3317930683." end
+	end
 	if pipe then
 		pipe.deadline = os.clock()+304
 		meteor()
@@ -1297,9 +1319,7 @@ function BossService:start()
 	npcFolder = Instance.new("Folder")
 	npcFolder.Name = "NPCs"
 	npcFolder.Parent = Workspace
-	task.spawn(function()
-		pipeSkin = Models.build(ImportedModels.load(3317930683),false)
-	end)
+	task.spawn(preparePipe)
 	task.spawn(function()
 		local trail = Models.build(ImportedModels.load(84459458625535),true)
 		trail:ScaleTo(trail:GetScale()*.32)
