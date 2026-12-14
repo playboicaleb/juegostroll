@@ -1272,7 +1272,7 @@ local function buildRivals()
 					-- The upper gallery has a roof and a narrow open side.
 					if wave.school and center.Y >= 98 then
 						local dx = if center.X < -1870 then 16 elseif center.X > -1780 then -16 elseif i%2==0 then 16 else -16
-						around = Vector3.new(math.clamp(center.X+dx,-1896,-1764),101,2+i)
+						around = Vector3.new(math.clamp(center.X+dx,-1940,-1752),if center.Y >= 112 then 113 else 101,6+i)
 					end
 					local hit = Workspace:Raycast(around + Vector3.new(0, 6, 0), Vector3.new(0, -40, 0), params)
 					spot = if hit then hit.Position else around - Vector3.new(0, 3, 0)

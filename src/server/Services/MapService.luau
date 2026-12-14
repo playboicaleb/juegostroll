@@ -29,7 +29,7 @@ local function populate()
 			npc.Name = "Estudiante"
 			npc.HumanoidRootPart.Anchored = true
 			npc.Humanoid.DisplayDistanceType = Enum.HumanoidDisplayDistanceType.None
-			npc:PivotTo(room.Suelo.CFrame * CFrame.new(3,3.2,-6) * CFrame.Angles(0,math.pi,0))
+			npc:PivotTo(room.Suelo.CFrame * CFrame.new(1,3.2,-12) * CFrame.Angles(0,math.pi,0))
 			npc.Parent = room
 		end)
 		if not ok then warn("St Mary",err) end
