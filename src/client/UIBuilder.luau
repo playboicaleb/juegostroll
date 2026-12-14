@@ -155,7 +155,7 @@ function UIBuilder.build(player: Player)
 		local vp = workspace.CurrentCamera.ViewportSize
 		local y = if vp.X < 440 then 82 + math.ceil(62 / scale.Scale) else 96
 		nav.Position = UDim2.fromOffset(10,y)
-		navScale.Scale = math.clamp((vp.Y / scale.Scale - y - 12) / 512, .5, 1)
+		navScale.Scale = math.clamp((vp.Y / scale.Scale - y - 12) / (6 * 64), .5, 1) -- five buttons plus the daily reward
 	end
 	fitNav()
 	scale:GetPropertyChangedSignal("Scale"):Connect(fitNav)
@@ -204,10 +204,8 @@ function UIBuilder.build(player: Player)
 	local codesPanel = makePanel("Codes")
 
 	navButton("⬆️", "Rangos")
-	navButton("📦", "Mascotas")
-	navButton("🛒", "Shop")
+	navButton("🐶", "Mascotas")
 	navButton("🏆", "Top Players")
-	navButton("🎟️", "Codes")
 
 	ui.tradePanel = makePanel("Trades")
 	ui.tradePanel.ZIndex = 22
