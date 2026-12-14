@@ -206,7 +206,7 @@ local function handle(player: Player, action: string, a: any, b: any)
 			end
 			return false
 		end)
-		feedback(player, saved and "Sonando en todos los servidores." or "No se pudo reproducir.")
+		feedback(player, saved and "Reproducción solicitada en todos los servidores." or "No se pudo reproducir.")
 	elseif action == "stop" then
 		local saved = update(function(r)
 			if not r.now then return false end

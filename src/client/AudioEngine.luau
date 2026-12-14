@@ -33,6 +33,7 @@ local settings = { sfxVolume = 0.7, musicVolume = 0.5, reducedMotion = false }
 local group: SoundGroup
 local musicGroup: SoundGroup? = nil
 local music: Sound? = nil
+local pendingPlay: (() -> ())? = nil
 local eventSong: Sound? = nil -- see playEventSong
 
 function AudioEngine.init()
@@ -67,7 +68,7 @@ end
 
 -- ---------------------------------------------------------- shared playlist
 -- The admin playlist (MusicService) tells every client what to play. `startedAt`
--- is os.time() on the server, so everyone hears roughly the same part.
+-- is workspace:GetServerTimeNow(), so everyone hears roughly the same part.
 
 -- `onFail` runs if Roblox does not load the audio in 10 s (usually because it
 -- is private or the game is not allowed to use it).
@@ -91,27 +92,34 @@ function AudioEngine.playMusic(assetId: number, startedAt: number?, onFail: (() 
 	s.SoundGroup = musicGroup
 	s.Parent = SoundService
 	music = s
-	task.spawn(function()
-		local deadline = os.clock() + 10
-		while not s.IsLoaded and os.clock() < deadline and music == s do
-			task.wait(0.25)
-		end
-		if music ~= s then return end
-		if not s.IsLoaded or s.TimeLength <= 0 then
-			warn("[AudioEngine] audio " .. tostring(assetId) .. " did not load (private or not allowed?)")
-			if onFail then onFail() end
-			return
-		end
+	-- Keep listening after a slow load. Destroying the old sound disconnects Loaded.
+	local function startLoaded()
+		if music ~= s or not pendingPlay or not s.IsLoaded then return end
+		if eventSong and eventSong.IsPlaying then return end
+		pendingPlay = nil
 		if startedAt and s.TimeLength > 0 then
 			s.TimePosition = math.max(0, workspace:GetServerTimeNow() - startedAt) % s.TimeLength
 		end
-		-- an event song is playing: stopEventSong resumes this one later
-		if eventSong and eventSong.IsPlaying then return end
 		s:Play()
-	end)
+	end
+	pendingPlay = startLoaded
+	s.Loaded:Once(startLoaded)
+	startLoaded()
+	if not s.IsLoaded then
+		task.spawn(function()
+			pcall(function() game:GetService("ContentProvider"):PreloadAsync({s}) end)
+			startLoaded()
+		end)
+		task.delay(10,function()
+			if music ~= s or s.IsLoaded then return end
+			warn("[AudioEngine] Audio pendiente de carga: " .. tostring(assetId))
+			if onFail then onFail() end
+		end)
+	end
 end
 
 function AudioEngine.stopMusic()
+	pendingPlay = nil
 	if music then
 		music:Destroy()
 		music = nil
@@ -169,7 +177,11 @@ function AudioEngine.stopEventSong()
 	if eventSong then
 		eventSong:Destroy()
 		eventSong = nil
-		if music and not music.IsPlaying and music.IsLoaded then music:Resume() end
+		if pendingPlay then
+			pendingPlay()
+		elseif music and not music.IsPlaying and music.IsLoaded then
+			music:Resume()
+		end
 	end
 end
 
