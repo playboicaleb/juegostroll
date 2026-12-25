@@ -6,7 +6,10 @@
   "license": "MIT",
   "environment": "client",
   "entrypoints": {
-    "fabric-client-gametest": ["io.github.minecraftbrothers.test.Phase1GameTest"]
+    "fabric-client-gametest": [
+      "io.github.minecraftbrothers.test.OptionsGameTest",
+      "io.github.minecraftbrothers.test.Phase1GameTest"
+    ]
   },
   "depends": { "minecraft-brothers": "*" }
 }

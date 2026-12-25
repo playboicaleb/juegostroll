@@ -50,6 +50,7 @@ public final class BrothersManager {
 	private final String secondBrotherName;
 	private final Set<ServerPlayer> rescues = new LinkedHashSet<>();
 
+	private volatile Brother publishedControlled = Brother.ONE;
 	private @Nullable Brother lastControlled;
 	private @Nullable Float healthToRestore;
 	private int spawnCooldown;
@@ -86,6 +87,11 @@ public final class BrothersManager {
 	public Brother controlled() {
 		ServerPlayer one = this.body(Brother.ONE);
 		return one != null && PossessionManager.getInstance().findSessionByPlayer(one) != null ? Brother.TWO : Brother.ONE;
+	}
+
+	/** Copia de {@link #controlled()} que el hilo del cliente puede leer. */
+	public Brother publishedControlled() {
+		return this.publishedControlled;
 	}
 
 	/** Ambos cuerpos existen, el humano controla al elegido y el cliente termino de cambiar. */
@@ -185,6 +191,7 @@ public final class BrothersManager {
 	/** Cuando el control cambia, borra las ordenes que la IA hubiera dejado en el cuerpo del humano. */
 	private void stopPreviousController() {
 		Brother now = this.controlled();
+		this.publishedControlled = now;
 		if (now == this.lastControlled) {
 			return;
 		}

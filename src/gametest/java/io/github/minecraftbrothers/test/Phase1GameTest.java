@@ -50,6 +50,13 @@ public final class Phase1GameTest implements FabricClientGameTest {
 			switchTo(context, server, Brother.TWO);
 			checkRescue(context, server, Brother.ONE);
 			checkRescue(context, server, Brother.TWO);
+			context.runOnClient(client -> client.options.setCameraType(net.minecraft.client.CameraType.THIRD_PERSON_FRONT));
+			context.waitTicks(10);
+			context.takeScreenshot("skin-en-el-mundo");
+			context.runOnClient(client -> {
+				var expected = io.github.minecraftbrothers.client.BrotherSkins.get(Brother.TWO);
+				check(expected != null && client.player.getSkin() == expected, "El hermano controlado no usa su skin");
+			});
 			passed("ningun hermano desaparece ni pierde objetos al morir");
 
 			// Se cierra el mundo controlando a TWO, separados y con salud incompleta.

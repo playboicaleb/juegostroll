@@ -7,8 +7,10 @@
   "license": "MIT",
   "environment": "*",
   "entrypoints": {
-    "main": ["io.github.minecraftbrothers.MinecraftBrothers"]
+    "main": ["io.github.minecraftbrothers.MinecraftBrothers"],
+    "client": ["io.github.minecraftbrothers.client.MinecraftBrothersClient"]
   },
+  "mixins": ["minecraft-brothers.mixins.json"],
   "depends": {
     "minecraft": "~26.4.1",
     "java": ">=25",

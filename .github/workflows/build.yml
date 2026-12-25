@@ -12,7 +12,7 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  api:
+  build:
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v6
@@ -20,14 +20,43 @@ jobs:
         with:
           distribution: microsoft
           java-version: '25'
-      - run: chmod +x gradlew && ./gradlew classes -q
+      - run: chmod +x gradlew
+      - run: ./gradlew build gametestClasses --stacktrace
+      - run: python3 pack/build_mrpack.py
+      - uses: actions/upload-artifact@v7
+        with:
+          name: minecraft-brothers
+          path: |
+            build/libs/*.jar
+            build/pack/*.mrpack
+
+  pruebas_en_minecraft:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-java@v5
+        with:
+          distribution: microsoft
+          java-version: '25'
+      - run: sudo apt-get update && sudo apt-get install -y xvfb mesa-vulkan-drivers libgl1-mesa-dri
       - run: |
-          JAR=$(find .gradle ~/.gradle -name 'minecraft-merged*.jar' | grep -v sources | head -1)
-          echo "@@ LISTA"
-          unzip -Z1 "$JAR" | grep -E 'renderer/texture/|FaviconTexture|SkinTexture|SkinManager|PlayerSkinWidget|SpriteIconButton' | grep '\.class'
-          for c in $(unzip -Z1 "$JAR" | grep -E 'renderer/texture/[A-Za-z$]*(Dynamic|Provider|Handle|Native|Image|Upload)|FaviconTexture|SkinTextureDownloader|components/PlayerSkinWidget.class|util/Util\$OS.class' | grep '\.class' | sed 's/\.class//; s#/#.#g'); do
-            echo "@@ $c"; javap -protected -cp "$JAR" "$c" | grep -v Compiled || true
+          chmod +x gradlew
+          mkdir -p build/gametest
+          echo 'preferredGraphicsBackend:"opengl"' > build/gametest/options.txt
+      - run: xvfb-run -a ./gradlew runClientGametest --stacktrace
+      - name: Mostrar capturas en el registro
+        if: always()
+        run: |
+          sudo apt-get install -y imagemagick >/dev/null
+          for f in $(find build/gametest/screenshots -name '*menu*.png' -o -name '*skin*.png'); do
+            convert "$f" -resize 640x -quality 60 /tmp/s.jpg; echo "@@IMG $(basename $f)"; base64 -w 4000 /tmp/s.jpg; echo "@@END"
           done
-          echo "@@ CODIGO"
-          for c in $(unzip -Z1 "$JAR" | grep -E 'FaviconTexture.class|SkinTextureDownloader.class' | sed 's/\.class//; s#/#.#g'); do javap -p -c -cp "$JAR" "$c" | grep -E '^  [a-z]|Method|Field|String' | cut -c1-260; done
-          echo "@@ FIN"
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: resultado-pruebas
+          path: |
+            build/gametest/logs/
+            build/gametest/screenshots/
+            build/gametest/crash-reports/
