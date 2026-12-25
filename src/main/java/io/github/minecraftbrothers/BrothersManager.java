@@ -92,10 +92,11 @@ public final class BrothersManager {
 	/** Boton verde del telefono. */
 	public boolean toggleCall() {
 		ServerPlayer free = this.autonomousBody();
-		if (free == null) {
+		ServerPlayer human = this.body(this.state.active);
+		if (free == null || human == null) {
 			return false;
 		}
-		this.brain.toggleCall(free);
+		this.brain.toggleCall(free, human);
 		return true;
 	}
 

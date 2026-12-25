@@ -24,7 +24,7 @@ final class PhoneSounds {
 		}
 		if (tick % TICKS_PER_NOTE == 0 && RING[tick / TICKS_PER_NOTE] >= 0) {
 			float pitch = (float) Math.pow(2, (RING[tick / TICKS_PER_NOTE] - 12) / 12.0);
-			client.getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.NOTE_BLOCK_CHIME.value(), pitch, 1));
+			client.getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.NOTE_BLOCK_CHIME, pitch, 1));
 		}
 		tick++;
 	}

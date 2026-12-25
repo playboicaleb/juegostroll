@@ -64,8 +64,14 @@ public final class CompanionGameTest implements FabricClientGameTest {
 			context.waitTicks(20);
 			openPhone(context);
 			context.runOnClient(client -> ((PhoneScreen) client.gui.screen()).call());
-			int ticks = server.waitFor(s -> distance() < 5, 20 * 40);
-			passed("al llamarlo desde 60 bloques llega caminando en " + ticks / 20 + " s");
+			server.waitFor(s -> distance() < 5, 20 * 15);
+			passed("al llamarlo desde 60 bloques aparece cerca y llega a tu lado");
+
+			// Lo acompana andando cuando el humano se aleja un poco.
+			server.runOnServer(s -> body(Brother.TWO).teleportTo(s.overworld(), body(Brother.TWO).getX() - 20, body(Brother.TWO).getY(), body(Brother.TWO).getZ(), Set.of(), 0, 0, true));
+			int ticks = server.waitFor(s -> distance() < 5, 20 * 9);
+			check(ticks > 30, "No vino caminando");
+			passed("te sigue caminando");
 			context.waitTicks(20);
 
 			server.runOnServer(s -> {

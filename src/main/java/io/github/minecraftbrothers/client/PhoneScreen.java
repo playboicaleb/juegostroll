@@ -131,7 +131,7 @@ public final class PhoneScreen extends Screen {
 
 		@Override
 		protected void extractWidgetRenderState(GuiGraphicsExtractor graphics) {
-			int border = this.isHoveredOrFocused() ? 0xFFFFFFFF : 0xFF3A2A4D;
+			int border = this.isHovered || this.isFocused() ? 0xFFFFFFFF : 0xFF3A2A4D;
 			block(graphics, this.getX(), this.getY(), this.getWidth(), this.getHeight(), border);
 			block(graphics, this.getX() + 3, this.getY() + 3, this.getWidth() - 6, this.getHeight() - 6, this.color);
 			int left = this.getX() + (this.getWidth() - this.icon[0].length() * PIXEL) / 2;

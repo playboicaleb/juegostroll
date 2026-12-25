@@ -14,6 +14,7 @@ import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.monster.zombie.Zombie;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.component.SwingAnimation;
 import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.level.pathfinder.Path;
 import net.minecraft.world.phys.Vec3;
@@ -51,8 +52,11 @@ final class BrotherBrain {
 	}
 
 	/** Boton verde: viene y acompana; si ya acompanaba, se queda por la zona. */
-	void toggleCall(ServerPlayer current) {
+	void toggleCall(ServerPlayer current, ServerPlayer human) {
 		this.mode = this.mode == Mode.COMPANION ? Mode.HANG_OUT : Mode.COMPANION;
+		if (this.mode == Mode.COMPANION && (current.level() != human.level() || current.distanceTo(human) > 8)) {
+			teleportNear(current, human);
+		}
 		this.anchor = current.position();
 		this.leaveTicks = 0;
 		this.restTicks = 0;
@@ -143,7 +147,7 @@ final class BrotherBrain {
 		lookToward(me, target.getEyePosition());
 		if (me.getAttackStrengthScale(0.5F) >= 1) {
 			me.attack(target);
-			me.swing(InteractionHand.MAIN_HAND);
+			me.swing(InteractionHand.MAIN_HAND, SwingAnimation.DEFAULT, true);
 		}
 	}
 
@@ -237,7 +241,7 @@ final class BrotherBrain {
 			EntityPlayerActionPack actions = actions(me);
 			float wanted = (float) Math.toDegrees(Math.atan2(-dx, dz));
 			float turn = Mth.wrapDegrees(wanted - me.getYRot());
-			actions.look(me.getYRot() + Mth.clamp(turn, -30, 30), 0);
+			actions.look(me.getYRot() + Math.clamp(turn, -30, 30), 0);
 			// Primero gira: asi no se sale del camino en las esquinas.
 			actions.setForward(Math.abs(turn) < 60 ? 1 : 0);
 			if (me.isSprinting() != sprint) {
@@ -293,13 +297,10 @@ final class BrotherBrain {
 		return ((ServerPlayerInterface) player).getActionPack();
 	}
 
-	// ---------------------------------------------------------------- ultimo recurso
+	// ---------------------------------------------------------------- aparecer cerca
 
-	/** Solo si el humano lo llamo y no logra avanzar: aparece cerca de el, en un sitio seguro. */
+	/** Solo si el humano lo llamo: aparece cerca de el, en un sitio seguro. */
 	private static void teleportNear(ServerPlayer me, ServerPlayer human) {
-		if (!BrothersConfig.load().teleportWhenStuck) {
-			return;
-		}
 		ServerLevel level = human.level();
 		RandomSource random = me.getRandom();
 		for (int attempt = 0; attempt < 40; attempt++) {
