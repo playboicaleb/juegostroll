@@ -1,18 +1,11 @@
-name: Compilar y probar
-# Vive en su propia rama, sin historia comun con el juego de Roblox de este repositorio.
+name: Consultar API
 on:
   push:
     branches: [minecraft-brothers]
-
 permissions:
   contents: read
-
-concurrency:
-  group: minecraft-brothers
-  cancel-in-progress: true
-
 jobs:
-  build:
+  api:
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v6
@@ -20,36 +13,12 @@ jobs:
         with:
           distribution: microsoft
           java-version: '25'
-      - run: chmod +x gradlew
-      - run: ./gradlew build gametestClasses --stacktrace
-      - run: python3 pack/build_mrpack.py
-      - uses: actions/upload-artifact@v7
-        with:
-          name: minecraft-brothers
-          path: |
-            build/libs/*.jar
-            build/pack/*.mrpack
-
-  pruebas_en_minecraft:
-    runs-on: ubuntu-24.04
-    timeout-minutes: 45
-    steps:
-      - uses: actions/checkout@v6
-      - uses: actions/setup-java@v5
-        with:
-          distribution: microsoft
-          java-version: '25'
-      - run: sudo apt-get update && sudo apt-get install -y xvfb mesa-vulkan-drivers libgl1-mesa-dri
+      - run: chmod +x gradlew && ./gradlew classes -q
       - run: |
-          chmod +x gradlew
-          mkdir -p build/gametest
-          echo 'preferredGraphicsBackend:"opengl"' > build/gametest/options.txt
-      - run: xvfb-run -a ./gradlew runClientGametest --stacktrace
-      - uses: actions/upload-artifact@v7
-        if: always()
-        with:
-          name: resultado-pruebas
-          path: |
-            build/gametest/logs/
-            build/gametest/screenshots/
-            build/gametest/crash-reports/
+          JAR=$(find .gradle ~/.gradle -name 'minecraft-merged*.jar' | grep -v sources | head -1)
+          G=net.minecraft.client.gui
+          for c in $G.screens.TitleScreen $G.screens.Screen $G.components.Button '$G.components.Button$Builder' $G.components.EditBox $G.components.AbstractWidget $G.components.AbstractButton $G.GuiGraphics $G.GuiGraphicsExtractor $G.Gui net.minecraft.client.player.AbstractClientPlayer net.minecraft.world.entity.player.PlayerSkin 'net.minecraft.world.entity.player.PlayerSkin$Patch' net.minecraft.world.entity.player.PlayerModelType net.minecraft.core.ClientAsset 'net.minecraft.core.ClientAsset$Texture' 'net.minecraft.core.ClientAsset$ResourceTexture' 'net.minecraft.core.ClientAsset$DownloadedTexture' net.minecraft.client.model.player.PlayerModel net.minecraft.client.model.HumanoidModel net.minecraft.client.model.geom.ModelPart net.minecraft.client.renderer.entity.state.AvatarRenderState net.minecraft.client.KeyMapping 'net.minecraft.client.KeyMapping$Category' net.minecraft.client.CameraType net.minecraft.client.renderer.texture.DynamicTexture net.minecraft.client.renderer.texture.TextureManager com.mojang.blaze3d.platform.NativeImage net.minecraft.util.Util net.minecraft.client.input.KeyEvent net.minecraft.client.input.MouseButtonEvent net.minecraft.client.Minecraft; do
+            c=$(eval echo "\"$(echo "$c" | sed 's/\$G\./'$G'./; s/\$/\\$/g')\"")
+            echo "@@ $c"; javap -protected -cp "$JAR" "$c" 2>&1 | grep -v "^Compiled\|lambda\|static final int" || true
+          done
+          echo "@@ keys"; javap -constants -cp "$JAR" com.mojang.blaze3d.platform.InputConstants | grep "KEY_UP \|KEY_B \|KEY_G \|KEY_UP;\|KEY_" | head -60
