@@ -13,8 +13,10 @@ import net.fabricmc.loader.api.FabricLoader;
 public final class BrothersConfig {
 	private static final Gson GSON = new GsonBuilder().setPrettyPrinting().create();
 	private static final Pattern VALID_NAME = Pattern.compile("[A-Za-z0-9_]{3,16}");
-	private static final String DEFAULT_NAME = "Hermano";
+	private static final String DEFAULT_NAME = "Kareem";
 
+	/** Solo se muestra: no cambia la cuenta. */
+	public String firstBrotherName = "Malik";
 	public String secondBrotherName = DEFAULT_NAME;
 	public boolean firstBrotherSlimArms;
 	public boolean secondBrotherSlimArms;
@@ -25,6 +27,10 @@ public final class BrothersConfig {
 
 	public static boolean isValidName(String name) {
 		return name != null && VALID_NAME.matcher(name).matches();
+	}
+
+	public static boolean isValidDisplayName(String name) {
+		return name != null && !name.isBlank() && name.length() <= 16;
 	}
 
 	public static Path skinFile(Brother brother) {
@@ -63,6 +69,13 @@ public final class BrothersConfig {
 		}
 		if (config == null) {
 			config = new BrothersConfig();
+		}
+		if (!isValidDisplayName(config.firstBrotherName)) {
+			config.firstBrotherName = "Malik";
+		}
+		if ("Hermano".equals(config.secondBrotherName)) {
+			// Nombre inicial de las primeras versiones.
+			config.secondBrotherName = DEFAULT_NAME;
 		}
 		if (!isValidName(config.secondBrotherName)) {
 			MinecraftBrothers.LOGGER.warn("Nombre no valido (3 a 16 letras, numeros o _); se usa {}", DEFAULT_NAME);

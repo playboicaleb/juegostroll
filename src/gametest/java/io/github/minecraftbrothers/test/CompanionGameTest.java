@@ -86,6 +86,43 @@ public final class CompanionGameTest implements FabricClientGameTest {
 			server.runOnServer(s -> check(this.cow.getLastHurtByMob() == body(Brother.ONE), "El hermano no ataco al mismo objetivo"));
 			context.takeScreenshot("companeros-menu");
 			passed("ataca lo que tu atacas");
+
+			context.runOnClient(client -> {
+				check(client.player.getDisplayName().getString().equals("Kareem"), "Nombre del controlado: " + client.player.getDisplayName().getString());
+				var others = client.level.players().stream().filter(player -> player != client.player).map(player -> player.getDisplayName().getString()).toList();
+				check(others.equals(java.util.List.of("Malik")), "Nombre del otro: " + others);
+			});
+			openPhone(context);
+			context.waitTicks(3);
+			context.takeScreenshot("despedir-menu");
+			context.runOnClient(client -> {
+				PhoneScreen phone = (PhoneScreen) client.gui.screen();
+				check(phone.offersGoodbye(), "El telefono no ofrece despedirlo");
+				phone.call();
+			});
+			server.waitFor(s -> !MinecraftBrothers.manager().isCompanion() && distance() > 20, 20 * 60);
+			passed("se llaman Malik y Kareem, y la X lo despide");
+
+			server.runOnServer(s -> body(Brother.TWO).setGameMode(net.minecraft.world.level.GameType.CREATIVE));
+			context.waitTicks(10);
+			server.runOnServer(s -> {
+				check(body(Brother.ONE).isCreative(), "No comparten el modo creativo");
+				ServerPlayer two = body(Brother.TWO);
+				two.teleportTo(s.overworld(), two.getX(), two.getY() + 40, two.getZ(), Set.of(), 0, 0, true);
+				two.getAbilities().flying = true;
+				two.onUpdateAbilities();
+			});
+			context.waitTicks(20);
+			server.runOnServer(s -> {
+				check(body(Brother.TWO).getAbilities().flying, "El humano no quedo volando");
+				MinecraftBrothers.manager().toggleCall();
+			});
+			server.waitFor(s -> distance() < 5, 20 * 20);
+			server.runOnServer(s -> check(body(Brother.ONE).getAbilities().flying && body(Brother.ONE).getY() > -40, "No esta volando"));
+			context.takeScreenshot("volando-menu");
+			server.runOnServer(s -> MinecraftBrothers.manager().toggleCall());
+			server.waitFor(s -> body(Brother.ONE).onGround() && !body(Brother.ONE).getAbilities().flying, 20 * 20);
+			passed("en creativo vuela contigo y aterriza al despedirlo");
 		}
 	}
 

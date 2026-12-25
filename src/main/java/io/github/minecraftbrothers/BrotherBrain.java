@@ -37,7 +37,7 @@ final class BrotherBrain {
 	private static final int ATTACK_MEMORY_TICKS = 20 * 10;
 	private static final double ATTACK_REACH = 2.8;
 
-	private Mode mode = Mode.HANG_OUT;
+	private volatile Mode mode = Mode.HANG_OUT;
 	private @Nullable Arrival arrival;
 	private @Nullable ServerPlayer body;
 	private Vec3 anchor = Vec3.ZERO;
@@ -53,20 +53,26 @@ final class BrotherBrain {
 		return this.mode;
 	}
 
-	/** Boton verde: viene y acompana; si ya esta contigo, se queda por la zona. */
+	/** Telefono: lo llama o, si ya acompana, lo despide y se va por su lado. */
 	void toggleCall(ServerPlayer current, ServerPlayer human) {
-		if (this.arrival != null) {
-			return;
-		}
-		boolean far = current.level() != human.level() || current.distanceTo(human) > ARRIVAL_DISTANCE;
-		boolean dismiss = this.mode == Mode.COMPANION && !far;
-		this.mode = dismiss ? Mode.HANG_OUT : Mode.COMPANION;
-		this.arrival = !dismiss && far ? new Arrival(this, true) : null;
-		this.anchor = current.position();
-		this.leaveTicks = 0;
-		this.restTicks = 0;
 		this.forgetPath();
 		this.resetProgress(current);
+		this.restTicks = 0;
+		if (this.mode == Mode.COMPANION) {
+			this.onSwitch();
+			return;
+		}
+		this.mode = Mode.COMPANION;
+		this.leaveTicks = 0;
+		if (current.level() != human.level() || current.distanceTo(human) > ARRIVAL_DISTANCE) {
+			this.comeFromAfar(current, human);
+		}
+	}
+
+	private void comeFromAfar(ServerPlayer me, ServerPlayer human) {
+		if (!(canFly(me) && human.getAbilities().flying && appearInTheAir(me, human))) {
+			this.arrival = new Arrival(this, true);
+		}
 	}
 
 	/** Mientras viene no recibe dano. */
@@ -124,7 +130,10 @@ final class BrotherBrain {
 
 	private void follow(ServerPlayer me, ServerPlayer human) {
 		if (me.level() != human.level() || me.distanceTo(human) > 48) {
-			this.arrival = new Arrival(this, true);
+			this.comeFromAfar(me, human);
+			return;
+		}
+		if (canFly(me) && this.fly(me, human)) {
 			return;
 		}
 		double distance = me.position().distanceTo(human.position());
@@ -159,6 +168,10 @@ final class BrotherBrain {
 	}
 
 	private void fight(ServerPlayer me, LivingEntity target) {
+		if (me.getAbilities().flying && me.distanceTo(target) > ATTACK_REACH) {
+			this.flyTo(me, target.position().add(0, 0.5, 0));
+			return;
+		}
 		if (me.distanceTo(target) > ATTACK_REACH || !me.hasLineOfSight(target)) {
 			this.walkTo(me, target.position(), true);
 			return;
@@ -171,9 +184,87 @@ final class BrotherBrain {
 		}
 	}
 
+	// ---------------------------------------------------------------- volar en creativo
+
+	private static boolean canFly(ServerPlayer me) {
+		return me.getAbilities().mayfly && !me.isSpectator();
+	}
+
+	/** Vuela cuando el humano vuela; aterriza a su lado cuando este baja. Devuelve false si toca caminar. */
+	private boolean fly(ServerPlayer me, ServerPlayer human) {
+		if (!human.getAbilities().flying) {
+			if (!me.getAbilities().flying) {
+				return false;
+			}
+			if (me.position().distanceTo(human.position()) < 6) {
+				this.land(me);
+				return true;
+			}
+		}
+		me.getAbilities().flying = true;
+		Vec3 offset = me.position().subtract(human.position());
+		double distance = offset.length();
+		if (distance < 4) {
+			this.stop(me);
+			me.setDeltaMovement(me.getDeltaMovement().scale(0.5));
+			lookToward(me, human.getEyePosition());
+		} else {
+			this.flyTo(me, human.position().add(offset.scale(3 / distance)));
+		}
+		this.forgetPath();
+		this.resetProgress(me);
+		return true;
+	}
+
+	private void flyTo(ServerPlayer me, Vec3 goal) {
+		this.stop(me);
+		Vec3 way = goal.subtract(me.position());
+		double distance = way.length();
+		if (distance < 0.1) {
+			return;
+		}
+		Vec3 speed = way.scale(Math.min(1.1, 0.15 + distance * 0.08) / distance);
+		if (me.horizontalCollision) {
+			// Sube para pasar por encima.
+			speed = new Vec3(speed.x, 0.5, speed.z);
+		}
+		me.setDeltaMovement(speed);
+		lookToward(me, goal.add(0, me.getEyeHeight(), 0));
+	}
+
+	private void land(ServerPlayer me) {
+		this.stop(me);
+		if (me.onGround() || !canFly(me)) {
+			me.getAbilities().flying = false;
+			return;
+		}
+		me.setDeltaMovement(0, -0.4, 0);
+	}
+
+	/** El humano esta en el aire: aparece a su espalda, lejos, y se acerca volando. */
+	private static boolean appearInTheAir(ServerPlayer me, ServerPlayer human) {
+		ServerLevel level = human.level();
+		RandomSource random = me.getRandom();
+		for (int attempt = 0; attempt < 60; attempt++) {
+			double angle = Math.toRadians(human.getYRot() + 180 + random.nextInt(91) - 45);
+			double radius = 20 + random.nextInt(9);
+			BlockPos feet = BlockPos.containing(human.getX() - Math.sin(angle) * radius, human.getY() + random.nextInt(7) - 2, human.getZ() + Math.cos(angle) * radius);
+			if (isFree(level, feet) && isFree(level, feet.above())) {
+				me.teleportTo(level, feet.getX() + 0.5, feet.getY(), feet.getZ() + 0.5, java.util.Set.of(), human.getYRot(), 0, true);
+				me.getAbilities().flying = true;
+				return true;
+			}
+		}
+		return false;
+	}
+
 	// ---------------------------------------------------------------- quedarse por ahi
 
 	private void hangOut(ServerPlayer me, ServerPlayer human) {
+		if (me.getAbilities().flying) {
+			this.land(me);
+			return;
+		}
 		RandomSource random = me.getRandom();
 		boolean leaving = false;
 		if (this.leaveTicks > 0) {

@@ -26,6 +26,7 @@ public final class MinecraftBrothersClient implements ClientModInitializer {
 
 	@Override
 	public void onInitializeClient() {
+		MinecraftBrothers.clientBrotherOf = BrotherSkins::brotherOf;
 		KeyMappingHelper.registerKeyMapping(PHONE);
 		ClientTickEvents.END_CLIENT_TICK.register(client -> {
 			PhoneSounds.tick(client);

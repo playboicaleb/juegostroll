@@ -16,6 +16,7 @@ import net.minecraft.client.renderer.texture.ExternalTextureProvider;
 import net.minecraft.client.renderer.texture.TextureResources;
 import net.minecraft.core.ClientAsset;
 import net.minecraft.resources.Identifier;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.entity.player.PlayerModelType;
 import net.minecraft.world.entity.player.PlayerSkin;
 import org.jspecify.annotations.Nullable;
@@ -85,12 +86,17 @@ public final class BrotherSkins {
 	 * Durante la posesion TIS intercambia los UUID que ve el cliente, asi que no sirven para saber quien es
 	 * quien. El jugador local siempre es el hermano controlado y el otro cuerpo, el que queda.
 	 */
-	public static @Nullable PlayerSkin forPlayer(AbstractClientPlayer player) {
+	static @Nullable Brother brotherOf(Player player) {
 		BrothersManager manager = MinecraftBrothers.manager();
-		if (manager == null || SKINS.isEmpty()) {
+		if (manager == null) {
 			return null;
 		}
 		Brother controlled = manager.publishedControlled();
-		return get(player == Minecraft.getInstance().player ? controlled : controlled.other());
+		return player == Minecraft.getInstance().player ? controlled : controlled.other();
+	}
+
+	public static @Nullable PlayerSkin forPlayer(AbstractClientPlayer player) {
+		Brother brother = brotherOf(player);
+		return brother == null ? null : get(brother);
 	}
 }

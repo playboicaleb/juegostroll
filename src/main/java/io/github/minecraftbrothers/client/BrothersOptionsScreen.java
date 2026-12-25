@@ -6,6 +6,8 @@ import io.github.minecraftbrothers.MinecraftBrothers;
 import java.io.IOException;
 import java.nio.file.Path;
 import java.util.List;
+import java.util.function.Consumer;
+import java.util.function.Predicate;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.EditBox;
@@ -24,6 +26,7 @@ public final class BrothersOptionsScreen extends Screen {
 
 	private final Screen parent;
 	private final BrothersConfig config = BrothersConfig.load();
+	private String firstName = this.config.firstBrotherName;
 	private String name = this.config.secondBrotherName;
 	private Brother selected = Brother.TWO;
 	private Component status = Component.literal("Elige un hermano y arrastra aquí su skin (.png)");
@@ -61,14 +64,8 @@ public final class BrothersOptionsScreen extends Screen {
 					.bounds(x + 88, this.height - 56, PANEL - 88, 20).build());
 		}
 
-		EditBox nameBox = new EditBox(this.font, this.panelX(Brother.TWO), 30, PANEL, 18, Component.literal("Nombre del hermano"));
-		nameBox.setMaxLength(16);
-		nameBox.setValue(this.name);
-		nameBox.setResponder(value -> {
-			this.name = value;
-			nameBox.setTextColor(BrothersConfig.isValidName(value) ? WHITE : RED);
-		});
-		this.addRenderableWidget(nameBox);
+		this.addNameBox(Brother.ONE, this.firstName, BrothersConfig::isValidDisplayName, value -> this.firstName = value);
+		this.addNameBox(Brother.TWO, this.name, BrothersConfig::isValidName, value -> this.name = value);
 
 		this.addRenderableWidget(Button.builder(Component.literal("Listo"), button -> this.onClose())
 				.bounds(this.panelX(Brother.TWO), this.height - 28, PANEL, 20).build());
@@ -79,6 +76,17 @@ public final class BrothersOptionsScreen extends Screen {
 			ButtonHints.enabled = this.config.showHints;
 			this.rebuildWidgets();
 		}).bounds(this.panelX(Brother.ONE), this.height - 28, PANEL, 20).build());
+	}
+
+	private void addNameBox(Brother brother, String value, Predicate<String> valid, Consumer<String> save) {
+		EditBox box = new EditBox(this.font, this.panelX(brother), 30, PANEL, 18, Component.literal("Nombre del hermano"));
+		box.setMaxLength(16);
+		box.setValue(value);
+		box.setResponder(text -> {
+			save.accept(text);
+			box.setTextColor(valid.test(text) ? WHITE : RED);
+		});
+		this.addRenderableWidget(box);
 	}
 
 	private int panelX(Brother brother) {
@@ -132,10 +140,15 @@ public final class BrothersOptionsScreen extends Screen {
 
 	@Override
 	public void onClose() {
-		if (!BrothersConfig.isValidName(this.name)) {
-			this.show("El nombre lleva de 3 a 16 letras sin tilde, números o _", RED);
+		if (!BrothersConfig.isValidDisplayName(this.firstName)) {
+			this.show("Falta el nombre del primer hermano", RED);
 			return;
 		}
+		if (!BrothersConfig.isValidName(this.name)) {
+			this.show("El segundo nombre lleva de 3 a 16 letras sin tilde", RED);
+			return;
+		}
+		this.config.firstBrotherName = this.firstName.strip();
 		this.config.secondBrotherName = this.name;
 		if (this.saveConfig()) {
 			this.minecraft.gui.setScreen(this.parent);
@@ -146,6 +159,5 @@ public final class BrothersOptionsScreen extends Screen {
 	public void extractRenderState(GuiGraphicsExtractor graphics) {
 		super.extractRenderState(graphics);
 		graphics.centeredText(this.font, this.status, this.width / 2, 12, this.statusColor);
-		graphics.centeredText(this.font, this.minecraft.getUser().getName(), this.panelX(Brother.ONE) + PANEL / 2, 35, WHITE);
 	}
 }

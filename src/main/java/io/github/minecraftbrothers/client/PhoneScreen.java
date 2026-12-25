@@ -30,6 +30,20 @@ public final class PhoneScreen extends Screen {
 			"........#####.",
 			".........###..",
 	};
+	private static final String[] GOODBYE = {
+			"##........##",
+			"###......###",
+			".###....###.",
+			"..###..###..",
+			"...######...",
+			"....####....",
+			"....####....",
+			"...######...",
+			"..###..###..",
+			".###....###.",
+			"###......###",
+			"##........##",
+	};
 	private static final String[] SWAP = {
 			"..........#...",
 			"..........##..",
@@ -47,6 +61,9 @@ public final class PhoneScreen extends Screen {
 			"...#..........",
 	};
 
+	/** Si el hermano ya acompana, el boton de llamar pasa a despedirlo. */
+	private final boolean together = MinecraftBrothers.manager() != null && MinecraftBrothers.manager().isCompanion();
+
 	public PhoneScreen() {
 		super(Component.translatable("screen.minecraft-brothers.phone"));
 	}
@@ -55,8 +72,14 @@ public final class PhoneScreen extends Screen {
 	protected void init() {
 		int x = this.left() + 12;
 		int y = this.top();
-		this.addRenderableWidget(new PhoneButton(x, y + 24, 0xFF35B558, HANDSET, "screen.minecraft-brothers.call", this::call));
+		this.addRenderableWidget(this.together
+				? new PhoneButton(x, y + 24, 0xFFE0453A, GOODBYE, "screen.minecraft-brothers.goodbye", this::call)
+				: new PhoneButton(x, y + 24, 0xFF35B558, HANDSET, "screen.minecraft-brothers.call", this::call));
 		this.addRenderableWidget(new PhoneButton(x, y + 94, 0xFF2F7DE1, SWAP, "screen.minecraft-brothers.switch", this::switchBrother));
+	}
+
+	public boolean offersGoodbye() {
+		return this.together;
 	}
 
 	private int left() {
@@ -69,7 +92,11 @@ public final class PhoneScreen extends Screen {
 
 	public void call() {
 		this.onClose();
-		PhoneSounds.ring();
+		if (this.together) {
+			PhoneSounds.hangUp();
+		} else {
+			PhoneSounds.ring();
+		}
 		BrothersManager manager = MinecraftBrothers.manager();
 		if (manager != null) {
 			manager.server().execute(manager::toggleCall);

@@ -48,6 +48,7 @@ public final class BrothersManager {
 	private final MinecraftServer server;
 	private final Path stateFile;
 	private final BrothersState state;
+	private final String firstBrotherName;
 	private final String secondBrotherName;
 	private final BrotherBrain brain = new BrotherBrain();
 	private final Set<ServerPlayer> rescues = new LinkedHashSet<>();
@@ -55,13 +56,16 @@ public final class BrothersManager {
 	private volatile Brother publishedControlled = Brother.ONE;
 	private @Nullable Brother lastControlled;
 	private @Nullable Float healthToRestore;
+	private @Nullable GameType sharedGameMode;
 	private int spawnCooldown;
 	private int switchCooldown = RETRY_TICKS;
 
 	BrothersManager(MinecraftServer server) {
 		this.server = server;
 		this.stateFile = server.getWorldPath(LevelResource.ROOT).resolve(MinecraftBrothers.MOD_ID + ".json");
-		this.secondBrotherName = BrothersConfig.load().secondBrotherName;
+		BrothersConfig config = BrothersConfig.load();
+		this.firstBrotherName = config.firstBrotherName;
+		this.secondBrotherName = config.secondBrotherName;
 		boolean newWorld = !java.nio.file.Files.exists(this.stateFile);
 		try {
 			this.state = BrothersState.load(this.stateFile);
@@ -78,13 +82,26 @@ public final class BrothersManager {
 	/** Solo para pruebas: deja quieto al hermano libre. */
 	public static volatile boolean brainPaused;
 
-	private volatile @Nullable ServerPlayer publishedAutonomous;
-
 	// ---------------------------------------------------------------- consultas
 
-	/** El inventario y el hambre del hermano libre no cambian mientras nadie lo controla. */
+	/**
+	 * El inventario y el hambre del hermano que nadie controla no cambian. Se pregunta a TIS en el momento,
+	 * para que valga tambien en el tick exacto del cambio. Solo en el hilo del servidor.
+	 */
 	public boolean isAutonomous(Object entity) {
-		return entity == this.publishedAutonomous;
+		return entity instanceof ServerPlayer player && this.server.isSameThread() && player == this.body(this.controlled().other());
+	}
+
+	/** Que hermano es un jugador del servidor, o null si es otra persona. */
+	public @Nullable Brother brotherOf(ServerPlayer player) {
+		if (player instanceof EntityPlayerMPFake) {
+			return player.getUUID().equals(this.state.secondBrotherId) ? Brother.TWO : null;
+		}
+		return this.server.isSingleplayerOwner(player.nameAndId()) ? Brother.ONE : null;
+	}
+
+	public String nameOf(Brother brother) {
+		return brother == Brother.ONE ? this.firstBrotherName : this.secondBrotherName;
 	}
 
 	public boolean isCompanion() {
@@ -158,7 +175,7 @@ public final class BrothersManager {
 			if (body == null) {
 				text.append("ausente");
 			} else {
-				text.append(body.getGameProfile().name()).append(" en ").append(body.blockPosition().toShortString())
+				text.append(this.nameOf(brother)).append(" en ").append(body.blockPosition().toShortString())
 						.append(", salud ").append(body.getHealth());
 			}
 		}
@@ -175,7 +192,6 @@ public final class BrothersManager {
 		this.state.active = this.state.active.other();
 		this.saveState();
 		this.brain.onSwitch();
-		this.publishedAutonomous = null;
 		this.switchCooldown = 0;
 		return true;
 	}
@@ -184,7 +200,6 @@ public final class BrothersManager {
 		this.finishRescues();
 		ServerPlayer one = this.body(Brother.ONE);
 		if (one == null || one.hasDisconnected()) {
-			this.publishedAutonomous = null;
 			return;
 		}
 		if (!this.ensureSecondBrother(one)) {
@@ -192,9 +207,9 @@ public final class BrothersManager {
 		}
 		this.stopPreviousController();
 		this.reconcile(one);
+		this.shareGameMode(one);
 
 		ServerPlayer free = this.autonomousBody();
-		this.publishedAutonomous = free;
 		ServerPlayer human = this.body(this.state.active);
 		if (free != null && human != null && !brainPaused) {
 			this.brain.tick(free, human);
@@ -237,6 +252,29 @@ public final class BrothersManager {
 				MinecraftBrothers.LOGGER.warn("Cambio cancelado; se reintentara");
 			}
 		});
+	}
+
+	/** Los dos juegan siempre en el mismo modo: si cambia el de uno, cambia el del otro. */
+	private void shareGameMode(ServerPlayer one) {
+		ServerPlayer two = this.body(Brother.TWO);
+		if (two == null || !this.isSettled()) {
+			return;
+		}
+		GameType modeOne = one.gameMode.getGameModeForPlayer();
+		GameType modeTwo = two.gameMode.getGameModeForPlayer();
+		if (this.sharedGameMode == null) {
+			this.sharedGameMode = this.state.active == Brother.ONE ? modeOne : modeTwo;
+		} else if (modeOne != this.sharedGameMode) {
+			this.sharedGameMode = modeOne;
+		} else if (modeTwo != this.sharedGameMode) {
+			this.sharedGameMode = modeTwo;
+		}
+		if (modeOne != this.sharedGameMode) {
+			one.setGameMode(this.sharedGameMode);
+		}
+		if (modeTwo != this.sharedGameMode) {
+			two.setGameMode(this.sharedGameMode);
+		}
 	}
 
 	/** Cuando el control cambia, borra las ordenes que la IA hubiera dejado en el cuerpo del humano. */
