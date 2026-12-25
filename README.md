@@ -4,7 +4,7 @@
 
 Dos hermanos en un mismo mundo local: el jugador controla a uno y el otro queda físicamente en el mundo.
 
-**Estado: fase 1 de 6, sin compilar ni probar todavía.** Consulta [PROGRESS.md](PROGRESS.md).
+**Estado: versión básica de prueba (0.2.0).** Consulta [PROGRESS.md](PROGRESS.md).
 
 ## Instalar
 
@@ -13,11 +13,11 @@ Dos hermanos en un mismo mundo local: el jugador controla a uno y el otro queda 
 
 No hace falta instalar Java ni programas de desarrollo.
 
-## Usar (fase 1)
+## Usar
 
-- `/hermanos cambiar`: controlar al otro hermano. El teléfono llega en la fase 4.
+- **Flecha arriba**: abre el teléfono. Verde: llamar (otra vez para que se quede por ahí). Azul: cambiar de hermano. La tecla se cambia en Controles.
+- **Botón "Minecraft Brothers" del menú principal**: nombre del segundo hermano y skins. Elige un hermano y arrastra a la ventana un `.png` de 64x64.
 - `/hermanos estado`: ver dónde está cada uno.
-- Nombre del segundo hermano: `secondBrotherName` en `config/minecraft-brothers.json` (3 a 16 letras, números o `_`).
 
 ## Licencias
 

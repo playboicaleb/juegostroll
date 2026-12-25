@@ -1,29 +1,25 @@
 # Progreso
 
-## Fase 1: cambio de personaje y persistencia (código escrito, SIN compilar ni probar)
+## Funciona (0.2.0, pruebas automáticas dentro del cliente real de 26.4.1, mundo plano)
+- 50 cambios a 400 bloques sin perder ni duplicar objetos; muerte; cerrar y reabrir el mundo.
+- Teléfono (flecha arriba): verde llama, azul cambia.
+- Al cambiar, el otro se aleja caminando y se queda en su zona. No recoge objetos ni pierde hambre.
+- Al llamarlo aparece cerca, sigue al humano y ataca lo que este ataca.
+- Menú principal: nombre del segundo hermano y skins desde archivo.
 
-Motivo: el entorno donde se escribió no tiene acceso a los servidores de Mojang, Fabric ni Modrinth.
+## Decisión técnica
+- ONE es el jugador de la cuenta; TWO, un jugador artificial de Carpet. No hay un tercer cuerpo.
+- Cambiar = `PossessionManager` de TIS Addition 1.85.2 (API interna y beta: mantener fija la versión).
+- La IA obtiene el cuerpo solo con `BrothersManager.autonomousBody()`; es null durante un cambio.
+- UUID fijo de TWO por mundo; salud y posición se leen del archivo del jugador.
+- Rutas: buscador de Minecraft con una criatura prestada que no entra en el mundo (`BrotherBrain`).
 
-### Decisión técnica
-- ONE es el jugador de la cuenta; TWO, un jugador artificial de Carpet. No hay un tercer personaje.
-- Cambiar = `PossessionManager` de TIS Addition (attach o detach). Durante la posesión, TIS simula a ONE en el servidor y solo pausa el Action Pack de TWO, así que la IA puede mover a ambos con el Action Pack.
-- La IA debe obtener el cuerpo solo con `BrothersManager.autonomousBody()`; es null durante un cambio.
-- UUID fijo de TWO por mundo: Carpet lo resolvería por Internet y podría cambiar el inventario con y sin conexión.
-- Carpet restaura a TWO con 20 de salud y en la posición indicada: el mod lee ambas del archivo del jugador.
-- La muerte se intercepta (`ALLOW_DEATH`): vuelve a la cama o al punto de aparición con todo.
+## No probado
+- Partida manual, sonido, terreno normal (montañas, cuevas, agua), otras dimensiones, importación del `.mrpack` en Modrinth App.
 
-### Limitaciones conocidas
-- TIS muestra brevemente la pantalla de carga y escribe un mensaje de chat en cada cambio. Ocultar el mensaje: fase 4.
-- La posesión es una función beta de TIS y se usa su API Java interna: hay que fijar la versión 1.85.2.
-- El nombre de ONE es el de la cuenta. Nombre visible y skins personalizables: pendientes.
+## Falta
+- Nombre visible del primer hermano, compartir inventario, ayudas visuales, fullbright y mods de rendimiento.
+- Exploración autónoma y regreso a casa (el usuario la dejó para después). Emotes: descartados.
 
-### Pruebas
-| Prueba | Tipo | Resultado |
-|---|---|---|
-| Sintaxis Java, JSON y YAML; generación de .mrpack con un JAR ficticio | automática, local | superada (no comprueba las API de Minecraft) |
-| Compilación | automática, GitHub Actions | no ejecutada |
-| `Phase1GameTest` (50 cambios a 400 bloques, autonomía, muerte, reapertura) | automática, dentro del cliente | no ejecutada |
-| Partida manual | real | no ejecutada |
-
-### Siguiente paso exacto
-Revisar la ejecución de "Compilar y probar" en la rama `minecraft-brothers` y corregir hasta que `Phase1GameTest` pase. No empezar la fase 2 antes.
+## Siguiente paso exacto
+Llegada natural al llamarlo: aparecer fuera de la vista del humano y venir caminando. Si el humano está en una cueva cerrada, aparecer en un hueco cercano y abrir un túnel muy rápido, siendo inmortal hasta llegar a su lado.
