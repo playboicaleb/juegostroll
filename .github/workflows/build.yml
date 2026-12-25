@@ -1,9 +1,16 @@
-name: Consultar API
+name: Compilar y probar
+# Vive en su propia rama, sin historia comun con el juego de Roblox de este repositorio.
 on:
   push:
     branches: [minecraft-brothers]
+
 permissions:
   contents: read
+
+concurrency:
+  group: minecraft-brothers
+  cancel-in-progress: true
+
 jobs:
   api:
     runs-on: ubuntu-24.04
@@ -16,9 +23,11 @@ jobs:
       - run: chmod +x gradlew && ./gradlew classes -q
       - run: |
           JAR=$(find .gradle ~/.gradle -name 'minecraft-merged*.jar' | grep -v sources | head -1)
-          G=net.minecraft.client.gui
-          for c in $G.screens.TitleScreen $G.screens.Screen $G.components.Button '$G.components.Button$Builder' $G.components.EditBox $G.components.AbstractWidget $G.components.AbstractButton $G.GuiGraphics $G.GuiGraphicsExtractor $G.Gui net.minecraft.client.player.AbstractClientPlayer net.minecraft.world.entity.player.PlayerSkin 'net.minecraft.world.entity.player.PlayerSkin$Patch' net.minecraft.world.entity.player.PlayerModelType net.minecraft.core.ClientAsset 'net.minecraft.core.ClientAsset$Texture' 'net.minecraft.core.ClientAsset$ResourceTexture' 'net.minecraft.core.ClientAsset$DownloadedTexture' net.minecraft.client.model.player.PlayerModel net.minecraft.client.model.HumanoidModel net.minecraft.client.model.geom.ModelPart net.minecraft.client.renderer.entity.state.AvatarRenderState net.minecraft.client.KeyMapping 'net.minecraft.client.KeyMapping$Category' net.minecraft.client.CameraType net.minecraft.client.renderer.texture.DynamicTexture net.minecraft.client.renderer.texture.TextureManager com.mojang.blaze3d.platform.NativeImage net.minecraft.util.Util net.minecraft.client.input.KeyEvent net.minecraft.client.input.MouseButtonEvent net.minecraft.client.Minecraft; do
-            c=$(eval echo "\"$(echo "$c" | sed 's/\$G\./'$G'./; s/\$/\\$/g')\"")
-            echo "@@ $c"; javap -protected -cp "$JAR" "$c" 2>&1 | grep -v "^Compiled\|lambda\|static final int" || true
+          echo "@@ LISTA"
+          unzip -Z1 "$JAR" | grep -E 'renderer/texture/|FaviconTexture|SkinTexture|SkinManager|PlayerSkinWidget|SpriteIconButton' | grep '\.class'
+          for c in $(unzip -Z1 "$JAR" | grep -E 'renderer/texture/[A-Za-z$]*(Dynamic|Provider|Handle|Native|Image|Upload)|FaviconTexture|SkinTextureDownloader|components/PlayerSkinWidget.class|util/Util\$OS.class' | grep '\.class' | sed 's/\.class//; s#/#.#g'); do
+            echo "@@ $c"; javap -protected -cp "$JAR" "$c" | grep -v Compiled || true
           done
-          echo "@@ keys"; javap -constants -cp "$JAR" com.mojang.blaze3d.platform.InputConstants | grep "KEY_UP \|KEY_B \|KEY_G \|KEY_UP;\|KEY_" | head -60
+          echo "@@ CODIGO"
+          for c in $(unzip -Z1 "$JAR" | grep -E 'FaviconTexture.class|SkinTextureDownloader.class' | sed 's/\.class//; s#/#.#g'); do javap -p -c -cp "$JAR" "$c" | grep -E '^  [a-z]|Method|Field|String' | cut -c1-260; done
+          echo "@@ FIN"
