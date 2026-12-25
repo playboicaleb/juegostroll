@@ -139,7 +139,7 @@ public final class Phase1GameTest implements FabricClientGameTest {
 		Vec3 idleEnd = server.computeOnServer(s -> body(idle).position());
 		Vec3 humanEnd = server.computeOnServer(s -> body(idle.other()).position());
 		check(idleEnd.distanceTo(idleStart) > 3, idle + " no camino solo: " + idleStart + " -> " + idleEnd);
-		check(humanEnd.distanceTo(humanStart) < 0.1, "El cuerpo del humano se movio solo");
+		check(humanEnd.distanceTo(humanStart) < 0.1, "El cuerpo del humano (" + idle.other() + ") se movio solo: " + humanStart + " -> " + humanEnd);
 	}
 
 	private static void checkOrdersDoNotSurvive(ClientGameTestContext context, TestServerContext server) {
@@ -150,7 +150,7 @@ public final class Phase1GameTest implements FabricClientGameTest {
 			Vec3 start = server.computeOnServer(s -> body(target).position());
 			context.waitTicks(40);
 			Vec3 end = server.computeOnServer(s -> body(target).position());
-			check(end.distanceTo(start) < 0.1, "La IA siguio moviendo a " + target);
+			check(end.distanceTo(start) < 0.1, "La IA siguio moviendo a " + target + ": " + start + " -> " + end);
 			server.runOnServer(s -> ((ServerPlayerInterface) body(target.other())).getActionPack().setForward(1));
 			context.waitTicks(10);
 		}

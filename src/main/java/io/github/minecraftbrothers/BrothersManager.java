@@ -156,8 +156,8 @@ public final class BrothersManager {
 		this.switchCooldown = RETRY_TICKS;
 
 		// Nadie hereda ordenes de movimiento del controlador anterior.
-		actions(one).stopAll();
-		actions(two).stopAll();
+		halt(one);
+		halt(two);
 
 		PossessionManager possession = PossessionManager.getInstance();
 		if (this.state.active == Brother.ONE) {
@@ -191,7 +191,7 @@ public final class BrothersManager {
 		this.lastControlled = now;
 		ServerPlayer body = this.body(now);
 		if (body != null) {
-			actions(body).stopAll();
+			halt(body);
 		}
 	}
 
@@ -201,6 +201,19 @@ public final class BrothersManager {
 		// Durante la posesion la conexion real no es la del cuerpo original.
 		ServerGamePacketListenerImpl listener = session == null ? one.connection : session.getGameListener();
 		return possession.isClientSwitchPending(listener);
+	}
+
+	/**
+	 * Detiene de verdad un cuerpo. Con el cuerpo de la cuenta, el Action Pack deja puesta la ultima
+	 * direccion al parar, y la inercia tambien pasaria al humano. La velocidad vertical se respeta para
+	 * no anular una caida.
+	 */
+	private static void halt(ServerPlayer player) {
+		actions(player).stopAll();
+		player.xxa = 0;
+		player.zza = 0;
+		player.setJumping(false);
+		player.setDeltaMovement(0, player.getDeltaMovement().y, 0);
 	}
 
 	private static EntityPlayerActionPack actions(ServerPlayer player) {
