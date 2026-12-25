@@ -1,0 +1,12 @@
+{
+  "schemaVersion": 1,
+  "id": "minecraft-brothers-gametest",
+  "version": "1.0.0",
+  "name": "Minecraft Brothers - pruebas",
+  "license": "MIT",
+  "environment": "client",
+  "entrypoints": {
+    "fabric-client-gametest": ["io.github.minecraftbrothers.test.Phase1GameTest"]
+  },
+  "depends": { "minecraft-brothers": "*" }
+}

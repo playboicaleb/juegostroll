@@ -1,0 +1,79 @@
+plugins {
+	id 'net.fabricmc.fabric-loom' version "${loom_version}"
+}
+
+version = project.mod_version
+group = 'io.github.minecraftbrothers'
+
+repositories {
+	exclusiveContent {
+		forRepository {
+			maven {
+				name = 'Modrinth'
+				url = 'https://api.modrinth.com/maven'
+			}
+		}
+		filter { includeGroup 'maven.modrinth' }
+	}
+}
+
+sourceSets {
+	gametest {
+		compileClasspath += main.output + main.compileClasspath
+		runtimeClasspath += main.output + main.runtimeClasspath
+	}
+}
+
+loom {
+	mods {
+		'minecraft-brothers' {
+			sourceSet sourceSets.main
+		}
+		'minecraft-brothers-gametest' {
+			sourceSet sourceSets.gametest
+		}
+	}
+	runs {
+		// Abre el juego real, crea un mundo y ejecuta las pruebas de la fase 1.
+		clientGametest {
+			inherit client
+			name 'Client Game Test'
+			vmArg '-Dfabric.client.gametest'
+			runDir 'build/gametest'
+			source sourceSets.gametest
+		}
+	}
+}
+
+dependencies {
+	minecraft "com.mojang:minecraft:${project.minecraft_version}"
+	implementation "net.fabricmc:fabric-loader:${project.loader_version}"
+	implementation "net.fabricmc.fabric-api:fabric-api:${project.fabric_api_version}"
+	implementation "maven.modrinth:carpet:${project.carpet_version}"
+	implementation "maven.modrinth:carpet-tis-addition:${project.carpet_tis_version}"
+	gametestImplementation fabricApi.module('fabric-client-gametest-api-v1', project.fabric_api_version)
+}
+
+processResources {
+	def version = project.version
+	inputs.property 'version', version
+	filesMatching('fabric.mod.json') {
+		expand 'version': version
+	}
+}
+
+tasks.withType(JavaCompile).configureEach {
+	options.encoding = 'UTF-8'
+	options.release = 25
+}
+
+java {
+	sourceCompatibility = JavaVersion.VERSION_25
+	targetCompatibility = JavaVersion.VERSION_25
+}
+
+jar {
+	from('LICENSE') {
+		rename { "${it}_minecraft-brothers" }
+	}
+}

@@ -1,0 +1,20 @@
+{
+  "schemaVersion": 1,
+  "id": "minecraft-brothers",
+  "version": "${version}",
+  "name": "Minecraft Brothers",
+  "description": "Dos hermanos comparten un mundo: uno lo controla el jugador y el otro vive su propia aventura.",
+  "license": "MIT",
+  "environment": "*",
+  "entrypoints": {
+    "main": ["io.github.minecraftbrothers.MinecraftBrothers"]
+  },
+  "depends": {
+    "minecraft": "~26.4.1",
+    "java": ">=25",
+    "fabricloader": ">=0.20.1",
+    "fabric-api": "*",
+    "carpet": "*",
+    "carpet-tis-addition": ">=1.85.2"
+  }
+}

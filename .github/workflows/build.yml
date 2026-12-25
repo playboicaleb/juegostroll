@@ -1,0 +1,55 @@
+name: Compilar y probar
+# Vive en su propia rama, sin historia comun con el juego de Roblox de este repositorio.
+on:
+  push:
+    branches: [minecraft-brothers]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: minecraft-brothers
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-java@v5
+        with:
+          distribution: microsoft
+          java-version: '25'
+      - run: chmod +x gradlew
+      - run: ./gradlew build gametestClasses --stacktrace
+      - run: python3 pack/build_mrpack.py
+      - uses: actions/upload-artifact@v7
+        with:
+          name: minecraft-brothers
+          path: |
+            build/libs/*.jar
+            build/pack/*.mrpack
+
+  pruebas_en_minecraft:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-java@v5
+        with:
+          distribution: microsoft
+          java-version: '25'
+      - run: sudo apt-get update && sudo apt-get install -y xvfb mesa-vulkan-drivers libgl1-mesa-dri
+      - run: |
+          chmod +x gradlew
+          mkdir -p build/gametest
+          echo 'preferredGraphicsBackend:"opengl"' > build/gametest/options.txt
+      - run: xvfb-run -a ./gradlew runClientGametest --stacktrace
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: resultado-pruebas
+          path: |
+            build/gametest/logs/
+            build/gametest/screenshots/
+            build/gametest/crash-reports/

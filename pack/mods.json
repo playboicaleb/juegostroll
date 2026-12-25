@@ -1,0 +1,23 @@
+[
+  {
+    "file": "fabric-api-0.170.1+26.4.1.jar",
+    "url": "https://cdn.modrinth.com/data/P7dR8mSH/versions/PBs6hru1/fabric-api-0.170.1%2B26.4.1.jar",
+    "size": 1846734,
+    "sha1": "d78a69488620b6a8b3cd890c750adc2ebd03b312",
+    "sha512": "376b56e67cd1fba6d07580b5fe905e7a8ae9b624aa19ea5014cee05e077c72153f50a03b6c23dc8f3f28069c86418260149201a787eb21a7aed4c07852d0f5f4"
+  },
+  {
+    "file": "fabric-carpet-26.4.1+v261219.jar",
+    "url": "https://cdn.modrinth.com/data/TQTTVgYE/versions/3vL3AIxh/fabric-carpet-26.4.1%2Bv261219.jar",
+    "size": 1723755,
+    "sha1": "78c1cd329f56136dc7674ae1b9d984a507078c67",
+    "sha512": "0c57e34ba36c529a62d82d309c4446a4a425b8637a8788aba54623f42d20c0ba3d76beeeb23e27475bf9d6b4cca34e4b180875173b00052865693c22729f3b88"
+  },
+  {
+    "file": "carpet-tis-addition-v1.85.2-mc26.4.1.jar",
+    "url": "https://cdn.modrinth.com/data/jE0SjGuf/versions/xzIQiKBL/carpet-tis-addition-v1.85.2-mc26.4.1.jar",
+    "size": 2004094,
+    "sha1": "ad86d335e8108803e14972d2bce72349ce21dd88",
+    "sha512": "ecfe03a6e585196942aac35c77a184d0da48bc3cf18ea6c09e55fe85ab0b5b2480470a33f7f581d70178226c18091bae99f824e2471897daad0c737fd4e6a461"
+  }
+]
