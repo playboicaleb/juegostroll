@@ -18,6 +18,8 @@ public final class BrothersConfig {
 	public String secondBrotherName = DEFAULT_NAME;
 	public boolean firstBrotherSlimArms;
 	public boolean secondBrotherSlimArms;
+	/** Ultimo recurso al llamarlo: si no encuentra camino, aparece cerca. */
+	public boolean teleportWhenStuck = true;
 
 	public static boolean isValidName(String name) {
 		return name != null && VALID_NAME.matcher(name).matches();

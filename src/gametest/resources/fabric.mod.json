@@ -8,7 +8,8 @@
   "entrypoints": {
     "fabric-client-gametest": [
       "io.github.minecraftbrothers.test.OptionsGameTest",
-      "io.github.minecraftbrothers.test.Phase1GameTest"
+      "io.github.minecraftbrothers.test.Phase1GameTest",
+      "io.github.minecraftbrothers.test.CompanionGameTest"
     ]
   },
   "depends": { "minecraft-brothers": "*" }

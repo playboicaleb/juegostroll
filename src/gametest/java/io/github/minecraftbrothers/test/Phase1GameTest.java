@@ -24,6 +24,8 @@ public final class Phase1GameTest implements FabricClientGameTest {
 
 	@Override
 	public void runTest(ClientGameTestContext context) {
+		// Aqui se comprueba el control: el comportamiento tiene su propia prueba.
+		BrothersManager.brainPaused = true;
 		TestWorldSave save;
 		String[] before = new String[2];
 

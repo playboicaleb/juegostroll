@@ -18,11 +18,19 @@ import net.minecraft.client.gui.screens.TitleScreen;
 public final class OptionsGameTest implements FabricClientGameTest {
 	@Override
 	public void runTest(ClientGameTestContext context) {
+		try {
+			this.run(context);
+		} catch (IOException e) {
+			throw new java.io.UncheckedIOException(e);
+		}
+	}
+
+	private void run(ClientGameTestContext context) throws IOException {
 		context.waitForScreen(TitleScreen.class);
 		context.takeScreenshot("menu-principal");
 		context.clickScreenButton("Minecraft Brothers");
 		context.waitForScreen(BrothersOptionsScreen.class);
-		context.runOnClient(client -> {
+		context.<IOException>runOnClient(client -> {
 			Path good = image(64, 64);
 			Path bad = image(32, 32);
 			BrothersOptionsScreen screen = (BrothersOptionsScreen) client.gui.screen();

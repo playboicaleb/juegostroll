@@ -48,6 +48,7 @@ public final class BrothersManager {
 	private final Path stateFile;
 	private final BrothersState state;
 	private final String secondBrotherName;
+	private final BrotherBrain brain = new BrotherBrain();
 	private final Set<ServerPlayer> rescues = new LinkedHashSet<>();
 
 	private volatile Brother publishedControlled = Brother.ONE;
@@ -68,7 +69,35 @@ public final class BrothersManager {
 		}
 	}
 
+	/** Solo para pruebas: deja quieto al hermano libre. */
+	public static volatile boolean brainPaused;
+
+	private volatile @Nullable ServerPlayer publishedAutonomous;
+
 	// ---------------------------------------------------------------- consultas
+
+	/** El inventario y el hambre del hermano libre no cambian mientras nadie lo controla. */
+	public boolean isAutonomous(Object entity) {
+		return entity == this.publishedAutonomous;
+	}
+
+	public boolean isCompanion() {
+		return this.brain.mode() == BrotherBrain.Mode.COMPANION;
+	}
+
+	public MinecraftServer server() {
+		return this.server;
+	}
+
+	/** Boton verde del telefono. */
+	public boolean toggleCall() {
+		ServerPlayer free = this.autonomousBody();
+		if (free == null) {
+			return false;
+		}
+		this.brain.toggleCall(free);
+		return true;
+	}
 
 	/** Cuerpo de un hermano, o null si todavia no esta en el mundo. */
 	public @Nullable ServerPlayer body(Brother brother) {
@@ -133,6 +162,8 @@ public final class BrothersManager {
 		}
 		this.state.active = this.state.active.other();
 		this.saveState();
+		this.brain.onSwitch();
+		this.publishedAutonomous = null;
 		this.switchCooldown = 0;
 		return true;
 	}
@@ -141,6 +172,7 @@ public final class BrothersManager {
 		this.finishRescues();
 		ServerPlayer one = this.body(Brother.ONE);
 		if (one == null || one.hasDisconnected()) {
+			this.publishedAutonomous = null;
 			return;
 		}
 		if (!this.ensureSecondBrother(one)) {
@@ -148,6 +180,13 @@ public final class BrothersManager {
 		}
 		this.stopPreviousController();
 		this.reconcile(one);
+
+		ServerPlayer free = this.autonomousBody();
+		this.publishedAutonomous = free;
+		ServerPlayer human = this.body(this.state.active);
+		if (free != null && human != null && !brainPaused) {
+			this.brain.tick(free, human);
+		}
 	}
 
 	private void reconcile(ServerPlayer one) {
