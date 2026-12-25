@@ -26,7 +26,7 @@ public final class CompanionGameTest implements FabricClientGameTest {
 	@Override
 	public void runTest(ClientGameTestContext context) {
 		BrothersManager.brainPaused = false;
-		try (TestSingleplayerContext world = context.worldBuilder().create()) {
+		try (TestSingleplayerContext world = context.worldBuilder().adjustSettings(creator -> creator.setAllowCommands(true)).create()) {
 			TestServerContext server = world.getServer();
 			settled(server, Brother.ONE);
 			server.runCommand("gamemode survival @a");

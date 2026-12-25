@@ -57,6 +57,32 @@ public final class ArrivalGameTest implements FabricClientGameTest {
 			check(server.computeOnServer(s -> s.overworld().getBlockState(new BlockPos(202, -56, 0)).is(Blocks.CHEST)), "Rompio el cofre");
 			context.takeScreenshot("tunel-hint");
 			passed("en una cueva cerrada llega por un tunel de " + (before - after) + " bloques sin tocar el cofre");
+
+			// Acompana y queda encerrado en la roca, cerca del humano.
+			server.runCommand("fill 280 -60 -10 300 -50 10 minecraft:stone");
+			server.runCommand("fill 290 -57 0 290 -56 0 minecraft:air");
+			server.runOnServer(s -> {
+				body(Brother.ONE).teleportTo(s.overworld(), 276.5, -60, 0.5, Set.of(), 0, 0, true);
+				body(Brother.TWO).teleportTo(s.overworld(), 290.5, -57, 0.5, Set.of(), 0, 0, true);
+				check(MinecraftBrothers.manager().isCompanion(), "Dejo de acompanar");
+				this.last = body(Brother.TWO).position();
+			});
+			int stone = server.computeOnServer(s -> count(s.overworld(), 280, 300, -60, -50, -10, 10, Blocks.STONE));
+			server.waitFor(s -> {
+				Vec3 now = body(Brother.TWO).position();
+				check(now.distanceTo(this.last) < 4, "Se teletransporto en vez de picar");
+				this.last = now;
+				return now.distanceTo(body(Brother.ONE).position()) < 4.5;
+			}, 20 * 30);
+			int left = server.computeOnServer(s -> count(s.overworld(), 280, 300, -60, -50, -10, 10, Blocks.STONE));
+			check(left < stone - 5, "No pico para salir");
+			passed("si queda atrapado contigo, pica " + (stone - left) + " bloques y sale andando");
+
+			// El humano se aleja demasiado mientras lo acompana.
+			this.appeared = false;
+			server.runOnServer(s -> body(Brother.ONE).teleportTo(s.overworld(), 276.5, -60, 120.5, Set.of(), 0, 0, true));
+			this.waitArrival(server);
+			passed("si te alejas demasiado, aparece sin ser visto y llega caminando");
 		}
 	}
 
@@ -78,6 +104,10 @@ public final class ArrivalGameTest implements FabricClientGameTest {
 			this.last = body(Brother.TWO).position();
 			this.appeared = false;
 		});
+		this.waitArrival(server);
+	}
+
+	private void waitArrival(TestServerContext server) {
 		int ticks = server.waitFor(s -> {
 			ServerPlayer human = body(Brother.ONE);
 			ServerPlayer free = body(Brother.TWO);

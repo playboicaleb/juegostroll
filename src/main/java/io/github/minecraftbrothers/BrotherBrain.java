@@ -34,6 +34,9 @@ final class BrotherBrain {
 	private static final int PATH_RANGE = 32;
 	private static final int REPATH_TICKS = 20;
 	private static final int STUCK_TICKS = 20 * 10;
+	/** Acompanando reacciona antes: a los 3 segundos sin avanzar empieza a picar. */
+	private static final int TRAPPED_TICKS = 20 * 3;
+	static final double TOO_FAR = 40;
 	private static final int ATTACK_MEMORY_TICKS = 20 * 10;
 	private static final double ATTACK_REACH = 2.8;
 
@@ -129,7 +132,7 @@ final class BrotherBrain {
 	// ---------------------------------------------------------------- acompanar
 
 	private void follow(ServerPlayer me, ServerPlayer human) {
-		if (me.level() != human.level() || me.distanceTo(human) > 48) {
+		if (me.level() != human.level() || me.distanceTo(human) > TOO_FAR) {
 			this.comeFromAfar(me, human);
 			return;
 		}
@@ -145,7 +148,7 @@ final class BrotherBrain {
 			return;
 		}
 		this.walkTo(me, human.position(), distance > 8);
-		if (this.isStuck(me)) {
+		if (this.isStuck(me) || this.stuckTicks > TRAPPED_TICKS) {
 			this.arrival = new Arrival(this, false);
 			this.resetProgress(me);
 		}

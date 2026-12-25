@@ -58,7 +58,7 @@ final class Arrival {
 			this.search(me, human, goal);
 			return this.tries > MAX_TRIES ? Result.FAILED : Result.WORKING;
 		}
-		if (me.level() != human.level() || me.distanceTo(human) > 48) {
+		if (me.level() != human.level() || me.distanceTo(human) > BrotherBrain.TOO_FAR + 8) {
 			this.restart();
 			return Result.WORKING;
 		}
