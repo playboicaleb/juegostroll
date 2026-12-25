@@ -62,7 +62,13 @@ public final class MinecraftBrothers implements ModInitializer {
 
 		ServerLivingEntityEvents.ALLOW_DAMAGE.register((entity, source, amount) -> {
 			BrothersManager current = manager;
-			return current == null || !current.isArriving(entity);
+			if (current == null) {
+				return true;
+			}
+			// Los hermanos no se hacen dano entre ellos, tampoco con flechas.
+			boolean friendly = entity instanceof ServerPlayer target && source.getEntity() instanceof ServerPlayer attacker && target != attacker
+					&& current.brotherOf(target) != null && current.brotherOf(attacker) != null;
+			return !friendly && !current.isArriving(entity);
 		});
 
 		CommandRegistrationCallback.EVENT.register((dispatcher, buildContext, selection) -> dispatcher.register(

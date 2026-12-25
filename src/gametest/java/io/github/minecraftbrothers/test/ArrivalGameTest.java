@@ -102,15 +102,16 @@ public final class ArrivalGameTest implements FabricClientGameTest {
 	private static void hints(ClientGameTestContext context, TestServerContext server) {
 		server.runCommand("setblock 2 -60 2 minecraft:chest");
 		server.runCommand("give @p minecraft:bread 3");
-		server.runOnServer(s -> body(Brother.ONE).getFoodData().setFoodLevel(10));
+		server.runOnServer(s -> {
+			body(Brother.ONE).getFoodData().setFoodLevel(10);
+			// Nacen en el mismo sitio: que no tape la vista.
+			body(Brother.TWO).teleportTo(s.overworld(), 0.5, -60, -30.5, Set.of(), 0, 0, true);
+		});
 		context.getInput().lookAt(new BlockPos(2, -60, 2));
-		context.waitTicks(10);
-		check(context.computeOnClient(client -> ButtonHints.visible()).equals(java.util.List.of("break", "open", "phone")), "Ayudas del cofre incorrectas");
+		context.waitFor(client -> ButtonHints.visible().equals(java.util.List.of("break", "open", "phone")));
 		context.takeScreenshot("hint-cofre");
 		context.getInput().lookAt(0, -80);
-		context.waitTicks(10);
-		java.util.List<String> sky = context.computeOnClient(client -> ButtonHints.visible());
-		check(sky.equals(java.util.List.of("eat", "phone")), "Ayudas de comer incorrectas: " + sky);
+		context.waitFor(client -> ButtonHints.visible().equals(java.util.List.of("eat", "phone")));
 		context.takeScreenshot("hint-comer");
 		server.runCommand("clear @a");
 		server.runCommand("setblock 2 -60 2 minecraft:air");

@@ -123,6 +123,32 @@ public final class CompanionGameTest implements FabricClientGameTest {
 			server.runOnServer(s -> MinecraftBrothers.manager().toggleCall());
 			server.waitFor(s -> body(Brother.ONE).onGround() && !body(Brother.ONE).getAbilities().flying, 20 * 20);
 			passed("en creativo vuela contigo y aterriza al despedirlo");
+
+			// El comando siempre se aplica a la cuenta, aunque se controle al otro hermano.
+			for (String mode : new String[] {"survival", "creative", "survival"}) {
+				context.runOnClient(client -> client.player.connection.sendCommand("gamemode " + mode));
+				context.waitTicks(20);
+				server.runOnServer(s -> {
+					for (Brother brother : Brother.values()) {
+						String actual = body(brother).gameMode.getGameModeForPlayer().getName();
+						check(actual.equals(mode), brother + " quedo en " + actual + " tras pedir " + mode);
+					}
+				});
+			}
+			server.runOnServer(s -> {
+				for (Brother brother : Brother.values()) {
+					ServerPlayer attacker = body(brother);
+					ServerPlayer victim = body(brother.other());
+					victim.setHealth(20);
+					attacker.attack(victim);
+					victim.hurtServer(s.overworld(), s.overworld().damageSources().playerAttack(attacker), 6);
+					check(victim.getHealth() == 20, brother + " pudo pegar a su hermano");
+				}
+				ServerPlayer one = body(Brother.ONE);
+				one.hurtServer(s.overworld(), s.overworld().damageSources().generic(), 3);
+				check(one.getHealth() < 20, "Un hermano dejo de recibir dano normal");
+			});
+			passed("comparten el modo de juego y no pueden pegarse");
 		}
 	}
 
