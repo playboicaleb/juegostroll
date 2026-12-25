@@ -64,7 +64,7 @@ public final class CompanionGameTest implements FabricClientGameTest {
 			context.waitTicks(20);
 			openPhone(context);
 			context.runOnClient(client -> ((PhoneScreen) client.gui.screen()).call());
-			server.waitFor(s -> distance() < 5, 20 * 15);
+			server.waitFor(s -> distance() < 5 && !MinecraftBrothers.manager().isArriving(body(Brother.ONE)), 20 * 45);
 			passed("al llamarlo desde 60 bloques aparece cerca y llega a tu lado");
 
 			// Lo acompana andando cuando el humano se aleja un poco.

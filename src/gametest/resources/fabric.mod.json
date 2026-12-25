@@ -6,10 +6,12 @@
   "license": "MIT",
   "environment": "client",
   "entrypoints": {
+    "client": ["io.github.minecraftbrothers.test.BrightnessProbe"],
     "fabric-client-gametest": [
       "io.github.minecraftbrothers.test.OptionsGameTest",
       "io.github.minecraftbrothers.test.Phase1GameTest",
-      "io.github.minecraftbrothers.test.CompanionGameTest"
+      "io.github.minecraftbrothers.test.CompanionGameTest",
+      "io.github.minecraftbrothers.test.ArrivalGameTest"
     ]
   },
   "depends": { "minecraft-brothers": "*" }

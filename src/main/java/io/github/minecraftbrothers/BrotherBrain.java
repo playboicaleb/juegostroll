@@ -28,6 +28,7 @@ final class BrotherBrain {
 	enum Mode { HANG_OUT, COMPANION }
 
 	private static final double FAR_ENOUGH = 32;
+	private static final double ARRIVAL_DISTANCE = 24;
 	private static final int LEAVE_TICKS = 20 * 90;
 	private static final int WANDER_RADIUS = 10;
 	private static final int PATH_RANGE = 32;
@@ -37,6 +38,7 @@ final class BrotherBrain {
 	private static final double ATTACK_REACH = 2.8;
 
 	private Mode mode = Mode.HANG_OUT;
+	private @Nullable Arrival arrival;
 	private @Nullable ServerPlayer body;
 	private Vec3 anchor = Vec3.ZERO;
 	private int leaveTicks;
@@ -51,12 +53,15 @@ final class BrotherBrain {
 		return this.mode;
 	}
 
-	/** Boton verde: viene y acompana; si ya acompanaba, se queda por la zona. */
+	/** Boton verde: viene y acompana; si ya esta contigo, se queda por la zona. */
 	void toggleCall(ServerPlayer current, ServerPlayer human) {
-		this.mode = this.mode == Mode.COMPANION ? Mode.HANG_OUT : Mode.COMPANION;
-		if (this.mode == Mode.COMPANION && (current.level() != human.level() || current.distanceTo(human) > 8)) {
-			teleportNear(current, human);
+		if (this.arrival != null) {
+			return;
 		}
+		boolean far = current.level() != human.level() || current.distanceTo(human) > ARRIVAL_DISTANCE;
+		boolean dismiss = this.mode == Mode.COMPANION && !far;
+		this.mode = dismiss ? Mode.HANG_OUT : Mode.COMPANION;
+		this.arrival = !dismiss && far ? new Arrival(this, true) : null;
 		this.anchor = current.position();
 		this.leaveTicks = 0;
 		this.restTicks = 0;
@@ -64,10 +69,16 @@ final class BrotherBrain {
 		this.resetProgress(current);
 	}
 
+	/** Mientras viene no recibe dano. */
+	boolean isArriving() {
+		return this.arrival != null;
+	}
+
 	/** El humano acaba de soltar un cuerpo: su dueno se aleja caminando y sigue con lo suyo. */
 	void onSwitch() {
 		this.mode = Mode.HANG_OUT;
 		this.leaveTicks = LEAVE_TICKS;
+		this.arrival = null;
 	}
 
 	void tick(ServerPlayer current, ServerPlayer human) {
@@ -87,6 +98,18 @@ final class BrotherBrain {
 		if (current.isInWater()) {
 			jump(current);
 		}
+		if (this.arrival != null) {
+			Arrival.Result result = this.arrival.tick(current, human);
+			if (result != Arrival.Result.WORKING) {
+				if (result == Arrival.Result.FAILED) {
+					teleportNear(current, human);
+				}
+				this.arrival = null;
+				this.forgetPath();
+				this.resetProgress(current);
+			}
+			return;
+		}
 		LivingEntity target = this.target(current, human);
 		if (target != null) {
 			this.fight(current, target);
@@ -100,10 +123,8 @@ final class BrotherBrain {
 	// ---------------------------------------------------------------- acompanar
 
 	private void follow(ServerPlayer me, ServerPlayer human) {
-		if (me.level() != human.level()) {
-			// No hay camino a pie entre dimensiones.
-			teleportNear(me, human);
-			this.forgetPath();
+		if (me.level() != human.level() || me.distanceTo(human) > 48) {
+			this.arrival = new Arrival(this, true);
 			return;
 		}
 		double distance = me.position().distanceTo(human.position());
@@ -116,8 +137,7 @@ final class BrotherBrain {
 		}
 		this.walkTo(me, human.position(), distance > 8);
 		if (this.isStuck(me)) {
-			teleportNear(me, human);
-			this.forgetPath();
+			this.arrival = new Arrival(this, false);
 			this.resetProgress(me);
 		}
 	}
@@ -231,31 +251,38 @@ final class BrotherBrain {
 	/** Avanza por la ruta. Devuelve false cuando no hay ruta o ya termino. */
 	private boolean advance(ServerPlayer me, boolean sprint) {
 		while (this.path != null && this.pathIndex < this.path.getNodeCount()) {
-			BlockPos node = this.path.getNodePos(this.pathIndex);
-			double dx = node.getX() + 0.5 - me.getX();
-			double dz = node.getZ() + 0.5 - me.getZ();
-			if (dx * dx + dz * dz < 0.36 && Math.abs(node.getY() - me.getY()) < 1.2) {
+			if (this.steer(me, this.path.getNodePos(this.pathIndex), sprint)) {
 				this.pathIndex++;
 				continue;
-			}
-			EntityPlayerActionPack actions = actions(me);
-			float wanted = (float) Math.toDegrees(Math.atan2(-dx, dz));
-			float turn = Mth.wrapDegrees(wanted - me.getYRot());
-			actions.look(me.getYRot() + Math.clamp(turn, -30, 30), 0);
-			// Primero gira: asi no se sale del camino en las esquinas.
-			actions.setForward(Math.abs(turn) < 60 ? 1 : 0);
-			if (me.isSprinting() != sprint) {
-				actions.setSprinting(sprint);
-			}
-			if (node.getY() > me.getY() + 0.6 && dx * dx + dz * dz < 2.5 || me.horizontalCollision) {
-				jump(me);
 			}
 			return true;
 		}
 		return false;
 	}
 
-	private void stop(ServerPlayer me) {
+	/** Camina hacia una casilla. Devuelve true si ya esta en ella. */
+	boolean steer(ServerPlayer me, BlockPos node, boolean sprint) {
+		double dx = node.getX() + 0.5 - me.getX();
+		double dz = node.getZ() + 0.5 - me.getZ();
+		if (dx * dx + dz * dz < 0.36 && Math.abs(node.getY() - me.getY()) < 1.2) {
+			return true;
+		}
+		EntityPlayerActionPack actions = actions(me);
+		float wanted = (float) Math.toDegrees(Math.atan2(-dx, dz));
+		float turn = Mth.wrapDegrees(wanted - me.getYRot());
+		actions.look(me.getYRot() + Math.clamp(turn, -30, 30), 0);
+		// Primero gira: asi no se sale del camino en las esquinas.
+		actions.setForward(Math.abs(turn) < 60 ? 1 : 0);
+		if (me.isSprinting() != sprint) {
+			actions.setSprinting(sprint);
+		}
+		if (node.getY() > me.getY() + 0.6 && dx * dx + dz * dz < 2.5 || me.horizontalCollision) {
+			jump(me);
+		}
+		return false;
+	}
+
+	void stop(ServerPlayer me) {
 		actions(me).setForward(0);
 		if (me.isSprinting()) {
 			actions(me).setSprinting(false);
@@ -267,12 +294,12 @@ final class BrotherBrain {
 		this.repathTicks = 0;
 	}
 
-	private void resetProgress(ServerPlayer me) {
+	void resetProgress(ServerPlayer me) {
 		this.progressPosition = me.position();
 		this.stuckTicks = 0;
 	}
 
-	private boolean isStuck(ServerPlayer me) {
+	boolean isStuck(ServerPlayer me) {
 		if (me.position().distanceToSqr(this.progressPosition) > 9) {
 			this.resetProgress(me);
 		}
@@ -283,7 +310,7 @@ final class BrotherBrain {
 		actions(me).start(EntityPlayerActionPack.ActionType.JUMP, EntityPlayerActionPack.Action.once());
 	}
 
-	private static void lookToward(ServerPlayer me, Vec3 point) {
+	static void lookToward(ServerPlayer me, Vec3 point) {
 		actions(me).lookAt(point);
 	}
 
@@ -297,9 +324,9 @@ final class BrotherBrain {
 		return ((ServerPlayerInterface) player).getActionPack();
 	}
 
-	// ---------------------------------------------------------------- aparecer cerca
+	// ---------------------------------------------------------------- ultimo recurso
 
-	/** Solo si el humano lo llamo: aparece cerca de el, en un sitio seguro. */
+	/** Solo si no encontro ninguna forma de llegar: aparece cerca de el, en un sitio seguro. */
 	private static void teleportNear(ServerPlayer me, ServerPlayer human) {
 		ServerLevel level = human.level();
 		RandomSource random = me.getRandom();

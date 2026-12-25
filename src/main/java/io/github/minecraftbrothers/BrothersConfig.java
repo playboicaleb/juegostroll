@@ -18,6 +18,10 @@ public final class BrothersConfig {
 	public String secondBrotherName = DEFAULT_NAME;
 	public boolean firstBrotherSlimArms;
 	public boolean secondBrotherSlimArms;
+	/** Dibujos que indican que boton pulsar. */
+	public boolean showHints = true;
+	/** Ya se puso el idioma espanol una vez; despues manda lo que elija el jugador. */
+	public boolean languageInitialized;
 
 	public static boolean isValidName(String name) {
 		return name != null && VALID_NAME.matcher(name).matches();

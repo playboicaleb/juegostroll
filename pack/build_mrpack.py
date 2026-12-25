@@ -63,6 +63,10 @@ def main():
     with zipfile.ZipFile(target, "w", zipfile.ZIP_DEFLATED) as archive:
         archive.writestr("modrinth.index.json", json.dumps(index, indent=2))
         archive.write(jar, f"overrides/mods/{jar.name}")
+        overrides = ROOT / "pack/overrides"
+        for file in sorted(overrides.rglob("*")):
+            if file.is_file():
+                archive.write(file, f"overrides/{file.relative_to(overrides).as_posix()}")
     print("Creado", target)
 
 

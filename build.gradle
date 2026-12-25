@@ -51,6 +51,11 @@ dependencies {
 	implementation "net.fabricmc.fabric-api:fabric-api:${project.fabric_api_version}"
 	implementation "maven.modrinth:carpet:${project.carpet_version}"
 	implementation "maven.modrinth:carpet-tis-addition:${project.carpet_tis_version}"
+	// El resto del modpack, para que las pruebas se hagan con todo junto.
+	runtimeOnly 'maven.modrinth:sodium:Q5eO2uNw'
+	runtimeOnly 'maven.modrinth:lithium:8yeb3Imo'
+	runtimeOnly 'maven.modrinth:full-brightness-toggle:xoWIWKs7'
+	runtimeOnly 'maven.modrinth:collective:XloOtmod'
 	gametestImplementation fabricApi.module('fabric-client-gametest-api-v1', project.fabric_api_version)
 }
 

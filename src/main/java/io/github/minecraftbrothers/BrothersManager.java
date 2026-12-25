@@ -20,6 +20,7 @@ import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.network.ServerGamePacketListenerImpl;
 import net.minecraft.server.players.NameAndId;
+import net.minecraft.world.Difficulty;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.portal.TeleportTransition;
@@ -61,11 +62,16 @@ public final class BrothersManager {
 		this.server = server;
 		this.stateFile = server.getWorldPath(LevelResource.ROOT).resolve(MinecraftBrothers.MOD_ID + ".json");
 		this.secondBrotherName = BrothersConfig.load().secondBrotherName;
+		boolean newWorld = !java.nio.file.Files.exists(this.stateFile);
 		try {
 			this.state = BrothersState.load(this.stateFile);
 			this.state.save(this.stateFile);
 		} catch (IOException e) {
 			throw new UncheckedIOException(e);
+		}
+		Difficulty difficulty = server.getWorldData().getDifficulty();
+		if (newWorld && (difficulty == Difficulty.NORMAL || difficulty == Difficulty.HARD)) {
+			server.setDifficulty(Difficulty.EASY, true);
 		}
 	}
 
@@ -83,6 +89,11 @@ public final class BrothersManager {
 
 	public boolean isCompanion() {
 		return this.brain.mode() == BrotherBrain.Mode.COMPANION;
+	}
+
+	/** El hermano que viene de camino es inmortal hasta llegar. */
+	public boolean isArriving(Object entity) {
+		return this.brain.isArriving() && this.isAutonomous(entity);
 	}
 
 	public MinecraftServer server() {

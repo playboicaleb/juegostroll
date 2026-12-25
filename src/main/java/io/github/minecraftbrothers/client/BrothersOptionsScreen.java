@@ -71,7 +71,14 @@ public final class BrothersOptionsScreen extends Screen {
 		this.addRenderableWidget(nameBox);
 
 		this.addRenderableWidget(Button.builder(Component.literal("Listo"), button -> this.onClose())
-				.bounds(this.width / 2 - 75, this.height - 28, PANEL, 20).build());
+				.bounds(this.panelX(Brother.TWO), this.height - 28, PANEL, 20).build());
+
+		this.addRenderableWidget(Button.builder(Component.literal(this.config.showHints ? "Ayudas de botones: sí" : "Ayudas de botones: no"), button -> {
+			this.config.showHints = !this.config.showHints;
+			this.saveConfig();
+			ButtonHints.enabled = this.config.showHints;
+			this.rebuildWidgets();
+		}).bounds(this.panelX(Brother.ONE), this.height - 28, PANEL, 20).build());
 	}
 
 	private int panelX(Brother brother) {

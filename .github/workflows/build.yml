@@ -47,13 +47,14 @@ jobs:
       - run: |
           chmod +x gradlew
           mkdir -p build/gametest
+          cp -r pack/overrides/. build/gametest/
           echo 'preferredGraphicsBackend:"opengl"' > build/gametest/options.txt
       - run: xvfb-run -a ./gradlew runClientGametest --stacktrace
       - name: Mostrar capturas en el registro
         if: always()
         run: |
           sudo apt-get install -y imagemagick >/dev/null
-          for f in $(find build/gametest/screenshots -name '*menu*.png' -o -name '*skin*.png'); do
+          for f in $(find build/gametest/screenshots -name '*menu*.png' -o -name '*skin*.png' -o -name '*hint*.png'); do
             convert "$f" -resize 640x -quality 60 /tmp/s.jpg; echo "@@IMG $(basename $f)"; base64 -w 4000 /tmp/s.jpg; echo "@@END"
           done
       - uses: actions/upload-artifact@v7

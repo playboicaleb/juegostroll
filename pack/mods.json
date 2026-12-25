@@ -19,5 +19,33 @@
     "size": 2004094,
     "sha1": "ad86d335e8108803e14972d2bce72349ce21dd88",
     "sha512": "ecfe03a6e585196942aac35c77a184d0da48bc3cf18ea6c09e55fe85ab0b5b2480470a33f7f581d70178226c18091bae99f824e2471897daad0c737fd4e6a461"
+  },
+  {
+    "file": "sodium-fabric-0.9.4+mc26.4.jar",
+    "url": "https://cdn.modrinth.com/data/AANobbMI/versions/Q5eO2uNw/sodium-fabric-0.9.4%2Bmc26.4.jar",
+    "size": 2228088,
+    "sha1": "db5d21e783f2cf8d8beaaca2e4e41acf39368463",
+    "sha512": "e4dea8840af5397584f0b665b6acc551ce0170e41f47428b11f18755269203c7ab3133d89e171ea28af14dfdad279e328252246e7d1d137315e258df6cb3f391"
+  },
+  {
+    "file": "lithium-fabric-0.27.1+mc26.4.jar",
+    "url": "https://cdn.modrinth.com/data/gvQqBUqZ/versions/8yeb3Imo/lithium-fabric-0.27.1%2Bmc26.4.jar",
+    "size": 926695,
+    "sha1": "990e22075068ae96cbf3c2f4400fd8e1fc893f64",
+    "sha512": "fa48f8b2626f7186eb8764dd29e946f489e0b158696e69e1626a204b0036d1d95964f50f774ab18097ed4b71ffeafd6b9d1b1fb8ca10eaa1eec10d1ca2b2599a"
+  },
+  {
+    "file": "fullbrightnesstoggle-26.4.1-5.1.jar",
+    "url": "https://cdn.modrinth.com/data/aEK1KhsC/versions/xoWIWKs7/fullbrightnesstoggle-26.4.1-5.1.jar",
+    "size": 68714,
+    "sha1": "2d81511c01b4f818bfe1ec6fcdc861a3c491c0ef",
+    "sha512": "99554f3912cd39ed85742fc4c7ab371d4c7de5b1da6b41cc0fbf9fdeb3a072ca465ca948ddceb344e3a6beceace15e51190593eca0f8dfc038f831218c7c01f0"
+  },
+  {
+    "file": "collective-26.4.1-9.5.jar",
+    "url": "https://cdn.modrinth.com/data/e0M1UDsY/versions/XloOtmod/collective-26.4.1-9.5.jar",
+    "size": 1835798,
+    "sha1": "b9b5e623835d0e6b296447c774243bc5a0369f0e",
+    "sha512": "809b81a67f93aae2ffe0ffeeba89428098b223c86e796fbf33bd351b4cd9126c6896a61cffbe96159c5015042967f9c05b1ba61c0d88b4f41906cb154ee9ab6a"
   }
 ]

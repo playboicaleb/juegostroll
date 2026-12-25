@@ -45,6 +45,11 @@ public final class MinecraftBrothers implements ModInitializer {
 			return current == null || !(entity instanceof ServerPlayer player) || !current.rescueInsteadOfDying(player);
 		});
 
+		ServerLivingEntityEvents.ALLOW_DAMAGE.register((entity, source, amount) -> {
+			BrothersManager current = manager;
+			return current == null || !current.isArriving(entity);
+		});
+
 		CommandRegistrationCallback.EVENT.register((dispatcher, buildContext, selection) -> dispatcher.register(
 				Commands.literal("hermanos")
 						.then(Commands.literal("cambiar").executes(context -> {
