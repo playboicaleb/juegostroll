@@ -39,11 +39,11 @@ public final class ArrivalGameTest implements FabricClientGameTest {
 			passed("en campo abierto aparece fuera de la vista y llega caminando");
 
 			// Casa de tablas con puerta de madera; el humano dentro.
-			server.runCommand("fill 97 -60 -3 103 -56 3 minecraft:oak_planks hollow");
+			server.runCommand("fill 97 -61 -3 103 -56 3 minecraft:oak_planks hollow");
 			server.runCommand("setblock 97 -60 0 minecraft:oak_door[facing=west,half=lower]");
 			server.runCommand("setblock 97 -59 0 minecraft:oak_door[facing=west,half=upper]");
 			this.arrive(context, server, 100, 0);
-			check(server.computeOnServer(s -> count(s.overworld(), 97, 103, -60, -56, -3, 3, Blocks.OAK_PLANKS)) == planks(), "Rompio la casa");
+			check(server.computeOnServer(s -> count(s.overworld(), 97, 103, -61, -56, -3, 3, Blocks.OAK_PLANKS)) == planks(), "Rompio la casa");
 			passed("entra en una casa por la puerta sin romperla");
 
 			// Cueva cerrada: roca maciza, el humano en un hueco y un cofre en la pared.
@@ -118,8 +118,8 @@ public final class ArrivalGameTest implements FabricClientGameTest {
 	}
 
 	private static int planks() {
-		// 7x5x7 hueca: 245 - 5x3x5 interiores - 2 de la puerta.
-		return 245 - 75 - 2;
+		// 7x6x7 hueca: 294 - 5x4x5 interiores - 2 de la puerta.
+		return 294 - 100 - 2;
 	}
 
 	private static int count(net.minecraft.server.level.ServerLevel level, int x1, int x2, int y1, int y2, int z1, int z2, net.minecraft.world.level.block.Block block) {
